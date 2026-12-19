@@ -9,6 +9,7 @@ import ArrowUpDownIcon from '../../../_Icons/ArrowUpDownIcon'
 import DataBaseIcon from '../../../_Icons/DataBaseIcon'
 import CogWheelIcon from '../_Icons/CogWheelIcon'
 import Dropdown from '../../../_Atoms/Dropdown'
+import Tooltip from '../../../_Atoms/Tooltip'
 
 export class TopBarTab {
   label: string = ''
@@ -110,19 +111,6 @@ const TopBar: React.FC<{
                       >
                         {e.dropdown}
                       </Dropdown>
-                      // <div className='relative'>
-                      //   <div
-                      //     className='absolute top-full right-0 mt-2 bg-bg1 shadow-lg dark:bg-bg2dark p-3 rounded-md border-2 border-bg5 dark:border-bg7dark'
-                      //     onClick={(event) => {
-                      //       event.stopPropagation()
-                      //       const newDropdownOpen = [...dropdownOpen]
-                      //       newDropdownOpen[index] = false
-                      //       setDropdownOpen(newDropdownOpen)
-                      //     }}
-                      //   >
-                      //     {e.dropdown}
-                      //   </div>
-                      // </div>
                     )}
                   </div>
                 </button>
