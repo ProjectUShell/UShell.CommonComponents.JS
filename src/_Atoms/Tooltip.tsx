@@ -4,7 +4,7 @@ import Dropdown from './Dropdown'
 const Tooltip: React.FC<{ targetId: string; children: any }> = ({ targetId, children }) => {
   const [show, setShow] = useState(false)
   const [pos, setPos] = useState<{ x: number; y: number }>({ x: 0, y: 0 })
-  const [showTimeout, setShowTimeout] = useState<NodeJS.Timeout | null>(null)
+  const [showTimeout, setShowTimeout] = useState<ReturnType<typeof setTimeout> | null>(null)
   const [cancelShow, setCancelShow] = useState(false)
 
   useEffect(() => {
@@ -12,7 +12,7 @@ const Tooltip: React.FC<{ targetId: string; children: any }> = ({ targetId, chil
       if (show) return
       setPos({ x: e.x, y: e.clientY })
       setCancelShow(false)
-      const t: NodeJS.Timeout = setTimeout(() => {
+      const t: ReturnType<typeof setTimeout> = setTimeout(() => {
         setShow(true)
       }, 500)
       setShowTimeout(t)

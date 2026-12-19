@@ -11,15 +11,12 @@
     "README.md"
   ],
   "scripts": {
-    "start": "react-scripts start",
     "build": "npm run build:esm && npm run build:cjs && npm run tw",
-    "tw": "npm run tw:cjs && npm run tw:esm",
-    "tw:cjs": "npx tailwindcss-cli@latest build tailwind.css -o dist/cjs/tailwind.css && cross-env COPYFILE_DISABLE=true copy tailwind.config.js dist/cjs/tailwind.config.js",
-    "tw:esm": "npx tailwindcss-cli@latest build tailwind.css -o dist/esm/tailwind.css && cross-env COPYFILE_DISABLE=true copy tailwind.config.js dist/esm/tailwind.config.js",
-    "copydev": "node copy-folder.js",
     "build:esm": "tsc",
     "build:cjs": "tsc --module commonjs --outDir dist/cjs",
-    "lint": "eslint \"{**/*,*}.{js,ts,jsx,tsx}\"",
+    "tw": "npm run tw:cjs && npm run tw:esm",
+    "tw:esm": "tailwindcss -i tailwind.css -o dist/esm/tailwind.css && node -e \"require('fs').copyFileSync('tailwind.config.js','dist/esm/tailwind.config.js')\"",
+    "tw:cjs": "tailwindcss -i tailwind.css -o dist/cjs/tailwind.css && node -e \"require('fs').copyFileSync('tailwind.config.js','dist/cjs/tailwind.config.js')\"",
     "prettier": "prettier --write \"{src,tests,example/src}/**/*.{js,ts,jsx,tsx}\"",
     "prepare": "npm run build"
   },
@@ -34,38 +31,28 @@
     "url": "git+https://github.com/ProjectUShell/UShell.CommonComponents.JS.git"
   },
   "peerDependencies": {
-    "react": "^18.2.0",
-    "react-dom": "^18.2.0"
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
   },
   "devDependencies": {
-    "@types/react": "^18.2.12",
-    "@types/react-resizable": "^3.0.7",
-    "cross-env": "^7.0.3",
-    "postcss": "^8.4.21",
-    "prettier": "^2.8.7",
-    "react-scripts": "5.0.1",
-    "tailwindcss": "^3.4.12",
-    "typescript": "^4.9.5"
+    "@types/react": "^18.3.33",
+    "@types/react-dom": "^18.3.7",
+    "postcss": "^8.5.35",
+    "prettier": "^3.10.3",
+    "tailwindcss": "^3.4.19",
+    "typescript": "~5.9.3"
   },
   "dependencies": {
-    "@tanstack/react-query": "^5.51.32",
+    "@tanstack/react-query": "^5.108.9",
     "@tippyjs/react": "^4.2.6",
-    "@types/react-dom": "^18.2.5",
-    "css-loader": "^6.7.3",
-    "fs-extra": "^11.1.1",
     "fusefx-modeldescription": "^2.0.22",
-    "fusefx-repositorycontract": "^0.5.12",
-    "postcss-loader": "^7.2.4",
-    "raw-loader": "^4.0.2",
-    "react-apexcharts": "^1.4.1",
-    "react-resizable": "^3.0.5",
-    "recharts": "^2.12.7",
-    "rxjs": "^7.8.0",
-    "style-loader": "^3.3.2",
-    "styled-components": "^6.1.8",
-    "tailwindcss-cli": "^0.1.2",
-    "ushell-modulebase": "^1.0.23",
-    "ushell-portfoliodescription": "^1.0.3"
+    "fusefx-repositorycontract": "^3.0.2",
+    "react-apexcharts": "^1.9.0",
+    "recharts": "^2.15.4",
+    "rxjs": "^7.8.2",
+    "styled-components": "^6.7.0",
+    "ushell-modulebase": "^1.0.29",
+    "ushell-portfoliodescription": "4.1.1"
   },
   "browserslist": {
     "production": [

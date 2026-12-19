@@ -21,6 +21,11 @@ export class LocalWidgetHost implements IWidgetHost {
     throw new Error('Method not implemented.')
   }
 
+  tryGetModuleBaseUrl(usecaseKey: string): string | null {
+    // no modules outside the shell
+    return null
+  }
+
   private getLocalStorageIdentifier(usecaseInstanceUid: string): string {
     return `UShell_CommonComponents_${usecaseInstanceUid}`
   }

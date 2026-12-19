@@ -11,7 +11,6 @@ import {
   getSelectedValues,
 } from '../utils/LogicUtils'
 import MagnifyingGlassIcon from '../_Icons/MagnifyingGlassIcon'
-import DropdownSelectBasic from '../demo/DropdownSelectBasic'
 
 const AvailableValuesFilter: React.FC<{
   column: TableColumn
