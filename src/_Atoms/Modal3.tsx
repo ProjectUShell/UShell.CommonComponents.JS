@@ -71,7 +71,7 @@ const Modal3: React.FC<{
           beginTransition && 'transition-all duration-300 '
         }  border-0 border-green-400 rounded-md`}
       >
-        <div className='h-full flex flex-col overflow-hidden flex-grow border-0  border-blue-400 p-1 px-0'>
+        <div className='h-full flex flex-col overflow-hidden grow border-0  border-blue-400 p-1 px-0'>
           <div className='w-full flex whitespace-nowrap border-b dark:border-toolbarBorderDark p-3'>
             <div className='align-middle font-medium p-0 text-lg'>{title}</div>
             {terminate && (
@@ -94,8 +94,8 @@ const Modal3: React.FC<{
             id={sizeRefId}
             className={`${
               sizes
-                ? 'flex fle1x-col overflow-hidden flex-grow border-0 border-orange-400 break-words'
-                : 'fixed flex overflow-hidden flex-grow invisible border-4 border-green-400'
+                ? 'flex fle1x-col overflow-hidden grow border-0 border-orange-400 wrap-break-word'
+                : 'fixed flex overflow-hidden grow invisible border-4 border-green-400'
             }`}
             style={{ wordBreak: 'break-word' }} // <-- Fallback for word breaking
           >

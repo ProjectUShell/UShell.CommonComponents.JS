@@ -134,10 +134,15 @@ const EntityFormInner: React.FC<{
     onChange(entity)
   }
 
+  // layouts usually come from JSON (module.json), so the defaults of the EntityLayout class do not
+  // apply: every optional part may be missing
+  const partitions: LayoutPartition[] = entityLayout?.partitions ?? []
+  const displayRemainingFields: boolean = entityLayout?.dislpayRemainingFields !== false
+
   function getCoveredFields(partitions: LayoutPartition[]): string[] {
     const result: string[] = []
     for (let p of partitions) {
-      for (let fn of p.fields) {
+      for (let fn of p.fields ?? []) {
         if (!result.includes(fn)) {
           result.push(fn)
         }
@@ -150,18 +155,18 @@ const EntityFormInner: React.FC<{
   }
   function getRemainingFields(): string[] {
     if (!entityLayout) return fieldsToDisplay.map((f) => f.name)
-    const coveredFields: string[] = getCoveredFields(entityLayout.partitions)
+    const coveredFields: string[] = getCoveredFields(partitions)
     return fieldsToDisplay.map((f) => f.name).filter((fn) => !coveredFields.includes(fn))
   }
   function getRemainingFkRelations(): string[] {
     if (!entityLayout) return fkRelations.map((f) => f.foreignKeyIndexName)
-    const coveredFields: string[] = getCoveredFields(entityLayout.partitions)
+    const coveredFields: string[] = getCoveredFields(partitions)
     return fkRelations.map((f) => f.foreignKeyIndexName).filter((fn) => !coveredFields.includes(fn))
   }
 
   function getPartitionFields(p: LayoutPartition): FieldSchema[] {
     const result: FieldSchema[] = []
-    p.fields.forEach((lf) => {
+    ;(p.fields ?? []).forEach((lf) => {
       const field: FieldSchema | undefined = fieldsToDisplay.find(
         (ftd) => ftd.name.toLocaleLowerCase() == lf.toLocaleLowerCase(),
       )
@@ -174,7 +179,7 @@ const EntityFormInner: React.FC<{
 
   return (
     <div className='UShell_EntityFormInner flex flex-col h-full overflow-auto px-1'>
-      {entityLayout?.partitions
+      {partitions
         .filter((p) => p.type == 'group')
         .map((p, i) => (
           <EntityFormGroup
@@ -187,7 +192,7 @@ const EntityFormInner: React.FC<{
             changeValue={changeValue}
             fkRelations={fkRelations}
             fkRelationsToDisplay={fkRelations.filter((fk) =>
-              p.fields.includes(fk.foreignKeyIndexName),
+              (p.fields ?? []).includes(fk.foreignKeyIndexName),
             )}
             dataSourceManager={dataSourceManager}
             changeLookUpValues={changeLookUpValues}
@@ -207,7 +212,7 @@ const EntityFormInner: React.FC<{
           ></EntityFormGroup>
         ))}
       <div className='UShell_EntityFormInner_ColumnGroups flex gap-1 w-full border-0'>
-        {entityLayout?.partitions
+        {partitions
           .filter((p) => p.type == 'column')
           .map((p, i) => (
             <div key={p.name || '' + i} className='w-full'>
@@ -219,7 +224,7 @@ const EntityFormInner: React.FC<{
                 changeValue={changeValue}
                 fkRelations={fkRelations}
                 fkRelationsToDisplay={fkRelations.filter((fk) =>
-                  p.fields.includes(fk.foreignKeyIndexName),
+                  (p.fields ?? []).includes(fk.foreignKeyIndexName),
                 )}
                 dataSourceManager={dataSourceManager}
                 changeLookUpValues={changeLookUpValues}
@@ -241,7 +246,7 @@ const EntityFormInner: React.FC<{
             </div>
           ))}
       </div>
-      {(!entityLayout || entityLayout.dislpayRemainingFields) && (
+      {displayRemainingFields && (
         <EntityFormGroup
           label={dataSource.entitySchema!.name}
           allFields={fieldsToDisplay}

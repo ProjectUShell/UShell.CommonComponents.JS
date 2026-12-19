@@ -1,8 +1,5 @@
 import React from 'react'
-import './tailwind.css'
 
-import ReactDOM from 'react-dom/client'
-// import MyComponent from './MyComponent'
 import Guifad from './components/guifad/_Templates/Guifad'
 import GuifadFuse from './components/guifad/_Templates/GuifadFuse'
 import Table from './components/guifad/_Organisms/Table'
@@ -33,7 +30,6 @@ import { applyFilter, applyPaging, applySorting } from './utils/LogicUtils'
 import MultiButton from './_Atoms/MultiButton'
 import { createServiceProxy } from './data/ServiceFactory'
 
-// export { MyComponent }
 
 export { ShellMenu }
 export { Guifad }
@@ -96,13 +92,3 @@ export { default as ErrorScreen } from './_Molecules/ErrorScreen'
 export type { TableColumn, TableColors } from './components/guifad/_Organisms/Table'
 export { default as EntitySelection } from './_Organisms/EntitySelection'
 export { LocalStoreDataSourceManager } from './data/LocalDataSourceManager'
-
-// const root2 = ReactDOM.createRoot(document.getElementById('root2') as HTMLElement)
-// root2.render(<GlobalElementsContainer></GlobalElementsContainer>)
-
-/***ONLY-NEEDED-FOR-DEMO***
-
-const root = ReactDOM.createRoot(document.getElementById('root') as HTMLElement)
-root.render(<Demo></Demo>)
-
-***ONLY-NEEDED-FOR-DEMO***/

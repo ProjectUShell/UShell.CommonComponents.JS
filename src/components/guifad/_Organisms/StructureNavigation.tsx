@@ -43,7 +43,7 @@ const StructureNavigation: React.FC<{
       return er.primaryNavigationName && er.primaryNavigationName != ''
         ? er.primaryNavigationName
         : er.foreignEntityName
-    const fieldLayout: FieldLayout | undefined = entityLayout.fieldLayouts.find((f) => {
+    const fieldLayout: FieldLayout | undefined = entityLayout.fieldLayouts?.find((f) => {
       if (!f.fieldName.includes('.')) return false
       const idxOfDot = f.fieldName.indexOf('.')
       const foreignEntityName: string = f.fieldName.substring(0, idxOfDot)

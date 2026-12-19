@@ -325,7 +325,7 @@ const TreeViewInner: React.FC<{
             <div
               className={`flex gap-2 p-2.5 ${
                 selectedNode == n.id
-                  ? 'bg-[var(--primary-300)]'
+                  ? 'bg-(--primary-300)'
                   : hoveredNode === n.id || focusedNode === n.id
                     ? 'bg-navigationHover dark:bg-navigationHoverDark'
                     : 'hover:bg-navigationHover dark:hover:bg-navigationHoverDark'
@@ -356,7 +356,7 @@ const TreeViewInner: React.FC<{
                 </button>
               )}
               <div
-                className={`flex-grow select-none overflow-hidden text-ellipsis whitespace-nowrap ${n.children.length > 0 ? 'font-bold' : 'pl-2'}`}
+                className={`grow select-none overflow-hidden text-ellipsis whitespace-nowrap ${n.children.length > 0 ? 'font-bold' : 'pl-2'}`}
               >
                 {n.render(n.name, { name: n.name, isHovered: hoveredNode === n.id || focusedNode === n.id, isSelected: selectedNode === n.id } as TreeNodeRenderData)}
               </div>

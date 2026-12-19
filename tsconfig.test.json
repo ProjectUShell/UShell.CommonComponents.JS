@@ -1,0 +1,11 @@
+{
+  // type checking of the tests (the library build in tsconfig.json excludes them)
+  "extends": "./tsconfig.json",
+  "include": ["src", "test", "vitest.config.mts"],
+  "exclude": ["dist", "dist-demo", "node_modules"],
+  "compilerOptions": {
+    "noEmit": true,
+    "rootDir": ".",
+    "types": ["@testing-library/jest-dom/vitest"]
+  }
+}

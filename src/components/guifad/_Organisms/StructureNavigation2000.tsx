@@ -41,7 +41,7 @@ const StructureNavigation2000: React.FC<{
       return er.primaryNavigationName && er.primaryNavigationName != ''
         ? er.primaryNavigationName
         : EntitySchemaService.getLabelForRelationToForeign(schemaRoot, er)
-    const fieldLayout: FieldLayout | undefined = entityLayout.fieldLayouts.find((f) => {
+    const fieldLayout: FieldLayout | undefined = entityLayout.fieldLayouts?.find((f) => {
       if (!f.fieldName.includes('.')) return false
       const idxOfDot = f.fieldName.indexOf('.')
       const foreignEntityName: string = f.fieldName.substring(0, idxOfDot)

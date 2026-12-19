@@ -1,0 +1,34 @@
+/*
+ * Global base rules of U-Shell - imported ONCE by the shell (see theme.css), never by modules.
+ */
+@layer base {
+  /* Tailwind 3 compatibility: default border color was gray-200 (v4: currentcolor) */
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentcolor);
+  }
+
+  /* Tailwind 3 compatibility: buttons had a pointer cursor */
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #f1f1f1;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #888;
+  }
+}
+
+/* unit suffix of numeric input fields (InputField) */
+.Unit::before {
+  content: attr(data-content);
+}

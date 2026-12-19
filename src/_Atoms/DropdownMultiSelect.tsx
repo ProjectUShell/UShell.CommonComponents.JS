@@ -632,7 +632,7 @@ const DropdownMultiSelect: React.FC<{
                 </div>
               )}
               <div 
-                className='flex-grow overflow-x-hidden overflow-y-scroll'
+                className='grow overflow-x-hidden overflow-y-scroll'
                 tabIndex={-1}
               >
                 {currentMatchingOptions.map((o, i) => (

@@ -1,0 +1,10 @@
+/*
+ * Precompiled stylesheet of ushell-common-components (dist/ushell-common-components.css) for
+ * hosts that do not run Tailwind themselves. The U-Shell itself does NOT use it: it compiles one
+ * stylesheet from its own sources plus the CommonComponents (see theme.css).
+ */
+@import 'tailwindcss';
+@import './theme.css';
+@import './base.css';
+
+@source '../';

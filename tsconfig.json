@@ -3,11 +3,10 @@
   "exclude": [
     "dist",
     "node_modules",
-    // old CRA playground (needs react-scripts/raw-loader), not part of the library - replaced by
-    // the components showcase module of UShell.DemoApp; to be removed or migrated in step 3
-    "src/demo",
-    "src/DemoOverview.tsx",
-    "src/MyComponent.tsx"
+    "src/**/*.test.ts",
+    "src/**/*.test.tsx",
+    // component playground (npm run demo), not part of the library
+    "src/demo"
   ],
   "compilerOptions": {
     "module": "esnext",
@@ -27,6 +26,6 @@
     "esModuleInterop": true,
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
-    "target": "es5"
+    "target": "es2020"
   }
 }

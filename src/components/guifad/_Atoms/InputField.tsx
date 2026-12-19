@@ -568,21 +568,21 @@ export function getInputStyleClassName(
   multiline: boolean = false
 ): string {
   return `text-sm rounded-sm p-3 outline-none block w-full transition-all ${multiline ? 'h-24' : 'h-10'}`
-    + ` ${classNameBg || 'bg-gray-50 dark:bg-[var(--editor)]'}`
+    + ` ${classNameBg || 'bg-gray-50 dark:bg-(--editor)'}`
     + ` ${multiline ? 'dark:bg-neutral-800' : ''}` 
     + ` ${styleType === 0 ? 'border-b-2' : 'border-2'}`
     + ` ${hasErrors
           ? 'text-red-500 dark:text-red-400 focus:border-red-500 dark:focus:border-red-400'
             + ` border-red-50 dark:border-red-950 hover:border-red-200 dark:hover:border-red-400`
-          : 'focus:border-[var(--primary-400)] focus-within:border-[var(--primary-400)] dark:focus:border-[var(--primary-600)]'
+          : 'focus:border-(--primary-400) focus-within:border-(--primary-400) dark:focus:border-(--primary-600)'
         }`
     + ` ${disabled
         ? 'text-gray-400 dark:text-gray-500 bg-gray-100 dark:bg-gray-700 opacity-50'
           + ' border-gray-100 dark:border-gray-700'
         : !hasErrors 
           ? `border-gray-100 dark:border-gray-700` 
-            + ` hover:${classNameHoverBg || 'border-[var(--primary-200)]'}`
-            + ` dark:hover:${classNameHoverBgDark || 'border-[var(--primary-800)]'}`
+            + ` hover:${classNameHoverBg || 'border-(--primary-200)'}`
+            + ` dark:hover:${classNameHoverBgDark || 'border-(--primary-800)'}`
           : ``
       }`
 }

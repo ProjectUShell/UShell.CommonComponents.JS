@@ -2,3 +2,4 @@ node_modules
 dist
 ushell-common-components-*.tgz
 .vscode/
+dist-demo

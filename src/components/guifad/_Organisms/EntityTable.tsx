@@ -465,7 +465,7 @@ const EntityTableInternal: React.FC<{
           }
         }
 
-        const fieldLayout: FieldLayout | undefined = entityLayout?.fieldLayouts.find(
+        const fieldLayout: FieldLayout | undefined = entityLayout?.fieldLayouts?.find(
           (fl) => fl.fieldName.toLocaleLowerCase() == f.name.toLocaleLowerCase(),
         )
         return {

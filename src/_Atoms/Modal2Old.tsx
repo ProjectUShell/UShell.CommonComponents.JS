@@ -28,7 +28,7 @@ const Modal2Old: React.FC<{
     <>
       <div
         id={sizeRefId}
-        className='fixed flex overflow-hidden flex-grow invisible border-4 border-green-400'
+        className='fixed flex overflow-hidden grow invisible border-4 border-green-400'
       >
         {children}
       </div>
@@ -113,7 +113,7 @@ const Modal2Internal: React.FC<{
         className={`UShell_Modal_Inn1er fixed flex flex-col
            bg-content dark:bg-contentDark dark:text-textonedark transition-all duration-300 border-0 border-green-400 rounded-md`}
       >
-        <div className='h-full flex flex-col overflow-hidden flex-grow border-0 border-blue-400 p-1 px-2'>
+        <div className='h-full flex flex-col overflow-hidden grow border-0 border-blue-400 p-1 px-2'>
           <div className='w-full flex whitespace-nowrap'>
             <div className='align-middle font-medium py-2'>{title}</div>
             {terminate && (
@@ -129,7 +129,7 @@ const Modal2Internal: React.FC<{
               </div>
             )}
           </div>
-          <div className='flex fle1x-col overflow-hidden flex-grow border-0 border-orange-400'>
+          <div className='flex fle1x-col overflow-hidden grow border-0 border-orange-400'>
             {children}
           </div>
         </div>

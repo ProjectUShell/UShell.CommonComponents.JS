@@ -11,14 +11,17 @@
     "README.md"
   ],
   "scripts": {
-    "build": "npm run build:esm && npm run build:cjs && npm run tw",
+    "build": "npm run build:esm && npm run build:cjs && npm run build:css",
     "build:esm": "tsc",
     "build:cjs": "tsc --module commonjs --outDir dist/cjs",
-    "tw": "npm run tw:cjs && npm run tw:esm",
-    "tw:esm": "tailwindcss -i tailwind.css -o dist/esm/tailwind.css && node -e \"require('fs').copyFileSync('tailwind.config.js','dist/esm/tailwind.config.js')\"",
-    "tw:cjs": "tailwindcss -i tailwind.css -o dist/cjs/tailwind.css && node -e \"require('fs').copyFileSync('tailwind.config.js','dist/cjs/tailwind.config.js')\"",
-    "prettier": "prettier --write \"{src,tests,example/src}/**/*.{js,ts,jsx,tsx}\"",
-    "prepare": "npm run build"
+    "prettier": "prettier --write \"src/**/*.{js,ts,jsx,tsx,css}\"",
+    "prepare": "npm run build",
+    "build:css": "tailwindcss -i src/styles/ushell-common-components.css -o dist/ushell-common-components.css --minify && node -e \"for (const f of ['theme.css','base.css']) require('fs').copyFileSync('src/styles/'+f,'dist/'+f)\"",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit -p tsconfig.test.json",
+    "demo": "webpack serve --config webpack.demo.config.js --mode development --open",
+    "demo:build": "webpack --config webpack.demo.config.js --mode production"
   },
   "keywords": [
     "react",
@@ -35,12 +38,28 @@
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
+    "@tailwindcss/cli": "^4.3.5",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
     "@types/react": "^18.3.33",
     "@types/react-dom": "^18.3.7",
+    "css-loader": "^7.1.5",
+    "html-webpack-plugin": "^5.6.8",
+    "jsdom": "^31.3.0",
     "postcss": "^8.5.35",
+    "postcss-loader": "^8.2.2",
     "prettier": "^3.10.3",
-    "tailwindcss": "^3.4.19",
-    "typescript": "~5.9.3"
+    "raw-loader": "^4.0.2",
+    "style-loader": "^4.0.0",
+    "tailwindcss": "^4.3.5",
+    "ts-loader": "^9.6.2",
+    "typescript": "~5.9.3",
+    "vitest": "^5.1.2",
+    "webpack": "^5.114.1",
+    "webpack-cli": "^7.3.3",
+    "webpack-dev-server": "^6.4.1"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.9",
