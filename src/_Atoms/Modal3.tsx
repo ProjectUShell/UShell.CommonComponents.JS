@@ -98,7 +98,7 @@ const Modal3: React.FC<{
     <div
       style={{ backgroundColor: 'rgb(0 0 0 / 0.5)' }}
       className='UShell_Modal fixed top-0 left-0 right-0 bottom-0
-        z-40 w-full h-full bg-black bg-opacity-50 border-0 border-red-400 justify-center items-center whitespace-normal'
+        z-40 w-full h-full bg-black/50 border-0 border-red-400 justify-center items-center whitespace-normal'
     >
       <div
         role='dialog'
@@ -121,12 +121,11 @@ const Modal3: React.FC<{
               {title}
             </div>
             {terminate && (
-              <div className='bg-opacity-0 w-full bg-red-400 py-0 flex justify-end'>
+              <div className='w-full bg-transparent py-0 flex justify-end'>
                 <button
                   type='button'
                   aria-label='Close'
-                  className='bg-opacity-100 text-opacity-100
-                   bg-bg1 text-black dark:bg-bg1dark
+                  className='                   bg-bg1 text-black dark:bg-bg1dark
                     hover:text-black dark:hover:text-black hover:bg-bg4 dark:hover:bg-bg4dark rounded-full'
                   onClick={() => {
                     setSizes(null)

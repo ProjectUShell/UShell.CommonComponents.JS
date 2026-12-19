@@ -1,4 +1,5 @@
-import { loadJson, saveJson } from '../../_Utilities/SafeStorage'
+import { loadJson, safeGetItem, saveJson } from '../../_Utilities/SafeStorage'
+import { UShellDensity, UShellLook } from '../../theming/UShellTheme'
 
 export enum LayoutMode {
   Vertical = 0,
@@ -13,6 +14,12 @@ export enum ColorMode {
 export interface ShellSettings {
   colorMode: ColorMode
   layoutMode: LayoutMode
+  /** user's choice of the look (undefined = default of the product / 'business') */
+  look?: UShellLook
+  /** user's choice of the density (undefined = default of the product / 'normal') */
+  density?: UShellDensity
+  /** user's choice of the primary color (undefined = default of the product / blue) */
+  primaryColor?: string
 }
 
 function defaultShellSettings(): ShellSettings {
@@ -33,4 +40,9 @@ export function loadShellSettings(): ShellSettings {
 
 export function saveShellSettings(shellSettings: ShellSettings) {
   saveJson('ShellSettings', shellSettings)
+}
+
+/** true if the user has saved shell settings (otherwise product defaults may apply) */
+export function hasStoredShellSettings(): boolean {
+  return safeGetItem('ShellSettings') !== null
 }

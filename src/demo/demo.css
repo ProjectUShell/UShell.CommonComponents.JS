@@ -1,6 +1,7 @@
 /* the playground styles itself exactly like the shell: Tailwind + U-Shell theme + base rules */
 @import 'tailwindcss';
 @import '../styles/theme.css';
+@import '../styles/looks.css';
 @import '../styles/base.css';
 
 @source '../';

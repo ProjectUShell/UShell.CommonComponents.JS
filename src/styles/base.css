@@ -8,7 +8,16 @@
   ::before,
   ::backdrop,
   ::file-selector-button {
-    border-color: var(--color-gray-200, currentcolor);
+    border-color: var(--us-border, var(--color-gray-200, currentcolor));
+  }
+
+  /* page background, text and font of the look */
+  html {
+    font-family: var(--us-font);
+  }
+  body {
+    background-color: var(--us-canvas);
+    color: var(--us-fg);
   }
 
   /* Tailwind 3 compatibility: buttons had a pointer cursor */
@@ -19,12 +28,14 @@
 
   ::-webkit-scrollbar {
     width: 10px;
+    height: 10px;
   }
   ::-webkit-scrollbar-track {
-    background: #f1f1f1;
+    background: var(--us-surface-sunken, #f1f1f1);
   }
   ::-webkit-scrollbar-thumb {
-    background: #888;
+    background: var(--us-border-strong, #888);
+    border-radius: 5px;
   }
 }
 

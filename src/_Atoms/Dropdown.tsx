@@ -216,7 +216,7 @@ const Dropdown: React.FC<{
       {setIsOpen && (
         <button
           id='button1'
-          className='fixed z-0 cursor-default inset-0 bg-black bg-opacity-0'
+          className='fixed z-0 cursor-default inset-0 bg-transparent'
           onClick={(e) => {
             e.stopPropagation()
             e.preventDefault()

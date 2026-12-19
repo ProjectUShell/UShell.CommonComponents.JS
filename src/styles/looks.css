@@ -1,0 +1,312 @@
+/*
+ * U-Shell looks: the VALUES of the design tokens (see theme.css for the token names).
+ * Imported ONCE by the page (the shell, or a stand-alone host), never by module bundles.
+ *
+ * Customizing: data-ushell-look, data-ushell-density, --ushell-primary, class 'dark'
+ * (see theme.css and applyUShellTheme of this package).
+ */
+
+/* ============================== 1. looks ============================== */
+
+/* look 'business': inspired by Microsoft Fluent 2 (default) */
+:root,
+[data-ushell-look='business'] {
+  --usl-canvas: #f5f5f5;
+  --usl-surface: #ffffff;
+  --usl-surface-raised: #ffffff;
+  --usl-surface-sunken: #fafafa;
+  --usl-nav: #fafafa;
+  --usl-topbar: #ffffff;
+  --usl-hover: #f0f0f0;
+  --usl-selected: #e6e6e6;
+  --usl-border: #e0e0e0;
+  --usl-border-strong: #c7c7c7;
+  --usl-input: #ffffff;
+  --usl-input-border: #d1d1d1;
+  --usl-fg: #242424;
+  --usl-fg-muted: #424242;
+  --usl-fg-subtle: #707070;
+  --usd-canvas: #141414;
+  --usd-surface: #292929;
+  --usd-surface-raised: #2e2e2e;
+  --usd-surface-sunken: #1f1f1f;
+  --usd-nav: #1f1f1f;
+  --usd-topbar: #1f1f1f;
+  --usd-hover: #383838;
+  --usd-selected: #3d3d3d;
+  --usd-border: #3d3d3d;
+  --usd-border-strong: #5c5c5c;
+  --usd-input: #292929;
+  --usd-input-border: #666666;
+  --usd-fg: #ffffff;
+  --usd-fg-muted: #d6d6d6;
+  --usd-fg-subtle: #adadad;
+  --us-look-font: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --us-look-radius-control: 4px;
+  --us-look-radius-panel: 8px;
+  --us-look-shadow-panel: 0 0 2px rgb(0 0 0 / 0.12), 0 2px 4px rgb(0 0 0 / 0.14);
+  --us-look-shadow-overlay: 0 0 2px rgb(0 0 0 / 0.12), 0 8px 16px rgb(0 0 0 / 0.14);
+  --us-look-control-height: 2rem;
+  --us-look-control-px: 0.75rem;
+  --us-look-input-border-width: 1px;
+  --us-look-input-border-bottom-width: 1px;
+}
+
+/* look 'dense': inspired by IBM Carbon - compact, square, underlined fields */
+[data-ushell-look='dense'] {
+  --usl-canvas: #ffffff;
+  --usl-surface: #ffffff;
+  --usl-surface-raised: #ffffff;
+  --usl-surface-sunken: #f4f4f4;
+  --usl-nav: #f4f4f4;
+  --usl-topbar: #161616;
+  --usl-hover: #e8e8e8;
+  --usl-selected: #e0e0e0;
+  --usl-border: #e0e0e0;
+  --usl-border-strong: #8d8d8d;
+  --usl-input: #f4f4f4;
+  --usl-input-border: #8d8d8d;
+  --usl-fg: #161616;
+  --usl-fg-muted: #525252;
+  --usl-fg-subtle: #6f6f6f;
+  --usd-canvas: #161616;
+  --usd-surface: #161616;
+  --usd-surface-raised: #262626;
+  --usd-surface-sunken: #262626;
+  --usd-nav: #262626;
+  --usd-topbar: #161616;
+  --usd-hover: #333333;
+  --usd-selected: #393939;
+  --usd-border: #393939;
+  --usd-border-strong: #6f6f6f;
+  --usd-input: #262626;
+  --usd-input-border: #6f6f6f;
+  --usd-fg: #f4f4f4;
+  --usd-fg-muted: #c6c6c6;
+  --usd-fg-subtle: #8d8d8d;
+  --us-look-font: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --us-look-radius-control: 0px;
+  --us-look-radius-panel: 0px;
+  --us-look-shadow-panel: none;
+  --us-look-shadow-overlay: 0 2px 6px rgb(0 0 0 / 0.3);
+  --us-look-control-height: 2rem;
+  --us-look-control-px: 0.75rem;
+  --us-look-input-border-width: 0px;
+  --us-look-input-border-bottom-width: 1px;
+}
+
+/* look 'minimal': inspired by Linear - calm, hairlines */
+[data-ushell-look='minimal'] {
+  --usl-canvas: #fbfbfb;
+  --usl-surface: #ffffff;
+  --usl-surface-raised: #ffffff;
+  --usl-surface-sunken: #f7f7f8;
+  --usl-nav: #f7f7f8;
+  --usl-topbar: #fbfbfb;
+  --usl-hover: #f1f1f3;
+  --usl-selected: #eaeaed;
+  --usl-border: #ececee;
+  --usl-border-strong: #d6d6da;
+  --usl-input: #ffffff;
+  --usl-input-border: #e2e2e6;
+  --usl-fg: #1b1b1f;
+  --usl-fg-muted: #5d5d66;
+  --usl-fg-subtle: #8a8a93;
+  --usd-canvas: #0f0f11;
+  --usd-surface: #17171a;
+  --usd-surface-raised: #1d1d21;
+  --usd-surface-sunken: #131316;
+  --usd-nav: #131316;
+  --usd-topbar: #0f0f11;
+  --usd-hover: #1f1f23;
+  --usd-selected: #26262b;
+  --usd-border: #26262b;
+  --usd-border-strong: #34343a;
+  --usd-input: #17171a;
+  --usd-input-border: #2e2e34;
+  --usd-fg: #ededef;
+  --usd-fg-muted: #a0a0a8;
+  --usd-fg-subtle: #6e6e76;
+  --us-look-font: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --us-look-radius-control: 6px;
+  --us-look-radius-panel: 10px;
+  --us-look-shadow-panel: 0 1px 2px rgb(0 0 0 / 0.04);
+  --us-look-shadow-overlay: 0 4px 12px rgb(0 0 0 / 0.08), 0 0 0 1px rgb(0 0 0 / 0.04);
+  --us-look-control-height: 2rem;
+  --us-look-control-px: 0.625rem;
+  --us-look-input-border-width: 1px;
+  --us-look-input-border-bottom-width: 1px;
+}
+
+/* look 'soft': inspired by shadcn/ui - airy, rounded, soft shadows */
+[data-ushell-look='soft'] {
+  --usl-canvas: #fafafa;
+  --usl-surface: #ffffff;
+  --usl-surface-raised: #ffffff;
+  --usl-surface-sunken: #f4f4f5;
+  --usl-nav: #ffffff;
+  --usl-topbar: #ffffff;
+  --usl-hover: #f4f4f5;
+  --usl-selected: #ececee;
+  --usl-border: #e4e4e7;
+  --usl-border-strong: #d4d4d8;
+  --usl-input: #ffffff;
+  --usl-input-border: #e4e4e7;
+  --usl-fg: #09090b;
+  --usl-fg-muted: #52525b;
+  --usl-fg-subtle: #71717a;
+  --usd-canvas: #09090b;
+  --usd-surface: #111113;
+  --usd-surface-raised: #18181b;
+  --usd-surface-sunken: #18181b;
+  --usd-nav: #0c0c0e;
+  --usd-topbar: #09090b;
+  --usd-hover: #1f1f23;
+  --usd-selected: #27272a;
+  --usd-border: #27272a;
+  --usd-border-strong: #3f3f46;
+  --usd-input: #09090b;
+  --usd-input-border: #27272a;
+  --usd-fg: #fafafa;
+  --usd-fg-muted: #d4d4d8;
+  --usd-fg-subtle: #a1a1aa;
+  --us-look-font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --us-look-radius-control: 8px;
+  --us-look-radius-panel: 12px;
+  --us-look-shadow-panel: 0 1px 3px rgb(0 0 0 / 0.08), 0 1px 2px rgb(0 0 0 / 0.04);
+  --us-look-shadow-overlay: 0 10px 30px rgb(0 0 0 / 0.12), 0 4px 8px rgb(0 0 0 / 0.06);
+  --us-look-control-height: 2.25rem;
+  --us-look-control-px: 0.75rem;
+  --us-look-input-border-width: 1px;
+  --us-look-input-border-bottom-width: 1px;
+}
+
+/* status colors (independent of the look) and the default primary color */
+:root {
+  --ushell-primary: #0f6cbd;
+  --usl-danger: #c50f1f;
+  --usl-danger-subtle: #fdf3f4;
+  --usl-success: #107c10;
+  --usl-success-subtle: #f1faf1;
+  --usl-warning: #bc4b09;
+  --usl-warning-subtle: #fff9f5;
+  --usd-danger: #e37d80;
+  --usd-danger-subtle: #3f1011;
+  --usd-success: #54b054;
+  --usd-success-subtle: #052505;
+  --usd-warning: #faa06b;
+  --usd-warning-subtle: #4a1e04;
+}
+
+/* ============================== density ============================== */
+:root,
+[data-ushell-look],
+[data-ushell-density] {
+  --us-control-height: var(--us-look-control-height);
+  --us-control-px: var(--us-look-control-px);
+  --us-gap: 0.5rem;
+  --us-panel-p: 1rem;
+  --us-text-control: 0.875rem;
+}
+/* compact also inside nested look scopes; an explicit 'normal' inside 'compact' switches back */
+[data-ushell-density='compact'],
+[data-ushell-density='compact'] [data-ushell-look],
+[data-ushell-density='compact'] [data-ushell-scope] {
+  --us-control-height: calc(var(--us-look-control-height) - 0.375rem);
+  --us-control-px: calc(var(--us-look-control-px) - 0.25rem);
+  --us-gap: 0.25rem;
+  --us-panel-p: 0.5rem;
+  --us-text-control: 0.8125rem;
+}
+[data-ushell-density='compact'] [data-ushell-density='normal'] {
+  --us-control-height: var(--us-look-control-height);
+  --us-control-px: var(--us-look-control-px);
+  --us-gap: 0.5rem;
+  --us-panel-p: 1rem;
+  --us-text-control: 0.875rem;
+}
+
+/* ===================== 2. resolution of the current mode ===================== */
+:root,
+[data-ushell-look],
+[data-ushell-density],
+[data-ushell-scope] {
+  --us-canvas: var(--usl-canvas);
+  --us-surface: var(--usl-surface);
+  --us-surface-raised: var(--usl-surface-raised);
+  --us-surface-sunken: var(--usl-surface-sunken);
+  --us-nav: var(--usl-nav);
+  --us-topbar: var(--usl-topbar);
+  --us-hover: var(--usl-hover);
+  --us-selected: var(--usl-selected);
+  --us-border: var(--usl-border);
+  --us-border-strong: var(--usl-border-strong);
+  --us-input: var(--usl-input);
+  --us-input-border: var(--usl-input-border);
+  --us-fg: var(--usl-fg);
+  --us-fg-muted: var(--usl-fg-muted);
+  --us-fg-subtle: var(--usl-fg-subtle);
+  --us-danger: var(--usl-danger);
+  --us-danger-subtle: var(--usl-danger-subtle);
+  --us-success: var(--usl-success);
+  --us-success-subtle: var(--usl-success-subtle);
+  --us-warning: var(--usl-warning);
+  --us-warning-subtle: var(--usl-warning-subtle);
+  --us-primary: var(--ushell-primary);
+  --us-primary-hover: color-mix(in oklab, var(--ushell-primary) 85%, black);
+  --us-primary-active: color-mix(in oklab, var(--ushell-primary) 72%, black);
+  --us-primary-fg: #ffffff;
+  --us-primary-subtle: color-mix(in oklab, var(--ushell-primary) 10%, var(--usl-surface));
+  --us-primary-subtle-hover: color-mix(in oklab, var(--ushell-primary) 18%, var(--usl-surface));
+  --us-primary-text: color-mix(in oklab, var(--ushell-primary) 88%, black);
+  --us-focus: var(--ushell-primary);
+  --us-overlay: rgb(0 0 0 / 0.4);
+  --us-font: var(--us-look-font);
+  --us-radius-control: var(--us-look-radius-control);
+  --us-radius-panel: var(--us-look-radius-panel);
+  --us-shadow-panel: var(--us-look-shadow-panel);
+  --us-shadow-overlay: var(--us-look-shadow-overlay);
+  --us-input-border-width: var(--us-look-input-border-width);
+  --us-input-border-bottom-width: var(--us-look-input-border-bottom-width);
+}
+.dark,
+.dark [data-ushell-look],
+.dark [data-ushell-density],
+.dark [data-ushell-scope] {
+  --us-canvas: var(--usd-canvas);
+  --us-surface: var(--usd-surface);
+  --us-surface-raised: var(--usd-surface-raised);
+  --us-surface-sunken: var(--usd-surface-sunken);
+  --us-nav: var(--usd-nav);
+  --us-topbar: var(--usd-topbar);
+  --us-hover: var(--usd-hover);
+  --us-selected: var(--usd-selected);
+  --us-border: var(--usd-border);
+  --us-border-strong: var(--usd-border-strong);
+  --us-input: var(--usd-input);
+  --us-input-border: var(--usd-input-border);
+  --us-fg: var(--usd-fg);
+  --us-fg-muted: var(--usd-fg-muted);
+  --us-fg-subtle: var(--usd-fg-subtle);
+  --us-danger: var(--usd-danger);
+  --us-danger-subtle: var(--usd-danger-subtle);
+  --us-success: var(--usd-success);
+  --us-success-subtle: var(--usd-success-subtle);
+  --us-warning: var(--usd-warning);
+  --us-warning-subtle: var(--usd-warning-subtle);
+  --us-primary: var(--ushell-primary);
+  --us-primary-hover: color-mix(in oklab, var(--ushell-primary) 85%, white);
+  --us-primary-active: color-mix(in oklab, var(--ushell-primary) 75%, white);
+  --us-primary-fg: #ffffff;
+  --us-primary-subtle: color-mix(in oklab, var(--ushell-primary) 22%, var(--usd-surface));
+  --us-primary-subtle-hover: color-mix(in oklab, var(--ushell-primary) 32%, var(--usd-surface));
+  --us-primary-text: color-mix(in oklab, var(--ushell-primary) 55%, white);
+  --us-focus: color-mix(in oklab, var(--ushell-primary) 70%, white);
+  --us-overlay: rgb(0 0 0 / 0.6);
+}
+
+/* nested look scopes get their font as well (the root font is set via --font-sans) */
+[data-ushell-look] {
+  font-family: var(--us-font);
+}
+

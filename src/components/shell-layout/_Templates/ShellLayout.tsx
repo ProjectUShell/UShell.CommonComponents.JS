@@ -5,6 +5,7 @@ import HorizontalShellLayout from './HorizontalShellLayout'
 import {
   ColorMode,
   LayoutMode,
+  hasStoredShellSettings,
   loadShellSettings,
   saveShellSettings,
   ShellSettings,
@@ -17,6 +18,11 @@ import {
   setActiveShellMenuState,
   ShellMenuState,
 } from '../ShellMenuState'
+import {
+  applyUShellTheme,
+  resolveUShellTheme,
+  UShellCiDescription,
+} from '../../../theming/UShellTheme'
 
 // import '../../../tailwind.css'
 
@@ -26,7 +32,9 @@ const ShellLayout: React.FC<{
   title: JSX.Element | string
   showBreadcrumb?: boolean
   showSearchBar?: boolean
-}> = ({ shellMenu, children, title, showBreadcrumb, showSearchBar }) => {
+  /** corporate identity of the product: default look, primary color, density, color mode */
+  ciDescription?: UShellCiDescription | null
+}> = ({ shellMenu, children, title, showBreadcrumb, showSearchBar, ciDescription }) => {
   const [shellSettings, setShellSettings] = useState<ShellSettings>({
     colorMode: ColorMode.Light,
     layoutMode: LayoutMode.Vertical,
@@ -35,8 +43,39 @@ const ShellLayout: React.FC<{
   const [activeMenuItemsKey, setActiveMenuItemsKey] = useState(loadActiveShellMenuState())
 
   useEffect(() => {
-    setShellSettings(loadShellSettings())
-  }, [])
+    const settings: ShellSettings = loadShellSettings()
+    // the color mode of the product applies until the user chose one
+    if (!hasStoredShellSettings() && ciDescription?.colorMode) {
+      settings.colorMode = ciDescription.colorMode == 'dark' ? ColorMode.Dark : ColorMode.Light
+    }
+    setShellSettings(settings)
+  }, [ciDescription?.colorMode])
+
+  // look, primary color and density go to <html>, so dialogs/notifications in the body follow them
+  const effectiveTheme = useMemo(
+    () =>
+      resolveUShellTheme(ciDescription, {
+        look: shellSettings.look,
+        density: shellSettings.density,
+        primaryColor: shellSettings.primaryColor,
+      }),
+    [shellSettings.look, shellSettings.density, shellSettings.primaryColor, ciDescription],
+  )
+  useEffect(() => {
+    applyUShellTheme({
+      look: effectiveTheme.look,
+      density: effectiveTheme.density,
+      primaryColor: effectiveTheme.primaryColor,
+    })
+  }, [effectiveTheme])
+
+  function updateShellSettings(changes: Partial<ShellSettings>) {
+    setShellSettings((ss) => {
+      const newSettings: ShellSettings = { ...ss, ...changes }
+      saveShellSettings(newSettings)
+      return newSettings
+    })
+  }
 
   useEffect(() => {
     const shellMenuState: ShellMenuState = getActiveShellMenuState()
@@ -125,6 +164,9 @@ const ShellLayout: React.FC<{
           setLayoutMode={setLayoutMode}
           setColorMode={setColorMode}
           shellSettings={shellSettings}
+          updateShellSettings={updateShellSettings}
+          allowThemeCustomizing={ciDescription?.allowUserCustomizing !== false}
+          effectiveTheme={effectiveTheme}
           toggleSidebarOpen={toggleSidebarOpen}
           topBarElements={shellMenu.topBarItems}
           tabItems={topBarTabs}

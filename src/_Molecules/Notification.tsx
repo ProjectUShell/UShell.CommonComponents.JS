@@ -44,7 +44,7 @@ const Notification: React.FC<{
               : 'bg-blue-400 dark:bg-blue-700 border-blue-700 dark:border-blue-900'
       }`}
     >
-      <div className='text-opacity-65 text-gray-600 dark:text-gray-200 px-4'>
+      <div className='text-gray-600/65 dark:text-gray-200/65 px-4'>
         {level == 'Success' && <CheckIcon></CheckIcon>}
         {level == 'Error' && <ExclamationTriangleIcon></ExclamationTriangleIcon>}
         {level == 'Warn' && <ExclamationTriangleIcon></ExclamationTriangleIcon>}

@@ -1,180 +1,248 @@
 /*
  * U-Shell theme for Tailwind CSS 4 - the ONE place where the design tokens of U-Shell are defined.
  *
- * Shell (the one full stylesheet, incl. preflight and the base rules of base.css):
+ This file only contains the token NAMES for Tailwind (they point to CSS variables); the VALUES
+ * (looks, density, dark mode) are in looks.css, which only the shell (the page) imports - so a
+ * module bundle never brings its own copy of the values and always follows the shell.
+ *
+ * Shell (the one full stylesheet, incl. preflight, the values and the base rules):
  *   @import "tailwindcss";
  *   @import "ushell-common-components/dist/theme.css";
+ *   @import "ushell-common-components/dist/looks.css";
  *   @import "ushell-common-components/dist/base.css";
  *   @source "<path to>/node_modules/ushell-common-components/dist";
  *
- * Module bundles (only the utilities of the module itself, no preflight, no base rules):
+ * Module bundles (only the utilities of the module itself, no preflight, no values, no base rules):
  *   @import "tailwindcss/theme" layer(theme);
  *   @import "tailwindcss/utilities" layer(utilities);
  *   @import "ushell-common-components/dist/theme.css";
  *   @source "./";
  *
- * Every token is a CSS variable on :root (e.g. --color-content), so a portfolio/customer theme can
- * override colors at runtime without rebuilding anything.
- * The values were generated once from the former JS palette of tailwind.config.js (Tailwind 3);
- * the customizing strategy (fewer, semantic tokens) is part of step 6 of the modernization.
+ * CUSTOMIZING (see skill 'ushell-design-guidelines'):
+ *   - look:        attribute data-ushell-look="business|dense|minimal|soft" (default business)
+ *   - primary:     --ushell-primary: <any css color>  (default blue; all shades are derived from it)
+ *   - density:     attribute data-ushell-density="normal|compact"
+ *   - dark mode:   class 'dark' (on <html> or any container)
+ *   At runtime: applyUShellTheme({ look, primaryColor, density, colorMode }) of this package.
+ *   Without JS: a small css file that sets the attributes/variables, e.g.
+ *     :root { --ushell-primary: #8a2be2; }
+ *
+ LAYERS
+ *   1. raw values per look (--usl-* light, --usd-* dark, structure --us-look-*)        -> looks.css
+ *   2. resolution of the current mode (--us-*), also inside nested scopes               -> looks.css
+ *   3. semantic Tailwind tokens (bg-surface, text-fg, border-border, bg-primary, h-control,
+ *      rounded-control, shadow-overlay, ...) - they follow dark mode by themselves, no dark: pairs needed
+ *   4. legacy tokens (content/contentDark, prim1..11, bg1..14, menu..., ...) mapped onto 1/2, so
+ *      existing components and modules follow the look as well
  */
 
-/* dark mode is switched by the class 'dark' on <html> (as before: darkMode: 'class') */
+/* dark mode is switched by the class 'dark' (as before: darkMode: 'class') */
 @custom-variant dark (&:where(.dark, .dark *));
 
-@theme {
-  --font-sans: ui-sans-serif, system-ui;
+/* ===================== 3. semantic Tailwind tokens ===================== */
+@theme inline {
+  --font-sans: var(--us-font);
   --font-serif: ui-serif, Georgia;
-  --font-mono: ui-monospace, SFMono-Regular;
-  --font-display: 'Optimistic Text', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+  --font-display: var(--us-font);
 
-  /* legacy named colors (values of the former shell App.css) */
-  --color-primary: rgb(250 210 225);
-  --color-secondary: rgb(197 222 221);
-  --color-accent: rgb(200 140 235);
-  --color-backgroundone: rgb(253 254 255);
-  --color-backgroundtwo: rgb(231 240 247);
-  --color-backgroundthree: rgb(238 245 250);
-  --color-backgroundfour: rgb(201 206 217);
-  --color-backgroundonedark: rgb(67 75 84);
-  --color-backgroundtwodark: rgb(51 59 66);
-  --color-backgroundthreedark: rgb(94 101 111);
-  --color-backgroundfourdark: rgb(103 110 119);
-  --color-textone: rgb(81 92 102);
-  --color-texttwo: rgb(52 58 64);
-  --color-textonedark: rgb(253 254 255);
-  --color-texttwodark: rgb(231 240 247);
+  --color-canvas: var(--us-canvas);
+  --color-surface: var(--us-surface);
+  --color-surface-raised: var(--us-surface-raised);
+  --color-surface-sunken: var(--us-surface-sunken);
+  --color-nav: var(--us-nav);
+  --color-topbar: var(--us-topbar);
+  --color-hover: var(--us-hover);
+  --color-selected: var(--us-selected);
+  --color-border: var(--us-border);
+  --color-border-strong: var(--us-border-strong);
+  --color-input: var(--us-input);
+  --color-input-border: var(--us-input-border);
+  --color-fg: var(--us-fg);
+  --color-fg-muted: var(--us-fg-muted);
+  --color-fg-subtle: var(--us-fg-subtle);
+  --color-primary: var(--us-primary);
+  --color-primary-hover: var(--us-primary-hover);
+  --color-primary-active: var(--us-primary-active);
+  --color-primary-fg: var(--us-primary-fg);
+  --color-primary-subtle: var(--us-primary-subtle);
+  --color-primary-subtle-hover: var(--us-primary-subtle-hover);
+  --color-primary-text: var(--us-primary-text);
+  --color-focus: var(--us-focus);
+  --color-overlay: var(--us-overlay);
+  --color-danger: var(--us-danger);
+  --color-danger-subtle: var(--us-danger-subtle);
+  --color-success: var(--us-success);
+  --color-success-subtle: var(--us-success-subtle);
+  --color-warning: var(--us-warning);
+  --color-warning-subtle: var(--us-warning-subtle);
+  --color-info: var(--us-primary);
+  --color-info-subtle: var(--us-primary-subtle);
 
-  /* neutral scale */
-  --color-bg1: hsl(200 5% 100%);
-  --color-bg2: hsl(200 4.8% 98.8%);
-  --color-bg3: hsl(200 4.6% 97.6%);
-  --color-bg4: hsl(200 4.4% 96.4%);
-  --color-bg5: hsl(200 4.2% 95.2%);
-  --color-bg6: hsl(200 4% 94%);
-  --color-bg7: hsl(200 3.5% 91.6%);
-  --color-bg8: hsl(200 3.1% 89.2%);
-  --color-bg9: hsl(200 2.7% 86.8%);
-  --color-bg10: hsl(200 2.3% 84.4%);
-  --color-bg11: hsl(200 1.9% 82%);
-  --color-bg12: hsl(200 1.3% 78.4%);
-  --color-bg13: hsl(200 0.6% 74.8%);
-  --color-bg14: hsl(200 0% 71.2%);
-  --color-bg1dark: hsl(200 10% 17.4%);
-  --color-bg2dark: hsl(200 9.6% 16.8%);
-  --color-bg3dark: hsl(200 9.2% 16.2%);
-  --color-bg4dark: hsl(200 8.8% 15.6%);
-  --color-bg5dark: hsl(200 8.3% 15%);
-  --color-bg6dark: hsl(200 7.9% 14.4%);
-  --color-bg7dark: hsl(200 7.1% 13.2%);
-  --color-bg8dark: hsl(200 6.3% 12%);
-  --color-bg9dark: hsl(200 5.4% 10.8%);
-  --color-bg10dark: hsl(200 4.6% 9.6%);
+  --radius-control: var(--us-radius-control);
+  --radius-panel: var(--us-radius-panel);
+  --shadow-panel: var(--us-shadow-panel);
+  --shadow-overlay: var(--us-shadow-overlay);
+  --spacing-control: var(--us-control-height);
+  --spacing-control-x: var(--us-control-px);
+  --spacing-gap: var(--us-gap);
+  --spacing-panel: var(--us-panel-p);
+  --text-control: var(--us-text-control);
 
-  /* primary scale */
-  --color-prim1: hsl(225 100% 93%);
-  --color-prim2: hsl(225 94% 89%);
-  --color-prim3: hsl(225 88% 85%);
-  --color-prim4: hsl(225 82% 81%);
-  --color-prim5: hsl(225 76% 77%);
-  --color-prim6: hsl(225 70% 73%);
-  --color-prim7: hsl(225 64% 69%);
-  --color-prim8: hsl(225 58% 65%);
-  --color-prim9: hsl(225 52% 61%);
-  --color-prim10: hsl(225 46% 57%);
-  --color-prim11: hsl(225 40% 53%);
-  --color-prim1Dark: hsl(225 80% 25%);
-  --color-prim2Dark: hsl(225 82% 30%);
-  --color-prim3Dark: hsl(225 84% 35%);
-  --color-prim4Dark: hsl(225 86% 40%);
-  --color-prim5Dark: hsl(225 88% 45%);
-  --color-prim6Dark: hsl(225 90% 50%);
-  --color-prim7Dark: hsl(225 92% 55%);
-  --color-prim8Dark: hsl(225 94% 60%);
-  --color-prim9Dark: hsl(225 96% 65%);
-  --color-prim10Dark: hsl(225 98% 70%);
-  --color-prim11Dark: hsl(225 100% 75%);
+  /* ===================== 4. legacy tokens (kept for compatibility) ===================== */
+  --color-content: var(--usl-surface);
+  --color-contentSelected: var(--usl-selected);
+  --color-contentBorder: var(--usl-border);
+  --color-contentHover: var(--usl-hover);
+  --color-editor: var(--usl-input);
+  --color-editorBorder: var(--usl-input-border);
+  --color-editorHover: var(--usl-hover);
+  --color-topbarBorder: var(--usl-border);
+  --color-topbarHover: var(--usl-hover);
+  --color-topbarshadow: var(--usl-surface);
+  --color-menu: var(--usl-nav);
+  --color-menuHover: var(--usl-hover);
+  --color-menuBorder: var(--usl-border);
+  --color-menuSelected: var(--usl-selected);
+  --color-menu1: var(--usl-surface);
+  --color-menuHover1: var(--usl-hover);
+  --color-tabBg: var(--usl-surface);
+  --color-tab: var(--usl-surface-sunken);
+  --color-tabHover: var(--usl-hover);
+  --color-tabBorder: var(--usl-border);
+  --color-tabSelected: var(--usl-surface);
+  --color-navigation: var(--usl-nav);
+  --color-navigationHover: var(--usl-hover);
+  --color-navigationSelected: var(--usl-selected);
+  --color-navigationBorder: var(--usl-border);
+  --color-breadcrumb: var(--usl-nav);
+  --color-breadcrumbHover: var(--usl-hover);
+  --color-breadcrumbBorder: var(--usl-border);
+  --color-toolbar: var(--usl-surface-sunken);
+  --color-toolbarBorder: var(--usl-border);
+  --color-toolbarHover: var(--usl-hover);
+  --color-table: var(--usl-surface);
+  --color-tableSelected: var(--usl-selected);
+  --color-tableHover: var(--usl-hover);
+  --color-tableHead: var(--usl-surface-sunken);
+  --color-tableBorder: var(--usl-border);
+  --color-hoverItem: var(--usl-hover);
+  --color-contentDark: var(--usd-surface);
+  --color-contentSelectedDark: var(--usd-selected);
+  --color-contentBorderDark: var(--usd-border);
+  --color-contentHoverDark: var(--usd-hover);
+  --color-editorDark: var(--usd-input);
+  --color-editorBorderDark: var(--usd-input-border);
+  --color-editorHoverDark: var(--usd-hover);
+  --color-topbarDark: var(--usd-topbar);
+  --color-topbarBorderDark: var(--usd-border);
+  --color-topbarHoverDark: var(--usd-hover);
+  --color-topbarshadowDark: var(--usd-surface);
+  --color-menuDark: var(--usd-nav);
+  --color-menuHoverDark: var(--usd-hover);
+  --color-menuBorderDark: var(--usd-border);
+  --color-menuSelectedDark: var(--usd-selected);
+  --color-menu1Dark: var(--usd-surface);
+  --color-menuHover1Dark: var(--usd-hover);
+  --color-tabBgDark: var(--usd-surface);
+  --color-tabDark: var(--usd-surface-sunken);
+  --color-tabHoverDark: var(--usd-hover);
+  --color-tabBorderDark: var(--usd-border);
+  --color-tabSelectedDark: var(--usd-surface);
+  --color-navigationDark: var(--usd-nav);
+  --color-navigationHoverDark: var(--usd-hover);
+  --color-navigationSelectedDark: var(--usd-selected);
+  --color-navigationBorderDark: var(--usd-border);
+  --color-breadcrumbDark: var(--usd-nav);
+  --color-breadcrumbHoverDark: var(--usd-hover);
+  --color-breadcrumbBorderDark: var(--usd-border);
+  --color-toolbarDark: var(--usd-surface-sunken);
+  --color-toolbarBorderDark: var(--usd-border);
+  --color-toolbarHoverDark: var(--usd-hover);
+  --color-tableDark: var(--usd-surface);
+  --color-tableSelectedDark: var(--usd-selected);
+  --color-tableHoverDark: var(--usd-hover);
+  --color-tableHeadDark: var(--usd-surface-sunken);
+  --color-tableBorderDark: var(--usd-border);
+  --color-hoverItemDark: var(--usd-hover);
+  --color-selectedItemDark: var(--usd-selected);
+  --color-hairlineMenuDark: var(--usd-border);
+  --color-hairlineNavigationDark: var(--usd-border);
+  --color-secondary: var(--us-selected);
+  --color-accent: var(--us-primary-subtle);
+  --color-backgroundone: var(--usl-surface);
+  --color-backgroundtwo: var(--usl-canvas);
+  --color-backgroundthree: var(--usl-surface-sunken);
+  --color-backgroundfour: var(--usl-border-strong);
+  --color-backgroundonedark: var(--usd-surface-raised);
+  --color-backgroundtwodark: var(--usd-canvas);
+  --color-backgroundthreedark: var(--usd-hover);
+  --color-backgroundfourdark: var(--usd-border-strong);
+  --color-textone: var(--usl-fg-muted);
+  --color-texttwo: var(--usl-fg);
+  --color-textonedark: var(--usd-fg);
+  --color-texttwodark: var(--usd-fg-muted);
+  --color-bg1: var(--usl-surface);
+  --color-bg2: color-mix(in oklab, var(--usl-fg) 2.4%, var(--usl-surface));
+  --color-bg3: color-mix(in oklab, var(--usl-fg) 4.8%, var(--usl-surface));
+  --color-bg4: color-mix(in oklab, var(--usl-fg) 7.2%, var(--usl-surface));
+  --color-bg5: color-mix(in oklab, var(--usl-fg) 9.6%, var(--usl-surface));
+  --color-bg6: color-mix(in oklab, var(--usl-fg) 12.0%, var(--usl-surface));
+  --color-bg7: color-mix(in oklab, var(--usl-fg) 14.4%, var(--usl-surface));
+  --color-bg8: color-mix(in oklab, var(--usl-fg) 16.8%, var(--usl-surface));
+  --color-bg9: color-mix(in oklab, var(--usl-fg) 19.2%, var(--usl-surface));
+  --color-bg10: color-mix(in oklab, var(--usl-fg) 21.6%, var(--usl-surface));
+  --color-bg11: color-mix(in oklab, var(--usl-fg) 24.0%, var(--usl-surface));
+  --color-bg12: color-mix(in oklab, var(--usl-fg) 26.4%, var(--usl-surface));
+  --color-bg13: color-mix(in oklab, var(--usl-fg) 28.8%, var(--usl-surface));
+  --color-bg14: color-mix(in oklab, var(--usl-fg) 31.2%, var(--usl-surface));
+  --color-bg1dark: var(--usd-surface);
+  --color-bg2dark: color-mix(in oklab, black 4%, var(--usd-surface));
+  --color-bg3dark: color-mix(in oklab, black 8%, var(--usd-surface));
+  --color-bg4dark: color-mix(in oklab, black 12%, var(--usd-surface));
+  --color-bg5dark: color-mix(in oklab, black 16%, var(--usd-surface));
+  --color-bg6dark: color-mix(in oklab, black 20%, var(--usd-surface));
+  --color-bg7dark: color-mix(in oklab, black 24%, var(--usd-surface));
+  --color-bg8dark: color-mix(in oklab, black 28%, var(--usd-surface));
+  --color-bg9dark: color-mix(in oklab, black 32%, var(--usd-surface));
+  --color-bg10dark: color-mix(in oklab, black 36%, var(--usd-surface));
+  --color-prim1: color-mix(in oklab, var(--ushell-primary) 12%, white);
+  --color-prim2: color-mix(in oklab, var(--ushell-primary) 20%, white);
+  --color-prim3: color-mix(in oklab, var(--ushell-primary) 28%, white);
+  --color-prim4: color-mix(in oklab, var(--ushell-primary) 36%, white);
+  --color-prim5: color-mix(in oklab, var(--ushell-primary) 44%, white);
+  --color-prim6: color-mix(in oklab, var(--ushell-primary) 52%, white);
+  --color-prim7: color-mix(in oklab, var(--ushell-primary) 60%, white);
+  --color-prim8: color-mix(in oklab, var(--ushell-primary) 68%, white);
+  --color-prim9: color-mix(in oklab, var(--ushell-primary) 76%, white);
+  --color-prim10: color-mix(in oklab, var(--ushell-primary) 84%, white);
+  --color-prim11: color-mix(in oklab, var(--ushell-primary) 92%, white);
+  --color-prim1Dark: color-mix(in oklab, var(--ushell-primary) 45%, black);
+  --color-prim2Dark: color-mix(in oklab, var(--ushell-primary) 56%, black);
+  --color-prim3Dark: color-mix(in oklab, var(--ushell-primary) 67%, black);
+  --color-prim4Dark: color-mix(in oklab, var(--ushell-primary) 78%, black);
+  --color-prim5Dark: color-mix(in oklab, var(--ushell-primary) 89%, black);
+  --color-prim6Dark: var(--ushell-primary);
+  --color-prim7Dark: color-mix(in oklab, var(--ushell-primary) 90%, white);
+  --color-prim8Dark: color-mix(in oklab, var(--ushell-primary) 80%, white);
+  --color-prim9Dark: color-mix(in oklab, var(--ushell-primary) 70%, white);
+  --color-prim10Dark: color-mix(in oklab, var(--ushell-primary) 60%, white);
+  --color-prim11Dark: color-mix(in oklab, var(--ushell-primary) 50%, white);
+}
 
-  /* semantic surfaces (light) */
-  --color-content: hsl(200 5% 100%);
-  --color-contentSelected: hsl(200 5% 92.6%);
-  --color-contentBorder: hsl(200 5% 92.6%);
-  --color-contentHover: hsl(200 5% 87.6%);
-  --color-editor: hsl(200 4.4% 96.4%);
-  --color-editorBorder: hsl(200 4.4% 89%);
-  --color-editorHover: hsl(200 4.4% 84%);
-  --color-topbar: hsl(200 2.7% 86.8%);
-  --color-topbarBorder: hsl(200 2.7% 77%);
-  --color-topbarHover: hsl(200 2.7% 72%);
-  --color-topbarshadow: hsl(200 5% 100%);
-  --color-menu: hsl(200 3.5% 91.6%);
-  --color-menuHover: hsl(200 3.5% 76.8%);
-  --color-menuBorder: hsl(200 3.5% 81.8%);
-  --color-menuSelected: hsl(200 3.5% 81.8%);
-  --color-menu1: hsl(200 4.8% 98.8%);
-  --color-menuHover1: hsl(200 4.2% 95.2%);
-  --color-tabBg: hsl(200 5% 100%);
-  --color-tab: hsl(200 4.6% 97.6%);
-  --color-tabHover: hsl(200 4.6% 85.2%);
-  --color-tabBorder: hsl(200 4.6% 90.2%);
-  --color-tabSelected: hsl(200 4.2% 95.2%);
-  --color-navigation: hsl(200 4.2% 95.2%);
-  --color-navigationHover: hsl(200 4.2% 81.6%);
-  --color-navigationSelected: hsl(200 4.2% 86.6%);
-  --color-navigationBorder: hsl(200 4.2% 86.6%);
-  --color-breadcrumb: hsl(200 4.2% 95.2%);
-  --color-breadcrumbHover: hsl(200 4.2% 81.6%);
-  --color-breadcrumbBorder: hsl(200 4.2% 86.6%);
-  --color-toolbar: hsl(200 4.2% 95.2%);
-  --color-toolbarBorder: hsl(200 4.2% 86.6%);
-  --color-toolbarHover: hsl(200 4.2% 81.6%);
-  --color-table: hsl(200 5% 100%);
-  --color-tableSelected: hsl(200 5% 100%);
-  --color-tableHover: hsl(200 5% 87.6%);
-  --color-tableHead: hsl(200 4.6% 97.6%);
-  --color-tableBorder: hsl(200 5% 92.6%);
-  --color-hoverItem: hsl(200 5% 100%);
-
-  /* semantic surfaces (dark) */
-  --color-contentDark: hsl(200 10% 17.4%);
-  --color-contentSelectedDark: hsl(200 10% 23.2%);
-  --color-contentBorderDark: hsl(200 10% 26.2%);
-  --color-contentHoverDark: hsl(200 10% 28.2%);
-  --color-editorDark: hsl(200 8.8% 15.6%);
-  --color-editorBorderDark: hsl(200 8.8% 24.4%);
-  --color-editorHoverDark: hsl(200 8.8% 26.4%);
-  --color-topbarDark: hsl(200 5.4% 10.8%);
-  --color-topbarHoverDark: hsl(200 5.4% 20.4%);
-  --color-topbarshadowDark: hsl(200 10% 17.4%);
-  --color-topbarBorderDark: hsl(200 5.4% 18.4%);
-  --color-menuDark: hsl(200 7.1% 13.2%);
-  --color-menuSelectedDark: hsl(200 7.1% 17.8%);
-  --color-menuHoverDark: hsl(200 7.1% 22.8%);
-  --color-menuBorderDark: hsl(200 7.1% 20.8%);
-  --color-menu1Dark: hsl(200 9.6% 16.8%);
-  --color-menuHover1Dark: hsl(200 8.3% 15%);
-  --color-tabBgDark: hsl(200 10% 17.4%);
-  --color-tabDark: hsl(200 9.2% 16.2%);
-  --color-tabHoverDark: hsl(200 9.2% 27%);
-  --color-tabBorderDark: hsl(200 9.2% 25%);
-  --color-tabSelectedDark: hsl(200 8.3% 15%);
-  --color-navigationDark: hsl(200 8.3% 15%);
-  --color-navigationHoverDark: hsl(200 8.3% 25.2%);
-  --color-navigationSelectedDark: hsl(200 8.3% 20.2%);
-  --color-navigationBorderDark: hsl(200 8.3% 23.2%);
-  --color-breadcrumbDark: hsl(200 8.3% 15%);
-  --color-breadcrumbHoverDark: hsl(200 8.3% 25.2%);
-  --color-breadcrumbBorderDark: hsl(200 8.3% 23.2%);
-  --color-toolbarDark: hsl(200 8.3% 15%);
-  --color-toolbarBorderDark: hsl(200 8.3% 23.2%);
-  --color-toolbarHoverDark: hsl(200 7.9% 24%);
-  --color-tableDark: hsl(200 10% 17.4%);
-  --color-tableSelectedDark: hsl(200 10% 17.4%);
-  --color-tableHoverDark: hsl(200 10% 28.2%);
-  --color-tableHeadDark: hsl(200 9.2% 16.2%);
-  --color-tableBorderDark: hsl(200 10% 26.2%);
-  --color-hoverItemDark: hsl(200 10% 17.4%);
-  --color-selectedItemDark: hsl(200 10% 17.4%);
-  --color-hairlineMenuDark: hsl(200 10% 17.4%);
-  --color-hairlineNavigationDark: hsl(200 10% 17.4%);
+/* ===================== utilities for controls ===================== */
+/* frame of input-like controls (outlined or underlined, depending on the look) */
+@utility ushell-input {
+  background-color: var(--us-input);
+  color: var(--us-fg);
+  border-style: solid;
+  border-color: var(--us-input-border);
+  border-width: var(--us-input-border-width);
+  border-bottom-width: var(--us-input-border-bottom-width);
+  border-radius: var(--us-radius-control);
+}
+/* visible keyboard focus in the primary color */
+@utility ushell-focus {
+  outline: 2px solid var(--us-focus);
+  outline-offset: 1px;
 }

@@ -8,6 +8,11 @@ This files contains a version history including all changes relevant for semanti
 
 ## Upcoming Changes
 
+ - New Feature: 4 selectable looks (`business` default, `dense`, `minimal`, `soft`), configurable primary color (`--ushell-primary`, default blue, all shades derived), density (`normal`/`compact`) - via attributes/CSS, `applyUShellTheme`, a product CI description (`UShellCiDescription`, `resolveUShellTheme`) or by the user in the shell settings (look, primary color, density, reset)
+ - New Feature: semantic design tokens (`bg-surface`, `text-fg-muted`, `border-border`, `bg-primary`, `bg-danger-subtle`, `h-control`, `rounded-panel`, `shadow-overlay`, ...) and helpers `ushell-input`, `ushell-focus`; legacy tokens follow the selected look
+ - Breaking Change: theme split into `dist/theme.css` (token names, for every Tailwind build incl. modules) and `dist/looks.css` (values, imported once by the page); a page that imports only `theme.css` must add `looks.css`. The token `primary` now is the brand color of the theme
+ - `ShellSettings` stores `look`, `density`, `primaryColor`; new `hasStoredShellSettings`; `ShellLayout` prop `ciDescription`
+ - Fix: Tailwind-3 opacity utilities removed (dropdown click catcher painted the page black, modal backdrops opaque, modal header red); vertical shell layout no longer forces `nowrap` on widget content
  - Breaking Change: importing the package no longer injects CSS. Consumers import `ushell-common-components/dist/theme.css` (U-Shell theme as Tailwind 4 `@theme`, colors as CSS variables) and, for a complete app, `dist/base.css`; `dist/index.css` only contains the classes the components use
  - Breaking Change: build target ES2020 and Tailwind 4 (requires Chrome/Edge 111+, Safari 16.4+, Firefox 128+)
  - New Feature: input validation for guifad input fields, keyboard navigation and search in Dropdown/DropdownSelect/DropdownMultiSelect, tooltips (tippyjs), keyboard navigation and right-click hook in TreeView (PR #4)

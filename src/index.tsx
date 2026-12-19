@@ -116,6 +116,7 @@ export {
   LayoutMode,
   loadShellSettings,
   saveShellSettings,
+  hasStoredShellSettings,
 } from './components/shell-layout/ShellSettings'
 export type { ShellSettings } from './components/shell-layout/ShellSettings'
 export { default as GuifadModule } from './components/guifad/_Templates/GuifadModule'
@@ -139,3 +140,22 @@ export { ReportServiceConnector } from './components/report/ReportServiceConnect
 export { LocalStorageReportRepository } from './components/report/LocalStorageReportRepository'
 export { default as ReportDonutChart } from './components/report/_Molecules/ReportDonutChart'
 export { getReportColor } from './components/report/ReportColors'
+
+// ---- step 6.1: theming (look presets, primary color, density, color mode; see styles/theme.css) ----
+export {
+  applyUShellTheme,
+  getAppliedUShellTheme,
+  resolveUShellTheme,
+  isUShellLook,
+  isValidCssColor,
+  ushellLooks,
+  ushellPrimaryColors,
+  defaultUShellPrimaryColor,
+} from './theming/UShellTheme'
+export type {
+  UShellLook,
+  UShellDensity,
+  UShellColorMode,
+  UShellThemeOptions,
+  UShellCiDescription,
+} from './theming/UShellTheme'

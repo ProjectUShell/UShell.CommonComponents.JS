@@ -5,6 +5,7 @@
  */
 @import 'tailwindcss';
 @import './theme.css';
+@import './looks.css';
 @import './base.css';
 
 @source '../';

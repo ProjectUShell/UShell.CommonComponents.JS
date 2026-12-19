@@ -1,5 +1,6 @@
 import React from 'react'
 import SettingsDropdown from '../_Molecules/SettingsDropdown'
+import { UShellThemeOptions } from '../../../theming/UShellTheme'
 import { LayoutMode, ColorMode, ShellSettings } from '../ShellSettings'
 import { TopBarItem } from '../ShellMenu'
 import TabControl from '../../../_Organisms/TabControl'
@@ -20,6 +21,12 @@ const TopBar: React.FC<{
   setLayoutMode: (layoutMode: LayoutMode) => void
   setColorMode: (colorMode: ColorMode) => void
   shellSettings: ShellSettings
+  /** changes several shell settings at once (look, density, primary color, ...) */
+  updateShellSettings?: (changes: Partial<ShellSettings>) => void
+  /** false hides the look/color/density settings (the product prescribes them) */
+  allowThemeCustomizing?: boolean
+  /** look/density/primary color currently in effect (product default or user choice) */
+  effectiveTheme?: UShellThemeOptions
   toggleSidebarOpen: () => void
   title: JSX.Element | string
   topBarElements?: TopBarItem[]
@@ -33,6 +40,9 @@ const TopBar: React.FC<{
   topBarElements,
   title,
   shellSettings,
+  updateShellSettings,
+  allowThemeCustomizing = true,
+  effectiveTheme,
   tabItems,
   initialActiveTabIndex,
 }) => {
@@ -131,6 +141,9 @@ const TopBar: React.FC<{
               shellSettings={shellSettings}
               setLayoutMode={setLayoutMode}
               setColorMode={setColorMode}
+              updateShellSettings={updateShellSettings}
+              allowThemeCustomizing={allowThemeCustomizing}
+              effectiveTheme={effectiveTheme}
               setIsOpen={(o) => setSettingsOpen(o)}
               isOpen={settingsOpen}
               buttonClassName='p-2 font-normal h-auto rounded-sm flex items-center

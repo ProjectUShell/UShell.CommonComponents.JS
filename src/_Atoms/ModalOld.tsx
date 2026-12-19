@@ -18,13 +18,13 @@ const ModalOld: React.FC<{
   return (
     <div
       className='UShell_Modal fixed top-0 left-0 right-0 bottom-0
-        z-40 w-full h-full bg-black bg-transparent1 bg-opacity-50 border-4 border-red-400'
+        z-40 w-full h-full bg-black/50 border-4 border-red-400'
     >
       <div
         style={{ left: '50%', top: '50%', transform: 'translate(-50%,-50%)' }}
         className={`UShell_Modal_Inner ${
           full ? '' : ''
-        } fixed bg-opacity-100 z-50  border-0 border-blue-400 transition-all duration-300 max-h-full overflow-hidden flex flex-col rounded-md`}
+        } fixed z-50  border-0 border-blue-400 transition-all duration-300 max-h-full overflow-hidden flex flex-col rounded-md`}
       >
         <div
           // style={{ left: '50%', top: '50%', transform: 'translate(-50%,-50%)' }}
@@ -37,9 +37,9 @@ const ModalOld: React.FC<{
           >
             <div className='align-middle font-medium py-2'>{title}</div>
             {terminate && (
-              <div className='bg-opacity-0 w-full bg-red-400 py-2 flex justify-end'>
+              <div className='w-full bg-transparent py-2 flex justify-end'>
                 <button
-                  className='bg-opacity-100 text-opacity-100 bg-bg1 text-black dark:bg-bg1dark hover:text-texttwo dark:hover:text-bg10dark rounded-full'
+                  className='bg-bg1 text-black dark:bg-bg1dark hover:text-texttwo dark:hover:text-bg10dark rounded-full'
                   onClick={() => terminate()}
                 >
                   <XMark></XMark>

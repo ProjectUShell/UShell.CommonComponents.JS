@@ -49,7 +49,8 @@ const VerticalShellLayout: React.FC<{
         </div>
       )}
       {/* Content */}
-      <div className='flex flex-col w-screen h-full overflow-y-hidden border-0 border-blue-400'>
+      {/* whitespace-normal: the nowrap above is meant for the sidebar menu, not for widget content */}
+      <div className='flex flex-col w-screen h-full overflow-y-hidden whitespace-normal'>
         {showBreadcrumb && (
           <div className=''>
             <AppBreadcrumb shellMenuState={shellMenuState} menuItems={menuItems}></AppBreadcrumb>

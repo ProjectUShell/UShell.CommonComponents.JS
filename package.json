@@ -16,7 +16,7 @@
     "build:cjs": "tsc --module commonjs --outDir dist/cjs",
     "prettier": "prettier --write \"src/**/*.{js,ts,jsx,tsx,css}\"",
     "prepare": "npm run build",
-    "build:css": "tailwindcss -i src/styles/ushell-common-components.css -o dist/ushell-common-components.css --minify && node -e \"for (const f of ['theme.css','base.css']) require('fs').copyFileSync('src/styles/'+f,'dist/'+f)\"",
+    "build:css": "tailwindcss -i src/styles/ushell-common-components.css -o dist/ushell-common-components.css --minify && node -e \"for (const f of ['theme.css','looks.css','base.css']) require('fs').copyFileSync('src/styles/'+f,'dist/'+f)\"",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit -p tsconfig.test.json",
