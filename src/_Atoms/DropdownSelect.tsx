@@ -58,7 +58,7 @@ const DropdownSelect: React.FC<{
   
   const [open, setOpen] = useState(false);
   const [currentOption, setCurrentOption] = useState<Option | null | undefined>(isControlled ? options.find(o => o.value === value) : initialOption);
-  const [currentText, setCurrentText] = useState<string>(isControlled ? currentOption?.label : initialOption?.value ?? '');
+  const [currentText, setCurrentText] = useState<string>((isControlled ? currentOption?.label : initialOption?.label) ?? '');
   const [currentMatchingOptions, setcurrentMatchingOptions] = useState<Option[]>([]);
   const [currentMatchingOptionIndex, setCurrentMatchingOptionIndex] = useState<number | null>(null);
   
@@ -87,6 +87,18 @@ const DropdownSelect: React.FC<{
       setCurrentText(controlledOption?.label || '');
     }
   }, [isControlled, value, options, initialOption]);
+
+  // uncontrolled: the initial option often arrives later (e.g. after the options were loaded
+  // asynchronously, as in LookUpSelect) - take it over whenever it changes
+  const initialOptionValue = initialOption?.value;
+  const initialOptionLabel = initialOption?.label;
+  useEffect(() => {
+    if (isControlled || !initialOption) {
+      return;
+    }
+    setCurrentOption(initialOption);
+    setCurrentText(initialOption.label ?? '');
+  }, [isControlled, initialOptionValue, initialOptionLabel]);
 
   useEffect(() => {
     setcurrentMatchingOptions(options)

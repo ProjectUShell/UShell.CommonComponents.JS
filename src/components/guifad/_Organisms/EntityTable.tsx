@@ -45,7 +45,8 @@ import { showDialog2 } from '../../../_Molecules/Dialog'
 import { showNotification } from '../../../_Molecules/Notification'
 import DocumentDuplicate from '../../../_Icons/DocumentDuplicateIcon'
 import DocumentDuplicateIcon from '../../../_Icons/DocumentDuplicateIcon'
-import { beautifyPascalCase } from '../../../utils/StringUtils'
+import { beautifyPascalCase, getValue } from '../../../utils/StringUtils'
+import { buildIsInFilter } from '../../../utils/LogicUtils'
 import ColumnSelector from '../_Molecules/ColumnSelector'
 
 const EntityTable: React.FC<{
@@ -390,6 +391,28 @@ const EntityTableInternal: React.FC<{
     localStorage.setItem('filterByEntityName', JSON.stringify(filterByEntityName))
   }, [filterByEntityName])
 
+  // labels of referenced (lookup) entities by entity name and key: FUSE delivers only the
+  // foreign key values, not the navigation objects, so the labels are loaded separately
+  const [lookupLabels, setLookupLabels] = useState<{
+    [entityName: string]: { [key: string]: string }
+  }>({})
+
+  const lookupColumns: { fieldName: string; primaryEntityName: string }[] = useMemo(() => {
+    if (!dataSourceManagerForNavigations) return []
+    const result: { fieldName: string; primaryEntityName: string }[] = []
+    dataSource.entitySchema!.fields.forEach((f) => {
+      const relations: RelationSchema[] = EntitySchemaService.getRelationsByFilter(
+        dataSourceManagerForNavigations.getSchemaRoot(),
+        (r) =>
+          r.foreignEntityName == dataSource.entitySchema!.name && r.foreignKeyIndexName == f.name,
+      )
+      if (relations.length > 0 && relations[0].foreignNavigationName) {
+        result.push({ fieldName: f.name, primaryEntityName: relations[0].primaryEntityName })
+      }
+    })
+    return result
+  }, [dataSource, dataSourceManagerForNavigations])
+
   const columns: TableColumn[] = useMemo(() => {
     const entityLayout: EntityLayout | undefined = layoutDescription?.entityLayouts.find(
       (el) => el.entityName == dataSource.entitySchema!.name,
@@ -420,16 +443,23 @@ const EntityTableInternal: React.FC<{
               fieldName: fkRelation.foreignNavigationName,
               fieldType: f.type,
               key: fkRelation.foreignNavigationName,
-              onRenderCell: (cellValue) => {
-                return (
-                  <div>
-                    {EntitySchemaService.getLabel(
-                      dataSourceManagerForNavigations.getSchemaRoot(),
-                      fkRelation.primaryEntityName,
-                      cellValue,
-                    )}
-                  </div>
-                )
+              onRenderCell: (cellValue, record) => {
+                if (cellValue) {
+                  return (
+                    <div>
+                      {EntitySchemaService.getLabel(
+                        dataSourceManagerForNavigations.getSchemaRoot(),
+                        fkRelation.primaryEntityName,
+                        cellValue,
+                      )}
+                    </div>
+                  )
+                }
+                const foreignKey: any = record ? getValue(record, f.name) : undefined
+                if (foreignKey === undefined || foreignKey === null) return <div></div>
+                const label: string | undefined =
+                  lookupLabels[fkRelation.primaryEntityName]?.[String(foreignKey)]
+                return <div>{label ?? String(foreignKey)}</div>
               },
             }
           }
@@ -499,7 +529,7 @@ const EntityTableInternal: React.FC<{
     // dataSource.getRecords().then((r) => {
     //   setRecords(r)
     // })
-  }, [dataSource, dataSourceManagerForNavigations])
+  }, [dataSource, dataSourceManagerForNavigations, lookupLabels])
 
   const visibleColumns = useMemo(
     () => columns.filter((c) => !hiddenColumnKeys.includes(c.key)),
@@ -569,6 +599,54 @@ const EntityTableInternal: React.FC<{
   })
 
   const data1: any = data
+
+  useEffect(() => {
+    const page: any[] | undefined = data1?.page
+    if (!page || page.length == 0 || lookupColumns.length == 0 || !dataSourceManagerForNavigations) {
+      return
+    }
+    let cancelled = false
+    lookupColumns.forEach((lc) => {
+      const known: { [key: string]: string } = lookupLabels[lc.primaryEntityName] || {}
+      const missingKeys: any[] = []
+      page.forEach((r) => {
+        const k: any = getValue(r, lc.fieldName)
+        if (k === undefined || k === null) return
+        if (String(k) in known) return
+        if (!missingKeys.some((m) => String(m) == String(k))) missingKeys.push(k)
+      })
+      if (missingKeys.length == 0) return
+      const lookupDataSource: IDataSource | null = dataSourceManagerForNavigations.tryGetDataSource(
+        lc.primaryEntityName,
+      )
+      if (!lookupDataSource?.entitySchema) return
+      const keyFields: string[] = EntitySchemaService.getPrimaryKeyProps(
+        lookupDataSource.entitySchema,
+      )
+      if (keyFields.length != 1) return // composite keys: the raw key is shown
+      lookupDataSource
+        .getEntityRefs(buildIsInFilter(keyFields[0], missingKeys), {
+          pageNumber: 1,
+          pageSize: missingKeys.length,
+        })
+        .then((refs) => {
+          if (cancelled || !refs?.page) return
+          setLookupLabels((prev) => {
+            const labels: { [key: string]: string } = { ...(prev[lc.primaryEntityName] || {}) }
+            refs.page.forEach((ref: any) => (labels[String(ref.key)] = ref.label))
+            // remember unresolvable keys too, so they are not requested again
+            missingKeys.forEach((k) => {
+              if (!(String(k) in labels)) labels[String(k)] = String(k)
+            })
+            return { ...prev, [lc.primaryEntityName]: labels }
+          })
+        })
+        .catch((err) => console.warn('Failed to load lookup labels for', lc.primaryEntityName, err))
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [data1, lookupColumns, dataSourceManagerForNavigations])
 
   if (error) return <ErrorPage messages={['An error has occurred', error.toString()]}></ErrorPage>
   function addRecord() {
