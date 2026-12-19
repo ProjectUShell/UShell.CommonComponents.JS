@@ -9,6 +9,7 @@ import { EntitySchemaService } from '../../../data/EntitySchemaService'
 import LookUpSelect from './LookUpSelect'
 import { IDataSourceManagerBase } from 'ushell-modulebase'
 import { IDataSourceManagerWidget } from '../_Templates/IDataSourceManagerWidget'
+import { FieldOperators } from '../../../data/FieldOperators'
 
 // export interface IFieldInfo {
 //   name: string
@@ -95,8 +96,8 @@ const RelationEditor: React.FC<{
       case 'string':
         // ['=', '!='] //, '<', '<=', '>', '>=', '|*', '*|']
         return [
-          { label: '=', value: '=' },
-          { label: '!=', value: '!=' },
+          { label: '=', value: FieldOperators.Equal },
+          { label: '!=', value: FieldOperators.NotEqual },
           { label: 'substring of', value: '<=' },
           { label: 'contains', value: '>=' },
           { label: 'starts with', value: '|*' },
@@ -104,8 +105,8 @@ const RelationEditor: React.FC<{
         ]
       default:
         return [
-          { label: '=', value: '=' },
-          { label: '!=', value: '!=' },
+          { label: '=', value: FieldOperators.Equal },
+          { label: '!=', value: FieldOperators.NotEqual },
           { label: '<=', value: '<=' },
           { label: '>=', value: '>=' },
           { label: '<', value: '<' },

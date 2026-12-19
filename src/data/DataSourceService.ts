@@ -7,6 +7,7 @@ import {
 } from 'fusefx-modeldescription'
 import { LogicalExpression } from 'fusefx-repositorycontract'
 import { lowerFirstLetter } from '../utils/StringUtils'
+import { FieldOperators } from './FieldOperators'
 
 export function getParentFilter(
   schemaRoot: SchemaRoot,
@@ -41,7 +42,7 @@ export function getParentFilter(
     parentIdName in parent ? parent[parentIdName] : parent[lowerFirstLetter(parentIdName)]
   if (!parentKeyValue) return result
   result.predicates.push({
-    operator: '=',
+    operator: FieldOperators.Equal,
     fieldName: childToParentRelation.foreignKeyIndexName,
     valueSerialized: JSON.stringify(parentKeyValue),
   })

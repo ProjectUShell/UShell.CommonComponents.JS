@@ -4,6 +4,47 @@ import { FuseDataSourceBody } from './FuseDataSourceBody'
 import { FuseDataSourceRoute } from './FuseDataSourceRoute'
 import { FuseDataSourceMethod } from './FuseDataSourceMethod'
 import { lowerFirstLetter } from '../utils/StringUtils'
+import { FieldOperators, LegacyEqualOperator } from './FieldOperators'
+import { LogicalExpression } from 'fusefx-repositorycontract'
+
+/**
+ * Thrown by FuseDataStore when a backend call fails (HTTP error or UJMW fault), so callers
+ * (e.g. react-query) end up in their error state instead of working with an undefined result.
+ */
+export class FuseRequestError extends Error {
+  constructor(
+    public readonly url: string,
+    public readonly status: number,
+    public readonly backendMessage: string,
+  ) {
+    super(`FUSE request failed (${status}) '${url}': ${backendMessage}`)
+    this.name = 'FuseRequestError'
+  }
+}
+
+function extractFaultMessage(contentString: string): string {
+  if (!contentString) return ''
+  try {
+    const parsed: any = JSON.parse(contentString)
+    if (parsed && typeof parsed.fault === 'string') return parsed.fault
+    if (parsed && typeof parsed.title === 'string') return parsed.title
+  } catch (e) {
+    // not JSON
+  }
+  return contentString.length > 500 ? contentString.substring(0, 500) + '...' : contentString
+}
+
+/** returns a copy of the filter with legacy operators replaced by their FUSE contract equivalent */
+export function normalizeFilterForBackend(filter: LogicalExpression): LogicalExpression {
+  if (!filter) return filter
+  return {
+    ...filter,
+    predicates: (filter.predicates || []).map((p) =>
+      p.operator === LegacyEqualOperator ? { ...p, operator: FieldOperators.Equal } : p,
+    ),
+    subTree: (filter.subTree || []).map((t) => normalizeFilterForBackend(t)),
+  }
+}
 
 export class FuseDataStore implements IDataStore, IDataSourceManagerBase {
   public static getTokenMethod: ((tokenSourceUid: string) => string) | null = null
@@ -67,20 +108,27 @@ export class FuseDataStore implements IDataStore, IDataSourceManagerBase {
         headers[additionalKey] = JSON.stringify(additionalHeaderArgs[additionalKey])
       }
     }
+    if (bodyParams && bodyParams.filter) {
+      bodyParams.filter = normalizeFilterForBackend(bodyParams.filter)
+    }
     const rawResponse = await fetch(url, {
       method: 'POST',
       headers: headers,
       body: bodyParams ? JSON.stringify(bodyParams) : null,
     })
-    if (entitySchema) {
-      const contentString = await rawResponse.text()
-
-      const content = this.safeParseJson(contentString, entitySchema)
-      return content
+    const contentString: string = await rawResponse.text()
+    if (!rawResponse.ok) {
+      throw new FuseRequestError(url, rawResponse.status, extractFaultMessage(contentString))
     }
-
-    const content = await rawResponse.json()
-
+    const content: any = entitySchema
+      ? this.safeParseJson(contentString, entitySchema)
+      : contentString
+        ? JSON.parse(contentString)
+        : null
+    if (content && typeof content.fault === 'string' && content.fault) {
+      // UJMW reports exceptions of the service method as 'fault'
+      throw new FuseRequestError(url, rawResponse.status, content.fault)
+    }
     return content
   }
 

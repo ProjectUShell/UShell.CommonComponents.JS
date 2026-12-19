@@ -3,13 +3,14 @@ import { FieldPredicate } from 'fusefx-repositorycontract/lib/FieldPredicate'
 import { TableColumn } from '../components/guifad/_Organisms/Table'
 import { EntitySchema, FieldSchema } from 'fusefx-modeldescription'
 import { EntitySchemaService } from '../data/EntitySchemaService'
+import { FieldOperators, LegacyEqualOperator, isEqualOperator } from '../data/FieldOperators'
 
 export function getSelectedValues(filter: LogicalExpression, fieldName: string): any[] {
   if (!filter || !filter.predicates || filter.predicates.length == 0) {
     return []
   }
   for (let p of filter.predicates) {
-    if (p.fieldName == fieldName && p.operator == 'in') {
+    if (p.fieldName == fieldName && p.operator == FieldOperators.In) {
       return JSON.parse(p.valueSerialized)
     }
   }
@@ -21,7 +22,7 @@ export function getFirstEqualsFilterValue(filter: LogicalExpression, fieldName: 
     return ''
   }
   for (let p of filter.predicates) {
-    if (p.fieldName == fieldName && p.operator == '=') {
+    if (p.fieldName == fieldName && isEqualOperator(p.operator)) {
       return JSON.parse(p.valueSerialized)
     }
   }
@@ -36,7 +37,7 @@ export function buildEqualsFilter(fieldName: string, value: any): LogicalExpress
     predicates: [
       {
         fieldName: fieldName,
-        operator: '=',
+        operator: FieldOperators.Equal,
         valueSerialized: JSON.stringify(value),
       },
     ],
@@ -51,7 +52,7 @@ export function buildIsInFilter(fieldName: string, values: any[]): LogicalExpres
     predicates: [
       {
         fieldName: fieldName,
-        operator: 'in',
+        operator: FieldOperators.In,
         valueSerialized: JSON.stringify(values),
       },
     ],
@@ -60,6 +61,7 @@ export function buildIsInFilter(fieldName: string, values: any[]): LogicalExpres
 
 export function applyFilter(records: any[], filter: LogicalExpression, entitySchema: EntitySchema) {
   const result: any[] = []
+  if (!records) return result
   for (let r of records) {
     if (satisfiesFilter(r, filter, entitySchema)) {
       result.push(r)
@@ -110,10 +112,14 @@ export function applySorting(
   sortingFields: SortingField[],
   columns: { fieldType: string }[],
 ) {
-  return records.sort((a, b) => compare(a, b, sortingFields, columns))
+  if (!records) return []
+  if (!sortingFields || sortingFields.length == 0) return records
+  // sort a copy: the input is usually a prop or cached query data and must not be mutated
+  return [...records].sort((a, b) => compare(a, b, sortingFields, columns))
 }
 
 export function applyPaging(records: any[], pagingParams: PagingParams) {
+  if (!records) return []
   return records.slice(
     (pagingParams.pageNumber - 1) * pagingParams.pageSize,
     pagingParams.pageNumber * pagingParams.pageSize,
@@ -157,8 +163,11 @@ export function satisfiesPredicate(
     filterValue = filter.valueSerialized
   }
   switch (filter.operator) {
-    case '=':
+    case FieldOperators.Equal:
+    case LegacyEqualOperator:
       return record[filter.fieldName] == filterValue
+    case FieldOperators.NotEqual:
+      return record[filter.fieldName] != filterValue
     case 'in':
       return filterValue.includes(record[filter.fieldName])
     case 'contains':

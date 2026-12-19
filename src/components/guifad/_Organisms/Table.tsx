@@ -173,7 +173,7 @@ const Table: React.FC<{
       }
       const newSr: { [index: number]: boolean } = {}
       for (let selectedRecord of selectedRecords) {
-        const i: number = records.findIndex(
+        const i: number = (records || []).findIndex(
           (r) => getIdInternal(r) == getIdInternal(selectedRecord),
         )
         newSr[i] = true
@@ -610,11 +610,17 @@ const Table: React.FC<{
     return 'UShell_Table_' + crypto.randomUUID()
   }, [])
 
-  let filteredRecords: any[] = records
+  // records can be null/undefined while loading or after a failed request
+  let filteredRecords: any[] = records || []
   let finalSelectedRows: { [index: number]: boolean } = finalSelectedRows0
   if (useClientFilter) {
     for (let f in filterByColumn) {
-      filteredRecords = applyFilter(records, filterByColumn[f], getEntitySchemaFromColumns(columns))
+      // apply the column filters one after another (combined with AND)
+      filteredRecords = applyFilter(
+        filteredRecords,
+        filterByColumn[f],
+        getEntitySchemaFromColumns(columns),
+      )
     }
   }
 
@@ -1027,7 +1033,7 @@ const Table: React.FC<{
         </table>
       </div>
 
-      {pagingParams && onPagingParamsChange && (!totalCount || totalCount > records.length) && (
+      {pagingParams && onPagingParamsChange && (!totalCount || totalCount > (records ? records.length : 0)) && (
         <Paging
           pagingParams={pagingParams}
           total={totalCount ? totalCount : 0}

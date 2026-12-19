@@ -9,6 +9,7 @@ import { IDataSource } from 'ushell-modulebase'
 import { capitalizeFirstLetter, getValue, lowerFirstLetter } from '../utils/StringUtils'
 import { LogicalExpression } from 'fusefx-repositorycontract'
 import { KnownValueRange } from 'fusefx-modeldescription/lib/KnownValueRange'
+import { FieldOperators } from './FieldOperators'
 
 export class EntitySchemaService {
   static getIndexSchema(indexName: string, entitySchema: EntitySchema): IndexSchema | null {
@@ -206,7 +207,7 @@ export class EntitySchemaService {
       const value: any = primaryKey
       result.predicates.push({
         fieldName: primaryKeyProps[0],
-        operator: '=',
+        operator: FieldOperators.Equal,
         valueSerialized: JSON.stringify(value),
       })
       return result
@@ -215,7 +216,7 @@ export class EntitySchemaService {
       const value: any = primaryKey[`key_${i + 1}`]
       result.predicates.push({
         fieldName: pk,
-        operator: '=',
+        operator: FieldOperators.Equal,
         valueSerialized: JSON.stringify(value),
       })
     })
