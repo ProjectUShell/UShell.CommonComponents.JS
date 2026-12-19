@@ -30,7 +30,6 @@ import { applyFilter, applyPaging, applySorting } from './utils/LogicUtils'
 import MultiButton from './_Atoms/MultiButton'
 import { createServiceProxy } from './data/ServiceFactory'
 
-
 export { ShellMenu }
 export { Guifad }
 export { GuifadFuse }
@@ -92,3 +91,34 @@ export { default as ErrorScreen } from './_Molecules/ErrorScreen'
 export type { TableColumn, TableColors } from './components/guifad/_Organisms/Table'
 export { default as EntitySelection } from './_Organisms/EntitySelection'
 export { LocalStoreDataSourceManager } from './data/LocalDataSourceManager'
+
+// shell building blocks (used by the U-Shell itself; no deep imports into dist/esm or dist/cjs)
+export {
+  MenuItem as ShellMenuItem,
+  findMenuItem,
+  findParentItem,
+  getCommandItems,
+} from './components/shell-layout/ShellMenu'
+export type {
+  MenuItemType as ShellMenuItemType,
+  TopBarItem,
+} from './components/shell-layout/ShellMenu'
+export {
+  ShellMenuState,
+  loadShellMenuStates,
+  saveShellMenuState,
+  loadActiveShellMenuState,
+  setActiveShellMenuState,
+} from './components/shell-layout/ShellMenuState'
+export type { MenuItemState } from './components/shell-layout/ShellMenuState'
+export {
+  ColorMode,
+  LayoutMode,
+  loadShellSettings,
+  saveShellSettings,
+} from './components/shell-layout/ShellSettings'
+export type { ShellSettings } from './components/shell-layout/ShellSettings'
+export { default as GuifadModule } from './components/guifad/_Templates/GuifadModule'
+export { LocalStoreDataSource } from './data/LocalStoreDataSource'
+export { default as ChevronDownIcon } from './_Icons/ChevrodnDownIcon'
+export { default as CogWheelIcon } from './components/shell-layout/_Icons/CogWheelIcon'

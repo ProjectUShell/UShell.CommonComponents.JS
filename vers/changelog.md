@@ -8,7 +8,18 @@ This files contains a version history including all changes relevant for semanti
 
 ## Upcoming Changes
 
-*(none)*
+ - Breaking Change: importing the package no longer injects CSS. Consumers import `ushell-common-components/dist/theme.css` (U-Shell theme as Tailwind 4 `@theme`, colors as CSS variables) and, for a complete app, `dist/base.css`; `dist/index.css` only contains the classes the components use
+ - Breaking Change: build target ES2020 and Tailwind 4 (requires Chrome/Edge 111+, Safari 16.4+, Firefox 128+)
+ - New Feature: input validation for guifad input fields, keyboard navigation and search in Dropdown/DropdownSelect/DropdownMultiSelect, tooltips (tippyjs), keyboard navigation and right-click hook in TreeView (PR #4)
+ - New Feature: the package index exports all building blocks for module UIs and for the shell (shell menu, menu state, shell settings, GuifadModule, LocalStoreDataSource, Modal, TabControl and more); no deep imports into dist/esm or dist/cjs needed
+ - New Feature: component playground without Create React App (`npm run demo`)
+ - react and react-dom are peer dependencies (^18.2.0); unused and legacy dependencies removed
+ - Fix: FUSE filter operator `==` instead of `=` (master-detail navigation in guifad failed)
+ - Fix: failing data requests crashed the shell (`null.sort`) instead of showing an error
+ - Fix: lookup values were not shown in guifad tables and editors
+ - Fix: guifad crashed on layouts from JSON without `partitions`/`fields`/`fieldLayouts`
+ - EntitySchemaService: improved entity generation (PR #4)
+ - Tests with Vitest and React Testing Library
 
 
 

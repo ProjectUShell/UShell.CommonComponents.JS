@@ -88,7 +88,7 @@ never hold service URLs (DD-03, UB-88). Do not extend that pattern to new compon
 - `npm test` / `npm run test:watch` (Vitest + React Testing Library, jsdom), `npm run typecheck` (incl. tests). Tests next to the code (`*.test.ts(x)`), excluded from the build.
 - No CSS side-effect import in `src/index.tsx`: the consumer (shell) compiles the stylesheet.
 - Component playground: `npm run demo` (http://localhost:3010) - `src/demo/` with one `*Doc.tsx` per component (examples + source code via `raw-loader`), entry `src/demo/main.tsx`, static files `src/demo/public/`. Excluded from the library build. New components get a Doc page there.
-- Published version is controlled by KVU in `vers/` (`versioninfo.json`). The `version` in `package.json` is not the published version (it reads `1.0.23` while consumers are on `1.3.x`): never reason about compatibility from it. **Never edit `vers/changelog.md`.**
+- Published version is controlled by KVU in `vers/` (`versioninfo.json`). The `version` in `package.json` is not the published version (it reads `1.0.23` while consumers are on `1.3.x`): never reason about compatibility from it. `vers/changelog.md` (KVU, https://github.com/KornSW/VersioningUtil): every commit adds its changes under `## Upcoming Changes` (replace `*(none)*`), one ` - ` line each; prefix `New Feature:` (minor) or `Breaking Change:` (major), plain lines count as patch. Never edit the head or the version history - `kvu.exe` moves the entries into a new version section on release.
 
 ## Local rules
 
