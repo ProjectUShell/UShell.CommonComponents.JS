@@ -14,9 +14,6 @@ import { FuseDataStore } from '../data/FuseDataStore'
 import ResizableTable from '../components/guifad/_Organisms/ResizableTable'
 import ResizableTable2 from '../components/guifad/_Organisms/ResizeableTable'
 import ColorDemo from './ColorDemo'
-import SchemaEditor from '../components/schema-editor/components/SchemaEditor'
-import SchemaManager from '../components/schema-editor/components/SchemaManager'
-import { LocalStorageSchemaProvider } from '../components/schema-editor/LocalStorageSchemaProvider'
 import {
   activateItem,
   loadActiveShellMenuState,
@@ -24,8 +21,6 @@ import {
   ShellMenuState,
 } from '../components/shell-layout/ShellMenuState'
 import { MenuItem, ShellMenu } from '../components/shell-layout/ShellMenu'
-import { SchemaRoot } from 'fusefx-modeldescription'
-import { ISchemaProvider } from '../components/schema-editor/ISchemaProvider'
 import TabControl, { TabItem } from '../_Organisms/TabControl'
 import ReportChart from '../components/report/_Molecules/ReportChart'
 import ReportManager, { ReportManager1 } from '../components/report/_Templates/ReportManager'
@@ -72,7 +67,6 @@ const Demo = () => {
     'Dynamic Reports',
     'Technical',
   ]
-  const schemaEditorComponents: string[] = ['Schema Editor']
   const subComponents: { [key: string]: string[] } = {
     'Base Components': [
       'DropdownMultiSelectDemo',
@@ -101,7 +95,6 @@ const Demo = () => {
       'GuifadDemo3',
     ],
     'Dynamic Reports': ['ReportService', 'ReportManager', 'ReportDashboard'],
-    'Schema Editor': ['Schema Manager', 'Editor', 'Schema Guifad', 'SchemaEditorGuifad'],
     Technical: [
       'ColorDemo',
       'TableDemo',
@@ -113,33 +106,8 @@ const Demo = () => {
     ],
   }
 
-  const [schemaName, setSchemaName] = useState('')
-  const [schemaProvider, setSchemaProvider] = useState<ISchemaProvider>(
-    new LocalStorageSchemaProvider(),
-  )
 
   const menuItems: MenuItem[] = demoComponents.map((dc) => {
-    return {
-      label: dc,
-      id: dc,
-      type: subComponents[dc] ? 'Folder' : 'Command',
-      command: (e) => {
-        setCurrentComponent(dc)
-      },
-      children: subComponents[dc]?.map((sc) => {
-        return {
-          label: sc,
-          id: sc,
-          type: 'Command',
-          command: (e) => {
-            setCurrentComponent(sc)
-          },
-        }
-      }),
-    }
-  })
-
-  const schemaEditorItems: MenuItem[] = schemaEditorComponents.map((dc) => {
     return {
       label: dc,
       id: dc,
@@ -176,7 +144,6 @@ const Demo = () => {
     items: menuItems,
     subItems: new Map([
       ['Components', menuItems],
-      ['Schema Editor', schemaEditorItems],
     ]),
     topBarItems: [
       {
@@ -337,44 +304,6 @@ const Demo = () => {
       {currentComponent == 'ColorDemo' && <ColorDemo></ColorDemo>}
       {currentComponent == 'Icons' && <IconsDemo></IconsDemo>}
       {currentComponent == 'ServiceFactory' && <ServiceFactoryDoc></ServiceFactoryDoc>}
-      {currentComponent == 'Schema Manager' && (
-        <SchemaManager
-          schemaProvider={new LocalStorageSchemaProvider()}
-          enterSchema={(sn: string) => {
-            setSchemaName(sn)
-            activateItem(
-              schemaEditorItems
-                .find((mi) => mi.id == 'Schema Editor')!
-                .children?.find((c) => c.id == 'Editor')!,
-              shellMenu,
-            )
-          }}
-        ></SchemaManager>
-      )}
-      {currentComponent == 'Editor' && (
-        <SchemaEditor
-          schemaName={schemaName}
-          schema={schemaProvider.loadSchema(schemaName)}
-          onChangeSchema={(s: SchemaRoot) => {
-            schemaProvider.saveSchema(schemaName, s)
-          }}
-          onChangeSchemaName={(sn: string) => {
-            schemaProvider.updateName(schemaName, sn)
-            setSchemaName(sn)
-          }}
-        ></SchemaEditor>
-      )}
-      {currentComponent == 'SchemaEditorGuifad' && (
-        <Guifad
-          rootEntityName='Person'
-          dataSourceManager={
-            new LocalStoreDataSourceManager(
-              schemaProvider.loadSchema(schemaName),
-              '05903df4-204d-41e3-8599-363136668a81',
-            )
-          }
-        ></Guifad>
-      )}
       {currentComponent == 'ReportManager' && (
         <ReportManager1
           reportRepository={new LocalStorageReportRepository()}

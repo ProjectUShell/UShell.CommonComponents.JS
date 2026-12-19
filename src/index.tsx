@@ -122,3 +122,20 @@ export { default as GuifadModule } from './components/guifad/_Templates/GuifadMo
 export { LocalStoreDataSource } from './data/LocalStoreDataSource'
 export { default as ChevronDownIcon } from './_Icons/ChevrodnDownIcon'
 export { default as CogWheelIcon } from './components/shell-layout/_Icons/CogWheelIcon'
+
+// ---- step 6.0: complete public surface (components and contracts used by modules via deep imports) ----
+// data sources & schema
+export { EntitySchemaService } from './data/EntitySchemaService'
+export type { IDataSourceManagerWidget } from './components/guifad/_Templates/IDataSourceManagerWidget'
+export { ObjectGraphDataSource } from './data/ObjectGraphDataSource'
+export { ObjectGraphDataSourceManager } from './data/ObjectGraphDataSourceManager'
+export { default as EntityTableModule } from './components/guifad/_Templates/EntityTableModule'
+// reports
+export type { IReportRepository } from './components/report/IReportRepository'
+export type { IReportService } from './components/report/IReportService'
+export { ReportDefinition, ReportChartDefinition } from './components/report/ReportDefinition'
+export type { ChartType } from './components/report/ReportDefinition'
+export { ReportServiceConnector } from './components/report/ReportServiceConnector'
+export { LocalStorageReportRepository } from './components/report/LocalStorageReportRepository'
+export { default as ReportDonutChart } from './components/report/_Molecules/ReportDonutChart'
+export { getReportColor } from './components/report/ReportColors'

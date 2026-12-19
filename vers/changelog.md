@@ -44,6 +44,9 @@ This files contains a version history including all changes relevant for semanti
  - Fix: report manager: errors showed "Loading" forever, saving a report deleted all following reports, editors mutated the definition
  - Fix: dropdown key listeners leaked, TabControl showed a blank tab after closing, HorizontalMenu stayed open, EntitySelection never enabled "Select", AccordionMenu rendered nothing without initial key, SearchBar cleared on blur, Tooltip/TreeView/AnchoredToast side effects on render
  - Fix: nested buttons in the top bar (invalid HTML, console warning)
+ - Breaking Change: the unpublished schema editor (`components/schema-editor`) was removed; the schema editor of FUSE-fx is https://github.com/SmartStandards/FUSE-fx.ModelDesigner
+ - New Feature: the package root exports `EntitySchemaService`, `IDataSourceManagerWidget`, `ObjectGraphDataSource`, `ObjectGraphDataSourceManager`, `EntityTableModule` and the report contracts (`IReportRepository`, `IReportService`, `ReportDefinition`, `ReportChartDefinition`, `ReportServiceConnector`, `LocalStorageReportRepository`, `ReportDonutChart`, `getReportColor`)
+ - Removed unused leftovers (`ComponentFactory`, `UShellLayout`, `GenericFuseFxRepositoryConnector`, a copy of the shell's `MenuBuilder`)
  - Fix: focus and hover colors of input fields and the TreeView selection referenced undefined CSS variables (F-24)
 
 
