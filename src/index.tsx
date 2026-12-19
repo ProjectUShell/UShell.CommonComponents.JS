@@ -66,6 +66,38 @@ export { createServiceProxy }
 
 export * from './components/shell-layout/_Templates/ShellLayout'
 
+// ---- building blocks for module UIs (import from the package root, never from dist/esm|cjs) ----
+// inputs & selection
+export { default as InputField } from './components/guifad/_Atoms/InputField'
+export { default as DropdownSelect } from './_Atoms/DropdownSelect'
+export { default as DropdownMultiSelect } from './_Atoms/DropdownMultiSelect'
+export type { DropdownMultiSelectHandle } from './_Atoms/DropdownMultiSelect'
+export { default as MultiSelect } from './_Atoms/MultiSelect'
+export type { Option } from './_Atoms/MultiSelect'
+export { default as DropdownButton } from './_Atoms/DropdownButton'
+export { default as SearchBar } from './_Molecules/SearchBar'
+// navigation & layout
+export { TabControl1, TabItem } from './_Organisms/TabControl'
+export { default as Menu, Menu1, MenuItem } from './_Molecules/Menu'
+export type { MenuItemType } from './_Molecules/Menu'
+export { default as TreeView, TreeView1 } from './_Molecules/TreeView'
+export type { TreeNode, TreeNodeRenderData, ExpandTrigger } from './_Molecules/TreeView'
+export { default as MultiPanelLayout, PanelItem } from './_Organisms/MultiPanelLayout'
+export { default as KanbanBoard } from './components/card-board/_Organisms/KanbanBoard'
+// overlays & feedback
+export { default as Modal } from './_Atoms/Modal3'
+export { default as Dialog, showDialog, showDialog2 } from './_Molecules/Dialog'
+export type { DialogResult } from './_Molecules/Dialog'
+export { showNotification, showNotification1 } from './_Molecules/Notification'
+export type { NotificationLevel } from './_Molecules/Notification'
+export { default as Tooltip } from './_Atoms/Tooltip'
+export { default as LoadingScreen } from './_Molecules/LoadingScreen'
+export { default as ErrorScreen } from './_Molecules/ErrorScreen'
+// data
+export type { TableColumn, TableColors } from './components/guifad/_Organisms/Table'
+export { default as EntitySelection } from './_Organisms/EntitySelection'
+export { LocalStoreDataSourceManager } from './data/LocalDataSourceManager'
+
 // const root2 = ReactDOM.createRoot(document.getElementById('root2') as HTMLElement)
 // root2.render(<GlobalElementsContainer></GlobalElementsContainer>)
 
