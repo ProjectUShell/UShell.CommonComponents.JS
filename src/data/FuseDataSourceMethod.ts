@@ -8,6 +8,7 @@ import {
 import { IDataSource } from 'ushell-modulebase'
 import { FuseDataStore } from './FuseDataStore'
 import { EntitySchemaService } from './EntitySchemaService'
+import { evaluateDeleteResult, getPagingArgs, countFilter } from './FuseDataSourceHelpers'
 
 export class FuseDataSourceMethod implements IDataSource {
   private url: string
@@ -54,6 +55,8 @@ export class FuseDataSourceMethod implements IDataSource {
       .then((r) => {
         if (r.fault) {
           console.error('AddOrUpdate failed', { entity: entity, fault: r.fault })
+          // like entityUpdateMethod: a failed insert must not look like a success
+          throw r.fault
         }
         return r.return
       })
@@ -66,9 +69,7 @@ export class FuseDataSourceMethod implements IDataSource {
       .post(this.url + `TryDelete${this.entitySchema!.name}List`, {
         keysToDelete: idsToDelete,
       })
-      .then((r) => {
-        return r
-      })
+      .then((r) => evaluateDeleteResult(r, idsToDelete))
   }
   extractIdentityFrom(entity: object): object {
     throw new Error('Method not implemented.')
@@ -94,14 +95,23 @@ export class FuseDataSourceMethod implements IDataSource {
       )
       .then((r) => {
         return this.dataStore
-          .post(this.url + `Get${this.entitySchema!.name}Count`, { filter: filter })
+          .post(this.url + `Get${this.entitySchema!.name}Count`, { filter: countFilter(filter) })
           .then((c) => {
             return { page: r.return, total: c.return }
           })
       })
   }
   getRecord(identityFields: object): Promise<object> {
-    throw new Error('Method not implemented.')
+    const filter: LogicalExpression = EntitySchemaService.getPrimaryKeyExpression(
+      this.entitySchema!,
+      identityFields,
+    )
+    return this.getRecords(filter).then((r) => {
+      if (r.total == 0 || !r.page || r.page.length == 0) {
+        return null as any
+      }
+      return r.page[0]
+    })
   }
   getEntityRefs(
     filter?: LogicalExpression | undefined,
@@ -113,17 +123,22 @@ export class FuseDataSourceMethod implements IDataSource {
         this.url + `Get${this.entitySchema!.name}Refs`,
         {
           filter: filter,
-          skip: pagingParams ? (pagingParams.pageNumber - 1) * pagingParams.pageSize : 0,
-          limit: pagingParams ? pagingParams.pageSize + 2 : 10,
+          ...getPagingArgs(pagingParams),
           sortedBy: sortingParams?.map((sp) => (sp.descending ? '^' + sp.fieldName : sp.fieldName)),
         },
         this.entitySchema!,
       )
       .then((r) => {
-        return {
-          page: r.return,
-          total: 1000,
+        const page: any[] = r?.return ?? []
+        if (!getPagingArgs(pagingParams).limit) {
+          // no paging: the answer contains all matching refs
+          return { page: page, total: page.length }
         }
+        return this.dataStore
+          .post(this.url + `Get${this.entitySchema!.name}Count`, { filter: countFilter(filter) })
+          .then((c) => {
+            return { page: page, total: c.return }
+          })
       })
   }
 }

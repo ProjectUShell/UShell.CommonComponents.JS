@@ -7,6 +7,7 @@ import {
   removeGlobalElement,
 } from '../GlobalElementsContainer'
 import Modal3 from '../_Atoms/Modal3'
+import { newGuid } from '../utils/Guid'
 
 export type DialogResult = 'Ok' | 'Cancel'
 
@@ -36,13 +37,14 @@ const Dialog: React.FC<{
         <div className='content-center items-center h-full border-0 p-3'>{children}</div>
         <div className='flex gap-1 justify-end border-t dark:border-menuBorderDark py-1 px-3'>
           {buttons.map((b, i) => (
-            <div
+            <button
+              type='button'
               className='p-2 rounded-md hover:bg-contentHover dark:hover:bg-contentHoverDark cursor-pointer'
               key={i}
               onClick={() => onResult(b)}
             >
               {b}
-            </div>
+            </button>
           ))}
         </div>
       </div>
@@ -67,11 +69,11 @@ export function showDialog(
       buttons={buttons}
       onResult={onClose}
       title={title}
-      top={top || '25%'}
+      top={top}
       bottom={bottom}
       left={left}
       right={right}
-      height={height || '40%'}
+      height={height}
       width={width}
     >
       {children}
@@ -79,10 +81,6 @@ export function showDialog(
   )
 }
 
-let f: boolean = false
-function getF() {
-  return f
-}
 export function showDialog2(
   title: string,
   buttons: DialogResult[],
@@ -95,9 +93,7 @@ export function showDialog2(
   height?: string,
   width?: string,
 ) {
-  const id = crypto.randomUUID()
-  let t: any = null
-  console.log('attemt to add global element', id)
+  const id = newGuid()
   addGlobalElement2(
     id,
     <Dialog
@@ -107,12 +103,12 @@ export function showDialog2(
         onResult(r)
       }}
       title={title}
-      top={top || '25%'}
+      top={top}
       bottom={bottom}
-      left={left || '10%'}
+      left={left}
       right={right}
-      height={height || '40%'}
-      width={width || '80%'}
+      height={height}
+      width={width}
     >
       {children}
     </Dialog>,

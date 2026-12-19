@@ -10,6 +10,11 @@ const KanbanBoard: React.FC<{
   columnValues: any[]
   columnColors?: any
   updateCard: (card: any) => void
+  /**
+   * Optional: receives all changed cards of a drop at once (the moved card and the cards whose
+   * priority was shifted). Without it updateCard is called for each changed card (moved card last).
+   */
+  updateCards?: (cards: any[]) => void
 }> = ({
   cards,
   columnField,
@@ -18,6 +23,7 @@ const KanbanBoard: React.FC<{
   columnValues,
   columnColors = {},
   updateCard,
+  updateCards,
 }) => {
   const [draggedCard, setDraggedCard] = useState<any>(null)
   const [draggedOverCard, setDraggedOverCard] = useState<any>(null)
@@ -27,33 +33,39 @@ const KanbanBoard: React.FC<{
   }
 
   const onDragOver = (card: any) => {
-    setDraggedOverCard(card)
+    if (draggedOverCard !== card) setDraggedOverCard(card)
   }
 
+  const resetDrag = () => {
+    setDraggedCard(null)
+    setDraggedOverCard(null)
+  }
+
+  // the cards of the caller are never mutated: changed cards are copies reported via updateCard(s)
   const onDrop = (columnValue: any) => {
-    if (draggedCard) {
-      const updatedCard = { ...draggedCard, [columnField]: columnValue }
-      if (draggedOverCard) {
-        const updatedCards = [...cards]
-        const draggedIndex = updatedCards.findIndex((card) => card.id === draggedCard.id)
-        const draggedOverIndex = updatedCards.findIndex((card) => card.id === draggedOverCard.id)
-        updatedCards.splice(draggedIndex, 1)
-        updatedCard[priorityField] = draggedOverCard[priorityField]
-        updatedCards.splice(draggedOverIndex, 0, updatedCard)
-
-        for (let i = draggedOverIndex + 1; i < updatedCards.length; i++) {
-          if (updatedCards[i][columnField] === columnValue) {
-            updatedCards[i][priorityField] += 1
-          }
-        }
-
-        updateCard(updatedCard)
-      } else {
-        updateCard(updatedCard)
-      }
-      setDraggedCard(null)
-      setDraggedOverCard(null)
+    if (!draggedCard) return
+    const updatedCard = { ...draggedCard, [columnField]: columnValue }
+    const changedCards: any[] = []
+    if (draggedOverCard && draggedOverCard.id !== draggedCard.id) {
+      const targetPriority = draggedOverCard[priorityField]
+      updatedCard[priorityField] = targetPriority
+      // make room: the cards of the target column from the target position on move one down
+      cards
+        .filter(
+          (card) =>
+            card.id !== draggedCard.id &&
+            card[columnField] === columnValue &&
+            card[priorityField] >= targetPriority,
+        )
+        .forEach((card) => changedCards.push({ ...card, [priorityField]: card[priorityField] + 1 }))
     }
+    changedCards.push(updatedCard)
+    if (updateCards) {
+      updateCards(changedCards)
+    } else {
+      changedCards.forEach((card) => updateCard(card))
+    }
+    resetDrag()
   }
 
   return (
@@ -61,8 +73,15 @@ const KanbanBoard: React.FC<{
       {columnValues.map((columnValue) => (
         <div
           key={columnValue}
-          onDragOver={(e) => e.preventDefault()}
-          onDrop={() => onDrop(columnValue)}
+          onDragOver={(e) => {
+            e.preventDefault()
+            // over the column itself (not over a card): no card is the drop target
+            if (draggedOverCard) setDraggedOverCard(null)
+          }}
+          onDrop={(e) => {
+            e.preventDefault()
+            onDrop(columnValue)
+          }}
           style={{
             margin: '0 10px',
             minWidth: '200px',
@@ -80,9 +99,18 @@ const KanbanBoard: React.FC<{
                 key={card.id}
                 draggable
                 onDragStart={() => onDragStart(card)}
-                onDragOver={() => onDragOver(card)}
+                onDragOver={(e) => {
+                  e.preventDefault()
+                  e.stopPropagation()
+                  onDragOver(card)
+                }}
+                onDragEnd={() => resetDrag()}
               >
-                <BoardCard card={card} titleField={titleField}></BoardCard>
+                <BoardCard
+                  card={card}
+                  titleField={titleField}
+                  priorityField={priorityField}
+                ></BoardCard>
               </div>
             ))}
         </div>

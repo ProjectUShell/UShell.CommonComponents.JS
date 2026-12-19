@@ -33,13 +33,6 @@ const ReportBarChart2: React.FC<{
   yAxis = true,
   prefixToRemove,
 }) => {
-  console.log('barchart2', {
-    groupBy: groupBy,
-    stackBy: stackBy,
-    reportValues: reportValues,
-    data: data,
-  })
-
   const singleFieldName = useMemo(() => {
     let res: string = ''
     for (let i = 0; i < groupBy.length; ++i) {

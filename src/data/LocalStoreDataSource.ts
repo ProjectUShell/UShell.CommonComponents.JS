@@ -11,6 +11,7 @@ import {
 } from 'fusefx-repositorycontract'
 import { IDataSource } from 'ushell-modulebase'
 import { EntitySchemaService } from './EntitySchemaService'
+import { applyFilter, applyPaging, applySorting } from '../utils/LogicUtils'
 
 export class LocalStoreDataSource implements IDataSource {
   constructor(dataSourceUid: string, entitySchema?: EntitySchema) {
@@ -22,11 +23,32 @@ export class LocalStoreDataSource implements IDataSource {
     throw new Error('Method not implemented.')
   }
   getRecord(identityFields: object): Promise<object> {
-    return this.getRecords().then((records) =>
-      records.page.find(
-        (r) => EntitySchemaService.getPrimaryKey(this.entitySchema!, r) == identityFields,
-      ),
+    const wanted: any =
+      identityFields && typeof identityFields == 'object'
+        ? (EntitySchemaService.getPrimaryKey(this.entitySchema!, identityFields) ?? identityFields)
+        : identityFields
+    return Promise.resolve(
+      this.records.find((r) =>
+        EntitySchemaService.compareDeep(
+          EntitySchemaService.getPrimaryKey(this.entitySchema!, r),
+          wanted,
+        ),
+      )!,
     )
+  }
+
+  /** a new record with a single numeric key gets the next free id (like an identity column) */
+  private assignKeyIfMissing(entity: any): void {
+    const keyProps: string[] = EntitySchemaService.getPrimaryKeyProps(this.entitySchema!)
+    if (keyProps.length != 1) return
+    const field = this.entitySchema!.fields.find((f) => f.name == keyProps[0])
+    if (!field || !EntitySchemaService.isNumber(field.type)) return
+    const current: any = EntitySchemaService.getPrimaryKey(this.entitySchema!, entity)
+    if (current !== undefined && current !== null && current !== '') return
+    const ids: number[] = this.records
+      .map((r) => Number(EntitySchemaService.getPrimaryKey(this.entitySchema!, r)))
+      .filter((n) => !Number.isNaN(n))
+    entity[keyProps[0]] = Math.max(0, ...ids) + 1
   }
 
   private addOrUpdate(entity: object): Promise<boolean> {
@@ -37,12 +59,12 @@ export class LocalStoreDataSource implements IDataSource {
     )
     if (found) {
       this.records[this.records.indexOf(found)] = entity
-      this.persist()
     } else {
+      this.assignKeyIfMissing(entity)
       this.records.push(entity)
-      this.persist()
     }
-    return new Promise<boolean>((res) => res(found))
+    this.persist()
+    return Promise.resolve(true)
   }
 
   entityUpdateMethod: (entity: any[]) => Promise<boolean> = this.addOrUpdate
@@ -55,10 +77,11 @@ export class LocalStoreDataSource implements IDataSource {
       this.entitySchema!,
     )
     if (found) {
-      this.records = this.records.splice(this.records.indexOf(found), 1)
+      // splice returns the REMOVED records - assigning it kept only the deleted one
+      this.records.splice(this.records.indexOf(found), 1)
       this.persist()
     }
-    return new Promise<boolean>((res) => res(found))
+    return Promise.resolve(!!found)
   }
   containsIdentityOf(entity: object): Promise<boolean> {
     throw new Error('Method not implemented.')
@@ -68,7 +91,22 @@ export class LocalStoreDataSource implements IDataSource {
     pagingParams?: PagingParams,
     sortingParams?: SortingField[],
   ): Promise<PaginatedList> {
-    return new Promise((res) => res({ page: this.records, total: this.records.length }))
+    let result: any[] = filter
+      ? applyFilter(this.records, filter, this.entitySchema!)
+      : this.records
+    if (sortingParams && sortingParams.length > 0) {
+      const columns = sortingParams.map((sp) => ({
+        fieldType:
+          this.entitySchema?.fields.find(
+            (f) => f.name.toLocaleLowerCase() == sp.fieldName.toLocaleLowerCase(),
+          )?.type ?? 'string',
+      }))
+      result = applySorting(result, sortingParams, columns)
+    }
+    const total: number = result.length
+    if (pagingParams && pagingParams.pageSize > 0) result = applyPaging(result, pagingParams)
+    // copies: callers must not change the store by changing the returned list
+    return Promise.resolve({ page: [...result], total: total })
   }
   getEntityRefs(
     filter?: LogicalExpression,
@@ -78,7 +116,12 @@ export class LocalStoreDataSource implements IDataSource {
     return new Promise((res) =>
       res({
         page: this.records.map((r) => {
-          return { key: EntitySchemaService.getPrimaryKey(this.entitySchema!, r), label: 'hi' }
+          return {
+            key: EntitySchemaService.getPrimaryKey(this.entitySchema!, r),
+            label: this.entitySchema
+              ? EntitySchemaService.getLabelByEntitySchema(this.entitySchema, r)
+              : String(EntitySchemaService.getPrimaryKey(this.entitySchema!, r)),
+          }
         }),
         total: this.records.length,
       }),
@@ -88,11 +131,16 @@ export class LocalStoreDataSource implements IDataSource {
   private records: object[] = []
 
   private reload() {
-    let raw = localStorage.getItem('datastore_' + this.dataSourceUid)
-    if (raw) {
-      this.records = JSON.parse(raw) as object[]
-    } else {
-      this.records = []
+    this.records = []
+    let raw: string | null = null
+    try {
+      raw = localStorage.getItem('datastore_' + this.dataSourceUid)
+      if (raw) {
+        const parsed: any = JSON.parse(raw)
+        this.records = Array.isArray(parsed) ? parsed : []
+      }
+    } catch (e) {
+      console.error(`Local store '${this.dataSourceUid}' could not be read, starting empty`, e)
     }
   }
 

@@ -71,8 +71,9 @@ const UForm1: React.FC<{
   }
   function getAllowedValues(f: FieldInputInfo): { [key: string]: any } | undefined {
     const fieldLayout: FieldLayout | undefined = fieldLayouts.find((fl) => fl.fieldName == f.name)
-    if (fieldLayout) return fieldLayout.dropdownStaticEntries
-    if (f.knownValues) {
+    // a field layout without static entries must not hide the known values of the field
+    if (fieldLayout?.dropdownStaticEntries) return fieldLayout.dropdownStaticEntries
+    if (f.knownValues && f.knownValues.length > 0) {
       const allowedValues: { [key: string]: any } = {}
       f.knownValues.forEach((kv) => {
         allowedValues[kv.value] = kv.label

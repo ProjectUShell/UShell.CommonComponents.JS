@@ -8,12 +8,9 @@ import { EntitySchema } from 'fusefx-modeldescription'
 import ReportResultViewer from '../_Organisms/ReportResultViewer'
 import { IReportRepository } from '../IReportRepository'
 import ReportExplorer from '../_Organisms/ReportExplorer'
-import {
-  QueryClient,
-  QueryClientContext,
-  QueryClientProvider,
-  useQuery,
-} from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
+import { EnsureQueryClient, ReportError } from '../EnsureQueryClient'
+import { showNotification } from '../../../_Molecules/Notification'
 import PencilAlt from '../../../_Icons/PencilAlt'
 import PresentationChartBar from '../../../_Icons/PresentationChartBarIcon'
 import MenuAlt4 from '../../../_Icons/MenuAlt4'
@@ -24,26 +21,15 @@ export const ReportManager1: React.FC<{
   dark: boolean
   initialReport?: ReportDefinition
 }> = ({ reportRepository, reportSerivce, dark, initialReport }) => {
-  const qcc: any = QueryClientContext
-  if (!qcc._currentValue) {
-    return (
-      <QueryClientProvider client={new QueryClient()}>
-        <ReportManager1Inner
-          reportRepository={reportRepository}
-          reportSerivce={reportSerivce}
-          dark={dark}
-          initialReport={initialReport}
-        ></ReportManager1Inner>
-      </QueryClientProvider>
-    )
-  }
   return (
-    <ReportManager1Inner
-      reportRepository={reportRepository}
-      reportSerivce={reportSerivce}
-      dark={dark}
-      initialReport={initialReport}
-    ></ReportManager1Inner>
+    <EnsureQueryClient>
+      <ReportManager1Inner
+        reportRepository={reportRepository}
+        reportSerivce={reportSerivce}
+        dark={dark}
+        initialReport={initialReport}
+      ></ReportManager1Inner>
+    </EnsureQueryClient>
   )
 }
 
@@ -56,34 +42,39 @@ export const ReportManager1Inner: React.FC<{
   const [r, setR] = useState(0)
   const { isLoading, error, data } = useQuery({
     queryKey: ['reportRepository', reportRepository, r],
-    queryFn: () => {
-      try {
-        return reportRepository.getReports()
-      } catch (error) {
-        return null
-      }
-    },
+    queryFn: async () => reportRepository.getReports(),
   })
+
+  if (error) {
+    return <ReportError error={error} what='The reports could not be loaded'></ReportError>
+  }
 
   if (isLoading) {
     return <div>Loading</div>
   }
 
   if (!data) {
-    return <div>Loading</div>
+    return <div>No data</div>
   }
 
   return (
     <ReportManager
       reportCollection={data}
       reportSerivce={reportSerivce}
-      addOrUpdateReport={(r: ReportDefinition) => {
-        reportRepository.addOrUpdateReport(r)
-        setR((x) => x + 1)
+      addOrUpdateReport={async (r: ReportDefinition) => {
+        // refresh the list after the repository finished (errors are shown by ReportManager)
+        try {
+          await reportRepository.addOrUpdateReport(r)
+        } finally {
+          setR((x) => x + 1)
+        }
       }}
-      deleteReport={(r) => {
-        reportRepository.deleteReport(r)
-        setR((x) => x + 1)
+      deleteReport={async (r) => {
+        try {
+          await reportRepository.deleteReport(r)
+        } finally {
+          setR((x) => x + 1)
+        }
       }}
       canSaveReport={(r) => reportRepository.canSaveReport(r)}
       dark={dark}
@@ -92,10 +83,16 @@ export const ReportManager1Inner: React.FC<{
   )
 }
 
+function getErrorMessage(e: unknown): string {
+  return e instanceof Error ? e.message : String(e)
+}
+
 export const ReportManager: React.FC<{
   reportCollection: ReportDefinition[]
-  addOrUpdateReport: (r: ReportDefinition) => void
-  deleteReport: (r: ReportDefinition) => void
+  /** may return a promise: errors are caught (the report stays open) */
+  addOrUpdateReport: (r: ReportDefinition) => void | Promise<unknown>
+  /** may return a promise: the report is closed after it was deleted successfully */
+  deleteReport: (r: ReportDefinition) => void | Promise<unknown>
   canSaveReport: (r: ReportDefinition) => { success: boolean; reason: string }
   reportSerivce: IReportService
   dark: boolean
@@ -113,6 +110,7 @@ export const ReportManager: React.FC<{
 }) => {
   const [currentReport, setCurrentReport] = useState<ReportDefinition | null>(null)
   const [entitySchema, setEntitySchema] = useState<EntitySchema | null>(null)
+  const [entitySchemaError, setEntitySchemaError] = useState<unknown>(null)
   const [viewMode, setViewMode] = useState<'split' | 'editor' | 'result'>('split')
 
   useEffect(() => {
@@ -121,7 +119,19 @@ export const ReportManager: React.FC<{
   }, [initialReport])
 
   useEffect(() => {
-    reportSerivce.getEntitySchema().then((es: EntitySchema) => setEntitySchema(es))
+    let cancelled = false
+    setEntitySchemaError(null)
+    Promise.resolve()
+      .then(() => reportSerivce.getEntitySchema())
+      .then((es: EntitySchema) => {
+        if (!cancelled) setEntitySchema(es)
+      })
+      .catch((e) => {
+        if (!cancelled) setEntitySchemaError(e ?? new Error('unknown error'))
+      })
+    return () => {
+      cancelled = true
+    }
   }, [reportSerivce])
 
   useEffect(() => {
@@ -130,12 +140,10 @@ export const ReportManager: React.FC<{
     }
     for (let report of reportCollection) {
       if (report.name == reportName) {
-        console.log('setCurrentReport', report)
         setCurrentReport(report)
         return
       }
     }
-    console.log('setCurrentReport')
     setCurrentReport({
       name: reportName,
       folder: 'My Reports',
@@ -149,6 +157,14 @@ export const ReportManager: React.FC<{
     })
   }, [reportName])
 
+  if (entitySchemaError) {
+    return (
+      <ReportError
+        error={entitySchemaError}
+        what='The schema of the reports could not be loaded'
+      ></ReportError>
+    )
+  }
   if (!entitySchema) return <div>Loading...</div>
   return (
     <div className='UShell_ReportManager w-full h-full flex flex-col px-2 border-0 border-red-400'>
@@ -192,7 +208,7 @@ export const ReportManager: React.FC<{
               multiAxis: false,
               stacked: false,
               limit: 20,
-              sortedBy: '',              
+              sortedBy: '',
             })
           }
         ></ReportExplorer>
@@ -209,11 +225,20 @@ export const ReportManager: React.FC<{
               report={currentReport}
               setReport={(r) => setCurrentReport({ ...r })}
               saveReport={(r) => {
-                addOrUpdateReport(r)
+                Promise.resolve()
+                  .then(() => addOrUpdateReport(r))
+                  .catch((e) => {
+                    showNotification(`Report could not be saved: ${getErrorMessage(e)}`, 'Error')
+                  })
               }}
               deleteReport={(r) => {
-                deleteReport(r)
-                setCurrentReport(null)
+                Promise.resolve()
+                  .then(() => deleteReport(r))
+                  .then(() => setCurrentReport(null))
+                  .catch((e) => {
+                    // the report stays open when it could not be deleted
+                    showNotification(`Report could not be deleted: ${getErrorMessage(e)}`, 'Error')
+                  })
               }}
               canSave={canSaveReport}
             ></ReportEditor>

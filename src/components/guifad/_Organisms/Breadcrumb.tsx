@@ -7,36 +7,45 @@ import ArrowUpIcon from '../../../_Icons/ArrowUpIcon' // Import the ArrowUpIcon
 import ChevrodnDownIcon from '../../../_Icons/ChevrodnDownIcon'
 import ArrowLeftStartOnRectangle from '../../../_Icons/ArrowLeftStartOnRectangle'
 import ArrowUpIcon2 from '../../../_Icons/ArrowUpIcon2'
+import { EntityLayout } from '../../../[Move2LayoutDescription]/EntityLayout'
 
 const Breadcrumb: React.FC<{
   schemaRoot: SchemaRoot
   nodes: ObjectGraphNode[]
   onNodeClick: (n: ObjectGraphNode[], currentRecord: any) => void
   dirty: boolean
-}> = ({ schemaRoot, nodes, onNodeClick, dirty }) => {
+  entityLayouts?: EntityLayout[]
+}> = ({ schemaRoot, nodes, onNodeClick, dirty, entityLayouts }) => {
+  // F-20: labels from the layout (displayLabel for a record, displayLabelPlural for a list)
+  function entityLabel(n: ObjectGraphNode, plural: boolean): string {
+    const name: string = n.dataSource.entitySchema!.name
+    const layout: EntityLayout | undefined = entityLayouts?.find((el) => el.entityName == name)
+    return (plural ? layout?.displayLabelPlural : undefined) || layout?.displayLabel || name
+  }
+
   function getLabel(n: ObjectGraphNode, i: number) {
     if (i >= nodes.length - 1) {
       const node: ObjectGraphNode = nodes[i]
       if (n.record && !n.parent) {
         return (
-          n.dataSource.entitySchema!.name +
+          entityLabel(n, false) +
           ' ' +
           EntitySchemaService.getLabel(schemaRoot, node.dataSource!.entitySchema!.name, node.record)
         )
       }
-      return n.dataSource.entitySchema!.name
+      return entityLabel(n, true)
     }
     const succNode: ObjectGraphNode = nodes[i + 1]
 
     return succNode.parent?.record
-      ? n.dataSource.entitySchema!.name +
+      ? entityLabel(n, false) +
           ' ' +
           EntitySchemaService.getLabel(
             schemaRoot,
             succNode.parent.dataSource.entitySchema!.name,
             succNode.parent.record,
           )
-      : n.dataSource.entitySchema!.name
+      : entityLabel(n, true)
   }
 
   function getCallingRecord(i: number): any {

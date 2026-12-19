@@ -67,15 +67,30 @@ const UForm: React.FC<{
       : lookUpRelation.foreignKeyIndexName
   }
   function getAllowNull(fk: RelationSchema): boolean {
+    const foreignEntity: any = dataSourceManager
+      ?.getSchemaRoot()
+      ?.entities?.find((e) => e.name == fk.foreignEntityName)
+    if (!foreignEntity) return true
     const fields: FieldSchema[] = EntitySchemaService.getFields(
       fk.foreignKeyIndexName,
-      dataSourceManager?.getSchemaRoot()!.entities.find((e) => e.name == fk.foreignEntityName)!,
+      foreignEntity,
     )
-    console.log('getAllowNull', fk, fields)
     for (const f of fields) {
       if (f.required) return false
     }
     return true
+  }
+
+  // known values need the schema root (not available without a data source manager)
+  function getKnownValuesSafe(f: FieldSchema): { value: any; label: string }[] | undefined {
+    const schemaRoot: any = dataSourceManager?.getSchemaRoot()
+    if (!schemaRoot) return undefined
+    try {
+      return EntitySchemaService.getKnownValues(f, schemaRoot)
+    } catch (error) {
+      console.warn('Invalid known values for', f.name, error)
+      return undefined
+    }
   }
 
   return (
@@ -92,7 +107,7 @@ const UForm: React.FC<{
           setValue: (newValue: any) => {
             changeValue(f, newValue)
           },
-          knownValues: EntitySchemaService.getKnownValues(f, dataSourceManager?.getSchemaRoot()!),
+          knownValues: getKnownValuesSafe(f),
         }
       })}
       customInputs={

@@ -5,23 +5,33 @@ import BookmarkSquareIcon from '../../../_Icons/BookmarkSquareIcon'
 import DropdownButton from '../../../_Atoms/DropdownButton'
 import TrashIcon from '../../../_Icons/TrashIcon'
 
+function loadQueryLib(entityName: string): { [queryName: string]: LogicalExpression[] } {
+  try {
+    const queryLibString: string | null = localStorage.getItem('QueryLib_' + entityName)
+    if (!queryLibString) return {}
+    const parsed: any = JSON.parse(queryLibString)
+    return parsed && typeof parsed == 'object' && !Array.isArray(parsed) ? parsed : {}
+  } catch (error) {
+    console.warn('Invalid saved queries for', entityName, error)
+    return {}
+  }
+}
+
 const QueryLibrary: React.FC<{
   entityName: string
   expressions: LogicalExpression[]
   applySavedQuery: (query: LogicalExpression[]) => void
 }> = ({ entityName, expressions, applySavedQuery }) => {
   const [currentName, setCurrentName] = useState('')
-  const [queryLib, setQueryLib] = useState<{ [queryName: string]: LogicalExpression[] }>(
-    loadQueryLib(),
+  const [queryLib, setQueryLib] = useState<{ [queryName: string]: LogicalExpression[] }>(() =>
+    loadQueryLib(entityName),
   )
   const [open, setOpen] = useState({ o: false })
 
-  function loadQueryLib(): { [queryName: string]: LogicalExpression[] } {
-    const localStoreId: string = 'QueryLib_' + entityName
-    const queryLibString: string | null = localStorage.getItem(localStoreId)
-    if (!queryLibString) return {}
-    return JSON.parse(queryLibString)
-  }
+  // the saved queries belong to the entity: reload them when the table shows another entity
+  useEffect(() => {
+    setQueryLib(loadQueryLib(entityName))
+  }, [entityName])
 
   function saveCurrentQuery() {
     const localStoreId: string = 'QueryLib_' + entityName

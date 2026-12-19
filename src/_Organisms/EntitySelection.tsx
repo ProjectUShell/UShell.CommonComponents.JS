@@ -25,7 +25,7 @@ const EntitySelection: React.FC<{
   const [selectedRecord, setSelectedRecord] = useState<any>(null)
 
   function selectRecord(r?: any) {
-    if (!r && !selectRecord) return
+    if (!r && !selectedRecord) return
     onRecordSelected(r || selectedRecord)
   }
 
@@ -60,7 +60,7 @@ const EntitySelection: React.FC<{
           Cancel
         </button>
         <button
-          disabled={selectRecord == null}
+          disabled={selectedRecord == null}
           className={`rounded-sm p-2  cursor-pointer ${
             !selectedRecord
               ? 'text-gray-500'

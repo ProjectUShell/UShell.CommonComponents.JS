@@ -5,7 +5,7 @@ import { IWidget } from 'ushell-modulebase'
 const GuifadModule: React.FC<{ widget: IWidget }> = ({ widget }) => {
   return (
     <Guifad
-      rootEntityName={widget.state.unitOfWork.entityName}
+      rootEntityName={widget.state.unitOfWork?.entityName}
       dataSourceManager={widget.widgetHost}
       // enterRecord={(r, es) => {
       //   console.log('enter record', { r: r, es: es })

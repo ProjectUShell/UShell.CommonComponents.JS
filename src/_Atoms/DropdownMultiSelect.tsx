@@ -7,16 +7,16 @@ import ChevrodnDownIcon from '../_Icons/ChevrodnDownIcon'
 import XMarkIcon from '../_Icons/XMarkIcon'
 import { getInputStyleClassName } from '../components/guifad/_Atoms/InputField'
 import MagnifyingGlassIcon from '../_Icons/MagnifyingGlassIcon'
-import { useStateLogger } from '../_Utilities/UtilityFunctions'
 import DocumentDuplicateIcon from '../_Icons/DocumentDuplicateIcon'
-import { AnchoredToast } from './AnchoredToast';
-import { Tooltip } from './Tooltip2';
+import { AnchoredToast } from './AnchoredToast'
+import { Tooltip } from './Tooltip2'
+import { newGuid } from '../utils/Guid'
 // ToDo_Rep: wie mit invaliden werten und escaping umgehen?
 // .. invalide werte vielleicht im dropdown anzeigen?
 // .. enclosed tuples?
 export type DropdownMultiSelectHandle = {
-  setCurrentOptions: (options: Option[]) => void;
-  focus: () => void;
+  setCurrentOptions: (options: Option[]) => void
+  focus: () => void
 }
 
 const DropdownMultiSelect: React.FC<{
@@ -35,8 +35,8 @@ const DropdownMultiSelect: React.FC<{
   classNameBg?: string
   classNameHoverBg?: string
   classNameHoverBgDark?: string
-  minWidth?: number,
-  required?: boolean,
+  minWidth?: number
+  required?: boolean
   closeOnScroll?: boolean
   showSelectAllButton?: boolean
   showOnlySelectedToggle?: boolean
@@ -62,96 +62,100 @@ const DropdownMultiSelect: React.FC<{
   closeOnScroll = false,
   showSelectAllButton = true,
   showOnlySelectedToggle = true,
-  valueSeparator = ","
+  valueSeparator = ',',
 }) => {
-
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(false)
   const [currentOptions, setCurrentOptions] = useState<Option[]>(() => {
     if (initialOptions) {
-      return initialOptions.map(io => {
-        const matchingOption = options.find(o => o.value === io.value);
-        return matchingOption ? matchingOption : { ...io, label: io.label };
-      });
+      return initialOptions.map((io) => {
+        const matchingOption = options.find((o) => o.value === io.value)
+        return matchingOption ? matchingOption : { ...io, label: io.label }
+      })
     }
-    return [];
-  });
-  const [currentMatchingOptions, setcurrentMatchingOptions] = useState<Option[]>([]);
-  const [currentMatchingOptionIndex, setCurrentMatchingOptionIndex] = useStateLogger<number | null>(null, "currentMatchingOptionIndex");
-  const [searchBoxAutoFocus, setSearchBoxAutoFocus] = useState<boolean>(true);
-  const [previousSearchText, setPreviousSearchText] = useState<string>('');
-  const [searchText, setSearchText] = useState<string>('');
-  const [onlyShowSelected, setOnlyShowSelected] = useState<boolean>(false);
-  const [showCopyToast, setShowCopyToast] = useState(false);
-  const [copyToastEntriesCount, setCopyToastEntriesCount] = useState(0);
-  const [showPasteToast, setShowPasteToast] = useState(false);
-  const [pasteToastEntriesCount, setPasteToastEntriesCount] = useState(0);
+    return []
+  })
+  const [currentMatchingOptions, setcurrentMatchingOptions] = useState<Option[]>([])
+  const [currentMatchingOptionIndex, setCurrentMatchingOptionIndex] = useState<number | null>(null)
+  const [searchBoxAutoFocus, setSearchBoxAutoFocus] = useState<boolean>(true)
+  const [previousSearchText, setPreviousSearchText] = useState<string>('')
+  const [searchText, setSearchText] = useState<string>('')
+  const [onlyShowSelected, setOnlyShowSelected] = useState<boolean>(false)
+  const [showCopyToast, setShowCopyToast] = useState(false)
+  const [copyToastEntriesCount, setCopyToastEntriesCount] = useState(0)
+  const [showPasteToast, setShowPasteToast] = useState(false)
+  const [pasteToastEntriesCount, setPasteToastEntriesCount] = useState(0)
 
   /**
    * If this is true, the onBlur event of the whole control will not try to close the dropdown.
    * This is a workaround to be able to close the dropdown when clicking the dropdown button.
-  */
-  const [ignoreNextDropdownCloseOnBlur, setIgnoreNextDropdownCloseOnBlur] = useState(false);
- 
-  const ref: any = useRef();
+   */
+  const [ignoreNextDropdownCloseOnBlur, setIgnoreNextDropdownCloseOnBlur] = useState(false)
+
+  const ref: any = useRef()
   const refId: string = useMemo(() => {
-    return 'UShell_DropdownMultiSelect_' + crypto.randomUUID();
-  }, []);
-  const copyButtonRef = useRef(null);
-  const [dropDownRef, setDropDownRef] = useState<any>(null);
-  const [searchBoxRef, setSearchBoxRef] = useState<any>(null);
+    return 'UShell_DropdownMultiSelect_' + newGuid()
+  }, [])
+  const copyButtonRef = useRef(null)
+  const [dropDownRef, setDropDownRef] = useState<any>(null)
+  const [searchBoxRef, setSearchBoxRef] = useState<any>(null)
 
   // expose handle methods
   React.useEffect(() => {
     handle?.({
       setCurrentOptions,
-      focus: () => dropDownRef?.focus()
-    });
-  }, [handle, dropDownRef]);
+      focus: () => dropDownRef?.focus(),
+    })
+  }, [handle, dropDownRef])
+
+  // notify only on changes (not on mount: the initial options were given by the caller)
+  const notifiedOptions = useRef<Option[]>(currentOptions)
+  useEffect(() => {
+    if (notifiedOptions.current === currentOptions) return
+    notifiedOptions.current = currentOptions
+    notifyOptionsSet()
+  }, [currentOptions])
 
   useEffect(() => {
-    notifyOptionsSet();
-  }, [currentOptions]);
+    const filteredOptions = (onlyShowSelected ? currentOptions : options).filter((o) =>
+      o.label.toLowerCase().includes(searchText.toLowerCase()),
+    )
 
-  useEffect(() => {
-
-    const filteredOptions = (onlyShowSelected ? currentOptions : options).filter(o => o.label.toLowerCase().includes(searchText.toLowerCase()));
-
-    setcurrentMatchingOptions(filteredOptions);
+    setcurrentMatchingOptions(filteredOptions)
     if (searchText !== '' && searchText !== previousSearchText) {
-      setCurrentMatchingOptionIndex(0);
-      setPreviousSearchText(searchText);
+      setCurrentMatchingOptionIndex(0)
+      setPreviousSearchText(searchText)
     }
   }, [options, searchText, previousSearchText, onlyShowSelected])
 
   // close dropdown on scroll of any parent container
   useEffect(() => {
-    if (!closeOnScroll) return;
+    if (!closeOnScroll) return
 
     function handleScroll() {
       setOpen((prev) => {
-        if (!prev) return prev; // Avoid updating if already false
-        return false;
-      });
+        if (!prev) return prev // Avoid updating if already false
+        return false
+      })
     }
 
-    const parentScrollContainers: any[] = [];
-    let currentElement = ref.current?.parentElement;
+    const parentScrollContainers: any[] = []
+    let currentElement = ref.current?.parentElement
 
     while (currentElement) {
-      parentScrollContainers.push(currentElement);
-      currentElement = currentElement.parentElement;
+      parentScrollContainers.push(currentElement)
+      currentElement = currentElement.parentElement
     }
 
     parentScrollContainers.forEach((container) =>
-      container.addEventListener('scroll', handleScroll)
-    );
+      container.addEventListener('scroll', handleScroll),
+    )
 
     return () => {
       parentScrollContainers.forEach((container) =>
-        container.removeEventListener('scroll', handleScroll)
-      );
-    };
-  }, [ref, closeOnScroll]);
+        container.removeEventListener('scroll', handleScroll),
+      )
+    }
+  }, [ref, closeOnScroll])
 
   function notifyOptionsSet() {
     if (onOptionsSet) {
@@ -167,12 +171,12 @@ const DropdownMultiSelect: React.FC<{
         const newOptions = [...cos]
         newOptions.splice(currentIndex, 1)
         return newOptions
-      });
+      })
     } else {
       setCurrentOptions((cos) => {
         const newOptions = [...cos, o]
         newOptions.sort((a, b) => a.label.localeCompare(b.label))
-      return newOptions
+        return newOptions
       })
     }
   }
@@ -188,46 +192,44 @@ const DropdownMultiSelect: React.FC<{
   }
 
   function openDropdown() {
+    if (open) return
 
-    if (open) return;
+    setOpen(true)
 
-    setOpen(true);
+    setCurrentMatchingOptionIndex(null)
 
-    setCurrentMatchingOptionIndex(null);
-
-    setSearchText('');
+    setSearchText('')
 
     // set current highlight to the nearest value
     if (currentOptions?.length > 0) {
-      const index = options.findIndex(o => o.value === currentOptions[0].value);
+      const index = options.findIndex((o) => o.value === currentOptions[0].value)
       if (index >= 0) {
-        setCurrentMatchingOptionIndex(index);
-        scrollOptionIndexIntoView(index);
+        setCurrentMatchingOptionIndex(index)
+        scrollOptionIndexIntoView(index)
       }
     }
   }
-  
+
   function scrollOptionIndexIntoView(index: number, scrollToCenter: boolean = false) {
-    
     setTimeout(() => {
-      const el = document.getElementById(`${refId}_option_${index}`);
+      const el = document.getElementById(`${refId}_option_${index}`)
       if (el) {
         // scroll to center of parent
         if (scrollToCenter) {
-          const parent = el.parentElement;
+          const parent = el.parentElement
           if (parent) {
-            const parentRect = parent.getBoundingClientRect();
-            const elRect = el.getBoundingClientRect();
-            const offset = elRect.top - parentRect.top - parentRect.height / 2 + elRect.height / 2;
-            parent.scrollBy({ top: offset, behavior: 'auto' });
+            const parentRect = parent.getBoundingClientRect()
+            const elRect = el.getBoundingClientRect()
+            const offset = elRect.top - parentRect.top - parentRect.height / 2 + elRect.height / 2
+            parent.scrollBy({ top: offset, behavior: 'auto' })
           }
-          return;
+          return
         }
-        
+
         // default scroll
-        el.scrollIntoView({ block: 'nearest' });
+        el.scrollIntoView({ block: 'nearest' })
       }
-    }, 0);
+    }, 0)
   }
 
   function getLabel(): string {
@@ -240,18 +242,18 @@ const DropdownMultiSelect: React.FC<{
       className='w-full'
       onBlur={(e) => {
         if (ignoreNextDropdownCloseOnBlur) {
-          setIgnoreNextDropdownCloseOnBlur(false);
-          return;
+          setIgnoreNextDropdownCloseOnBlur(false)
+          return
         }
 
         // Check if focus is still in any element inside this div
-        const currentTarget = e.currentTarget;
-        const relatedTarget = e.relatedTarget as HTMLElement | null;
+        const currentTarget = e.currentTarget
+        const relatedTarget = e.relatedTarget as HTMLElement | null
         if (currentTarget.contains(relatedTarget)) {
-          return;
+          return
         }
 
-        setOpen(false);
+        setOpen(false)
       }}
     >
       <div
@@ -264,11 +266,12 @@ const DropdownMultiSelect: React.FC<{
           show={showPasteToast}
           onHide={() => setShowPasteToast(false)}
           message={
-            <span className="inline-flex items-center gap-1">
-              <span className="text-emerald-300">✓</span> {`${pasteToastEntriesCount === 1 ? `1 Eintrag` : `${pasteToastEntriesCount} Einträge`} eingefügt`}
+            <span className='inline-flex items-center gap-1'>
+              <span className='text-emerald-300'>✓</span>{' '}
+              {`${pasteToastEntriesCount === 1 ? `1 Eintrag` : `${pasteToastEntriesCount} Einträge`} eingefügt`}
             </span>
           }
-          placement="top"
+          placement='top'
           gapPx={4}
           autoHideMs={900}
         >
@@ -277,143 +280,163 @@ const DropdownMultiSelect: React.FC<{
             autoFocus={forceFocus}
             disabled={disabled}
             style={{ minWidth: minWidth ? `${minWidth}rem` : undefined }}
-            className={`w-full relative outline-none text-ellipsis pl-11 pr-20 ${classNameInput || getInputStyleClassName(
+            className={`w-full relative outline-none text-ellipsis pl-11 pr-20 ${
+              classNameInput ||
+              getInputStyleClassName(
                 styleType,
                 classNameBg,
                 disabled,
                 classNameHoverBg,
                 classNameHoverBgDark,
                 false,
-              )}`
-            }
+              )
+            }`}
             onMouseDown={() => setIgnoreNextDropdownCloseOnBlur(true)}
             onClick={() => {
               if (open) {
-                setOpen(false);
-                return;
+                setOpen(false)
+                return
               }
 
-              const selection = window.getSelection();
+              const selection = window.getSelection()
               if (selection && selection.toString().length > 0) {
                 // there is a text selection, so do not open the dropdown
                 // user will probably want to copy the text
-                setSearchBoxAutoFocus(false);
+                setSearchBoxAutoFocus(false)
               } else {
-                setSearchBoxAutoFocus(true);
-                openDropdown();
+                setSearchBoxAutoFocus(true)
+                openDropdown()
               }
             }}
             onKeyDown={(e) => {
-
-              if (e.key === 'Tab') return;
+              if (e.key === 'Tab') return
 
               if (e.key === 'Escape') {
                 if (open) {
-                  setOpen(false);
+                  setOpen(false)
                 } else {
-                  openDropdown();
+                  openDropdown()
                 }
-                return;
+                return
               }
 
               // if e is ArrowDown or ArrowUp or any character key, open the dropdown
-              if (!(e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key.length === 1 || e.key === 'Enter' || e.key === 'Backspace') || e.ctrlKey) {
-                return;
+              if (
+                !(
+                  e.key === 'ArrowDown' ||
+                  e.key === 'ArrowUp' ||
+                  e.key.length === 1 ||
+                  e.key === 'Enter' ||
+                  e.key === 'Backspace'
+                ) ||
+                e.ctrlKey
+              ) {
+                return
               }
 
-              openDropdown();
-              setSearchBoxAutoFocus(true);
+              openDropdown()
+              setSearchBoxAutoFocus(true)
             }}
             onPaste={(e) => {
-              const pasteText = e.clipboardData.getData('text');
-              const pasteValues = pasteText.split(valueSeparator).map(v => v.trim()).filter(v => v !== '');
-              const foundOptions: Option[] = [];
-              pasteValues.forEach(pv => {
-                const matchingOption = options.find(o => o.value === pv);
+              const pasteText = e.clipboardData.getData('text')
+              const pasteValues = pasteText
+                .split(valueSeparator)
+                .map((v) => v.trim())
+                .filter((v) => v !== '')
+              const foundOptions: Option[] = []
+              pasteValues.forEach((pv) => {
+                // option values may be numbers, the pasted values are strings
+                const matchingOption = options.find((o) => String(o.value) === pv)
                 if (matchingOption) {
-                  foundOptions.push(matchingOption);
+                  foundOptions.push(matchingOption)
                 }
-              });
+              })
               if (foundOptions.length > 0) {
-                setCurrentOptions(foundOptions);
+                setCurrentOptions(foundOptions)
               }
-              setPasteToastEntriesCount(foundOptions.length);
-              setShowPasteToast(true);
+              setPasteToastEntriesCount(foundOptions.length)
+              setShowPasteToast(true)
             }}
             value={getLabel()}
-            onChange={() => { /** dummy so the framework wont throw any errors in case the control is not readonly */ }}
+            onChange={() => {
+              /** dummy so the framework wont throw any errors in case the control is not readonly */
+            }}
             type='text'
             placeholder={placeholder || 'enter valid value'}
-          >
-          </input>
+          ></input>
         </AnchoredToast>
-        
+
         <Tooltip content={`${currentOptions.length} items selected`}>
           <div
-            className="select-none absolute left-2 top-1/2 transform -translate-y-1/2 flex items-center justify-center w-7 h-7 rounded-full bg-gray-200 dark:bg-gray-600 text-gray-600 dark:text-gray-200 text-xs"
-            style={{paddingBottom: '2px'}}
-            >
+            className='select-none absolute left-2 top-1/2 transform -translate-y-1/2 flex items-center justify-center w-7 h-7 rounded-full bg-gray-200 dark:bg-gray-600 text-gray-600 dark:text-gray-200 text-xs'
+            style={{ paddingBottom: '2px' }}
+          >
             {currentOptions.length}
           </div>
         </Tooltip>
-        {((currentOptions?.length ?? 0) > 0) && (
+        {(currentOptions?.length ?? 0) > 0 && (
           <>
             <AnchoredToast
               show={showCopyToast}
               onHide={() => setShowCopyToast(false)}
               message={
-                <span className="inline-flex items-center gap-1">
-                  <span className="text-emerald-300">✓</span> {`${copyToastEntriesCount === 1 ? `1 Eintrag` : `${copyToastEntriesCount} Einträge`} kopiert`}
+                <span className='inline-flex items-center gap-1'>
+                  <span className='text-emerald-300'>✓</span>{' '}
+                  {`${copyToastEntriesCount === 1 ? `1 Eintrag` : `${copyToastEntriesCount} Einträge`} kopiert`}
                 </span>
               }
-              placement="top"
+              placement='top'
               gapPx={4}
               autoHideMs={900}
             >
-                <button
-                  ref={copyButtonRef}
-                  aria-label="Copy values to clipboard"
-                  type="button"
-                  className="absolute right-14 top-1/2 transform -translate-y-1/2 flex items-center justify-center text-gray-600 dark:text-gray-400 hover:bg-contentHover dark:hover:bg-contentHoverDark rounded-md size-6"
-                  onClick={async () => {
-                    const clipboardText = currentOptions.map(co => co.value).join(valueSeparator);
-                    await navigator.clipboard.writeText(clipboardText);
-                    setCopyToastEntriesCount(currentOptions ? currentOptions.length : 0);
-                    setShowCopyToast(true);
-                  }}
-                  >
-                    <DocumentDuplicateIcon size={1} />
-                </button>
+              <button
+                ref={copyButtonRef}
+                aria-label='Copy values to clipboard'
+                type='button'
+                className='absolute right-14 top-1/2 transform -translate-y-1/2 flex items-center justify-center text-gray-600 dark:text-gray-400 hover:bg-contentHover dark:hover:bg-contentHoverDark rounded-md size-6'
+                onClick={async () => {
+                  const clipboardText = currentOptions.map((co) => co.value).join(valueSeparator)
+                  if (!(await copyToClipboard(clipboardText))) return
+                  setCopyToastEntriesCount(currentOptions ? currentOptions.length : 0)
+                  setShowCopyToast(true)
+                }}
+              >
+                <DocumentDuplicateIcon size={1} />
+              </button>
             </AnchoredToast>
-            <Tooltip reference={copyButtonRef} content="Copy values to clipboard" disabled={showCopyToast} />
+            <Tooltip
+              reference={copyButtonRef}
+              content='Copy values to clipboard'
+              disabled={showCopyToast}
+            />
           </>
         )}
-        {!required && ((currentOptions?.length ?? 0) > 0) && (
-          <Tooltip content="Clear selection">
+        {!required && (currentOptions?.length ?? 0) > 0 && (
+          <Tooltip content='Clear selection'>
             <button
-              type="button"
-              aria-label="Clear selection"
-              className="absolute right-8 top-1/2 transform -translate-y-1/2 flex items-center justify-center text-gray-600 dark:text-gray-400 hover:bg-contentHover dark:hover:bg-contentHoverDark rounded-md size-6"
+              type='button'
+              aria-label='Clear selection'
+              className='absolute right-8 top-1/2 transform -translate-y-1/2 flex items-center justify-center text-gray-600 dark:text-gray-400 hover:bg-contentHover dark:hover:bg-contentHoverDark rounded-md size-6'
               onClick={() => {
-                setCurrentOptions([]);
-                
+                setCurrentOptions([])
+
                 // refocus the input after clearing
                 // use setTimeout so we do not interfere with
                 // onBlur of the containing control
                 setTimeout(() => {
-                  dropDownRef?.focus();
-                });
+                  dropDownRef?.focus()
+                })
               }}
-              >
+            >
               <XMarkIcon size={1.5} />
             </button>
           </Tooltip>
         )}
         <div
           className={
-            `absolute select-none right-2 top-1/2 transform -translate-y-1/2 flex ` 
-            + `items-center justify-center text-gray-600 dark:text-gray-400 `
-            + `hover:bg-contentHover dark:hover:bg-contentHoverDark rounded-md size-6`
+            `absolute select-none right-2 top-1/2 transform -translate-y-1/2 flex ` +
+            `items-center justify-center text-gray-600 dark:text-gray-400 ` +
+            `hover:bg-contentHover dark:hover:bg-contentHoverDark rounded-md size-6`
           }
           onMouseDown={() => {
             // in case the users focus was inside this control prior
@@ -425,12 +448,12 @@ const DropdownMultiSelect: React.FC<{
             // > onClick opens it again
             // but the actual intention of the user was to close
             // the currently open dropdown
-            if (open) setIgnoreNextDropdownCloseOnBlur(true);
+            if (open) setIgnoreNextDropdownCloseOnBlur(true)
           }}
           onClick={() => {
-            dropDownRef?.focus();
-            open ? setOpen(false) : openDropdown();
-            setSearchBoxAutoFocus(true);
+            dropDownRef?.focus()
+            open ? setOpen(false) : openDropdown()
+            setSearchBoxAutoFocus(true)
           }}
         >
           <ChevrodnDownIcon />
@@ -453,73 +476,71 @@ const DropdownMultiSelect: React.FC<{
               style={{ maxHeight: '400px', minWidth: '450px' }}
             >
               <div
-                className="flex flex-none items-center justify-center w-full border-b border-bg6 dark:border-bg6dark p-2"
+                className='flex flex-none items-center justify-center w-full border-b border-bg6 dark:border-bg6dark p-2'
                 onMouseDown={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  searchBoxRef?.focus();
+                  e.preventDefault()
+                  e.stopPropagation()
+                  searchBoxRef?.focus()
                 }}
               >
-                <MagnifyingGlassIcon className="mr-2 text-gray-600 dark:text-gray-400" size={4} />
+                <MagnifyingGlassIcon className='mr-2 text-gray-600 dark:text-gray-400' size={4} />
                 <input
                   ref={setSearchBoxRef}
-                  type="text"
+                  type='text'
                   disabled={!open}
                   className={`w-full outline-none ${classNameBg || 'bg-content dark:bg-contentDark'} text-sm h-8`}
-                  placeholder="Search... (Press [Esc] to close, [↑↓] to navigate, [Enter] to select)"
+                  placeholder='Search... (Press [Esc] to close, [↑↓] to navigate, [Enter] to select)'
                   onChange={(e) => {
-                    setSearchText(e.target.value);
+                    setSearchText(e.target.value)
                   }}
                   onFocus={() => {
-                    setOpen(true);
+                    setOpen(true)
                   }}
                   autoFocus={searchBoxAutoFocus}
                   onMouseDown={(e) => {
-                    setOpen(true);
-                    e.stopPropagation();
+                    setOpen(true)
+                    e.stopPropagation()
                   }}
                   value={searchText}
                   onKeyDown={(e) => {
                     if (e.key === 'Escape') {
                       if (searchText !== '') {
-                        setSearchText('');
-                        return;
+                        setSearchText('')
+                        return
                       }
-                      dropDownRef?.focus();
-                      setOpen(false);
-                      return;
+                      dropDownRef?.focus()
+                      setOpen(false)
+                      return
                     }
                     if (e.key === 'Tab' && e.shiftKey) {
-                      e.preventDefault();
-                      dropDownRef?.focus();
-                      setOpen(false);
-                      return;
+                      e.preventDefault()
+                      dropDownRef?.focus()
+                      setOpen(false)
+                      return
                     }
                     if (e.key === 'ArrowDown') {
                       e.preventDefault()
-                      const nextIndex: number = (
+                      const nextIndex: number =
                         currentMatchingOptionIndex !== null
                           ? currentMatchingOptionIndex < currentMatchingOptions.length - 1
                             ? currentMatchingOptionIndex + 1
                             : currentMatchingOptionIndex
                           : 0
-                      );
-                      setCurrentMatchingOptionIndex(nextIndex);
-                      scrollOptionIndexIntoView(nextIndex);
-                      return;
+                      setCurrentMatchingOptionIndex(nextIndex)
+                      scrollOptionIndexIntoView(nextIndex)
+                      return
                     }
                     if (e.key === 'ArrowUp') {
                       e.preventDefault()
-                      const previousIndex: number = (
+                      const previousIndex: number =
                         currentMatchingOptionIndex !== null
                           ? currentMatchingOptionIndex > 0
                             ? currentMatchingOptionIndex - 1
                             : currentMatchingOptionIndex
                           : currentMatchingOptions.length - 1
-                      );
-                      setCurrentMatchingOptionIndex(previousIndex);
-                      scrollOptionIndexIntoView(previousIndex);
-                      return;
+                      setCurrentMatchingOptionIndex(previousIndex)
+                      scrollOptionIndexIntoView(previousIndex)
+                      return
                     }
                     if (e.key == 'Enter') {
                       if (currentMatchingOptionIndex == null) {
@@ -528,100 +549,100 @@ const DropdownMultiSelect: React.FC<{
                       e.preventDefault()
                       e.stopPropagation()
                       const selectedOption = currentMatchingOptions[currentMatchingOptionIndex]
-                      if (selectedOption) onSelectOption(selectedOption);
-                      return;
-                    }      
+                      if (selectedOption) onSelectOption(selectedOption)
+                      return
+                    }
                   }}
                 />
-                {searchText !== '' &&
-                  <Tooltip content="Clear search text">
+                {searchText !== '' && (
+                  <Tooltip content='Clear search text'>
                     <button
                       type='button'
-                      aria-label="Clear search text"
+                      aria-label='Clear search text'
                       className='flex items-center justify-center text-gray-600 dark:text-gray-400 hover:bg-contentHover dark:hover:bg-contentHoverDark rounded-md size-6'
                       onClick={() => {
-                        setSearchText('');
-                        searchBoxRef?.focus();
+                        setSearchText('')
+                        searchBoxRef?.focus()
                       }}
                       onKeyDown={(e) => {
                         if (e.key === 'Escape') {
-                          dropDownRef?.focus();
-                          setOpen(false);
-                          return;
+                          dropDownRef?.focus()
+                          setOpen(false)
+                          return
                         }
                       }}
                     >
                       <XMarkIcon></XMarkIcon>
                     </button>
                   </Tooltip>
-                }
+                )}
               </div>
-              {((showSelectAllButton && ((options?.length ?? 0) > 0)) || (showOnlySelectedToggle)) && (
-                <div className="flex-none flex flex-row border-b border-bg6 dark:border-bg6dark" >
-                  {showSelectAllButton && ((options?.length ?? 0) > 0) && (
+              {((showSelectAllButton && (options?.length ?? 0) > 0) || showOnlySelectedToggle) && (
+                <div className='flex-none flex flex-row border-b border-bg6 dark:border-bg6dark'>
+                  {showSelectAllButton && (options?.length ?? 0) > 0 && (
                     <button
-                      type="button"
-                      className="flex items-center justify-center w-full p-2 bg-gray-100 dark:bg-gray-600 hover:bg-gray-300 dark:hover:bg-gray-500 text-gray-700 dark:text-gray-300"
+                      type='button'
+                      className='flex items-center justify-center w-full p-2 bg-gray-100 dark:bg-gray-600 hover:bg-gray-300 dark:hover:bg-gray-500 text-gray-700 dark:text-gray-300'
                       onClick={() => {
-                        const allOptionsSelected = currentMatchingOptions.every(isOptionSelected);
+                        const allOptionsSelected = currentMatchingOptions.every(isOptionSelected)
                         if (allOptionsSelected) {
                           // Deselect all options
-                          const newOptions = [...currentOptions];
+                          const newOptions = [...currentOptions]
                           currentMatchingOptions.forEach((o) => {
                             if (isOptionSelected(o)) {
-                              const index = newOptions.findIndex(no => no.value === o.value);
+                              const index = newOptions.findIndex((no) => no.value === o.value)
                               if (index >= 0) {
-                                newOptions.splice(index, 1);
+                                newOptions.splice(index, 1)
                               }
                             }
-                          });
-                          setCurrentOptions(newOptions);
+                          })
+                          setCurrentOptions(newOptions)
                         } else {
                           // Select all options
-                          const newOptions = [...currentOptions];
+                          const newOptions = [...currentOptions]
                           currentMatchingOptions.forEach((o) => {
                             if (!isOptionSelected(o)) {
-                              newOptions.push(o);
+                              newOptions.push(o)
                             }
-                          });
-                          setCurrentOptions(newOptions);
+                          })
+                          setCurrentOptions(newOptions)
                         }
-                      }}                     
+                      }}
                       onKeyDown={(e) => {
                         if (e.key === 'Escape') {
-                          dropDownRef?.focus();
-                          setOpen(false);
-                          return;
+                          dropDownRef?.focus()
+                          setOpen(false)
+                          return
                         }
                       }}
                     >
-                      {currentMatchingOptions.every(isOptionSelected) ? `Deselect All (${currentMatchingOptions.length})` : `Select All (${currentMatchingOptions.length})`}
+                      {currentMatchingOptions.every(isOptionSelected)
+                        ? `Deselect All (${currentMatchingOptions.length})`
+                        : `Select All (${currentMatchingOptions.length})`}
                     </button>
                   )}
                   {showOnlySelectedToggle && (
-                    <div
-                      className="flex items-center justify-center w-full bg-gray-100 dark:bg-gray-600 hover:bg-gray-300 dark:hover:bg-gray-500 text-gray-700 dark:text-gray-300"
-                    >
+                    <div className='flex items-center justify-center w-full bg-gray-100 dark:bg-gray-600 hover:bg-gray-300 dark:hover:bg-gray-500 text-gray-700 dark:text-gray-300'>
                       <label
-                        className="flex items-center justify-center w-full h-full p-2 cursor-pointer"
+                        className='flex items-center justify-center w-full h-full p-2 cursor-pointer'
                         onMouseDown={(e) => {
-                          e.stopPropagation();
-                          e.preventDefault();
+                          e.stopPropagation()
+                          e.preventDefault()
                         }}
                       >
                         <input
-                          type="checkbox"
-                          className="mr-2 accent-prim11 dark:accent-prim11Dark"
+                          type='checkbox'
+                          className='mr-2 accent-prim11 dark:accent-prim11Dark'
                           checked={onlyShowSelected}
                           onMouseDown={(e) => {
-                            e.stopPropagation();
+                            e.stopPropagation()
                           }}
                           onChange={(e) => setOnlyShowSelected(e.target.checked)}
                           onKeyDown={(e) => {
                             if (e.key === 'Escape') {
-                              dropDownRef?.focus();
-                              setOpen(false);
-                              return;
+                              dropDownRef?.focus()
+                              setOpen(false)
+                              return
                             }
                           }}
                         />
@@ -631,10 +652,7 @@ const DropdownMultiSelect: React.FC<{
                   )}
                 </div>
               )}
-              <div 
-                className='grow overflow-x-hidden overflow-y-scroll'
-                tabIndex={-1}
-              >
+              <div className='grow overflow-x-hidden overflow-y-scroll' tabIndex={-1}>
                 {currentMatchingOptions.map((o, i) => (
                   <div
                     id={`${refId}_option_${i}`}
@@ -655,11 +673,14 @@ const DropdownMultiSelect: React.FC<{
                       onSelectOption(o)
                     }}
                   >
-                    <span className='inline-block w-4 mr-2 text-center text-sm'>{isOptionSelected(o) ? "✓" : ''}</span><span>{o.label || '\u00A0'}</span>
+                    <span className='inline-block w-4 mr-2 text-center text-sm'>
+                      {isOptionSelected(o) ? '✓' : ''}
+                    </span>
+                    <span>{o.label || '\u00A0'}</span>
                   </div>
                 ))}
                 {currentMatchingOptions.length === 0 && (
-                  <div className="cursor-default p-2 text-gray-500 dark:text-gray-400">
+                  <div className='cursor-default p-2 text-gray-500 dark:text-gray-400'>
                     {noElementFoundText}
                   </div>
                 )}
@@ -673,3 +694,32 @@ const DropdownMultiSelect: React.FC<{
 }
 
 export default DropdownMultiSelect
+
+/**
+ * navigator.clipboard only exists in secure contexts (https/localhost); on plain http the
+ * (deprecated, but still supported) execCommand fallback is used. Never throws.
+ */
+async function copyToClipboard(text: string): Promise<boolean> {
+  try {
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text)
+      return true
+    }
+  } catch {
+    // fall through to the fallback
+  }
+  try {
+    const textArea = document.createElement('textarea')
+    textArea.value = text
+    textArea.setAttribute('readonly', '')
+    textArea.style.position = 'fixed'
+    textArea.style.opacity = '0'
+    document.body.appendChild(textArea)
+    textArea.select()
+    const success = document.execCommand('copy')
+    document.body.removeChild(textArea)
+    return success
+  } catch {
+    return false
+  }
+}

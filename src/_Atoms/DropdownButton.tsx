@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import Dropdown from './Dropdown'
+import { newGuid } from '../utils/Guid'
 
 const DropdownButton: React.FC<{
   buttonContent: string | React.JSX.Element
@@ -17,7 +18,7 @@ const DropdownButton: React.FC<{
   }, [initialOpen])
 
   const refId: string = useMemo(() => {
-    return 'UShell_DropdownButton_' + crypto.randomUUID()
+    return 'UShell_DropdownButton_' + newGuid()
   }, [])
 
   return (

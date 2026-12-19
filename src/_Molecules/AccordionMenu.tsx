@@ -31,7 +31,8 @@ const AccordionMenu: React.FC<{
   classNameBgItemSelected = 'bg-contentHover dark:bg-contentHoverDark',
   initialSelectedItemKey = '',
 }) => {
-  const [selectedItemKey, setSelectedItemKey] = useState<string | null>(null)
+  // initialized directly so the accordion opens the group of the initial item on first render
+  const [selectedItemKey, setSelectedItemKey] = useState<string | null>(initialSelectedItemKey)
 
   useEffect(() => {
     setSelectedItemKey(initialSelectedItemKey)
@@ -56,7 +57,6 @@ const AccordionMenu: React.FC<{
     item.command()
   }
 
-  if (!selectedItemKey) return <></>
   return (
     <Accordion
       initialOpenIndex={getSelectedGroupIndex()}

@@ -10,12 +10,18 @@ const SettingsDropdown: React.FC<{
   shellSettings: ShellSettings
   isOpen: boolean
   setIsOpen?: (o: boolean) => void
-}> = ({ setLayoutMode, setColorMode, shellSettings, isOpen, setIsOpen }) => {
+  /** additional classes for the cog wheel button */
+  buttonClassName?: string
+}> = ({ setLayoutMode, setColorMode, shellSettings, isOpen, setIsOpen, buttonClassName }) => {
   return (
     <>
       <button
+        type='button'
         id='UShell_Settings_Button'
-        className='align-middle'
+        aria-label='Settings'
+        aria-haspopup='true'
+        aria-expanded={isOpen}
+        className={`align-middle ${buttonClassName || ''}`}
         onClick={() => setIsOpen && setIsOpen(!isOpen)}
       >
         <CogWheelIcon size={1.2}></CogWheelIcon>

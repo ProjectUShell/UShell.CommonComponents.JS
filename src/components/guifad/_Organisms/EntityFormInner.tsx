@@ -5,10 +5,35 @@ import { FieldSchema, RelationSchema } from 'fusefx-modeldescription'
 import { EntitySchemaService } from '../../../data/EntitySchemaService'
 import ErrorPage from '../../../_Molecules/ErrorScreen'
 import { EntityLayout, LayoutPartition } from '../../../[Move2LayoutDescription]/EntityLayout'
-import EntityFormGroup from '../_Molecules/EntityFormGroup'
+import EntityFormGroup, {
+  getPartitionFields as getLayoutPartitionFields,
+  getPartitionFkRelations,
+} from '../_Molecules/EntityFormGroup'
 import { IDataSourceManagerWidget } from '../_Templates/IDataSourceManagerWidget'
 import Modal2 from '../../../_Atoms/Modal2Old'
 import Modal3 from '../../../_Atoms/Modal3'
+
+const int64Types: string[] = ['int64', 'uint64', 'long', 'ulong']
+
+/**
+ * Converts the value of a number input to the value of the entity field:
+ * '' / null / undefined / unparsable -> null (never NaN),
+ * float / decimal / double / single keep their decimals,
+ * Int64 values beyond Number.MAX_SAFE_INTEGER stay strings (no loss of precision).
+ */
+export function convertNumberInput(fieldType: string, value: any): number | string | null {
+  if (value === undefined || value === null) return null
+  if (typeof value == 'number') return Number.isNaN(value) ? null : value
+  const text: string = String(value).trim()
+  if (text == '') return null
+  const t: string = (fieldType || '').toLocaleLowerCase()
+  if (int64Types.includes(t) && /^[-+]?\d+$/.test(text)) {
+    const n: number = Number(text)
+    return Number.isSafeInteger(n) ? n : text.replace(/^\+/, '')
+  }
+  const n: number = Number(text)
+  return Number.isNaN(n) ? null : n
+}
 
 const EntityFormInner: React.FC<{
   dataSource: IDataSource
@@ -117,12 +142,9 @@ const EntityFormInner: React.FC<{
   function changeValue(field: FieldSchema, newValue: any) {
     setDirty ? setDirty(true) : setDirtyLocal(true)
     if (EntitySchemaService.getHtmlInputType(field.type) == 'number') {
-      newValue = Number.parseInt(newValue)
-    }
-    if (field.type.toLocaleLowerCase().startsWith('bool')) {
+      newValue = convertNumberInput(field.type, newValue)
     }
     setValue(entity, field.name, newValue)
-    console.log('entity', entity)
     onChange(entity)
   }
 
@@ -143,8 +165,9 @@ const EntityFormInner: React.FC<{
     const result: string[] = []
     for (let p of partitions) {
       for (let fn of p.fields ?? []) {
-        if (!result.includes(fn)) {
-          result.push(fn)
+        const name: string = (fn ?? '').toLocaleLowerCase()
+        if (!result.includes(name)) {
+          result.push(name)
         }
       }
       for (let fn of getCoveredFields(p.children || [])) {
@@ -156,25 +179,20 @@ const EntityFormInner: React.FC<{
   function getRemainingFields(): string[] {
     if (!entityLayout) return fieldsToDisplay.map((f) => f.name)
     const coveredFields: string[] = getCoveredFields(partitions)
-    return fieldsToDisplay.map((f) => f.name).filter((fn) => !coveredFields.includes(fn))
+    return fieldsToDisplay
+      .map((f) => f.name)
+      .filter((fn) => !coveredFields.includes(fn.toLocaleLowerCase()))
   }
   function getRemainingFkRelations(): string[] {
     if (!entityLayout) return fkRelations.map((f) => f.foreignKeyIndexName)
     const coveredFields: string[] = getCoveredFields(partitions)
-    return fkRelations.map((f) => f.foreignKeyIndexName).filter((fn) => !coveredFields.includes(fn))
+    return fkRelations
+      .map((f) => f.foreignKeyIndexName)
+      .filter((fn) => !coveredFields.includes((fn ?? '').toLocaleLowerCase()))
   }
 
   function getPartitionFields(p: LayoutPartition): FieldSchema[] {
-    const result: FieldSchema[] = []
-    ;(p.fields ?? []).forEach((lf) => {
-      const field: FieldSchema | undefined = fieldsToDisplay.find(
-        (ftd) => ftd.name.toLocaleLowerCase() == lf.toLocaleLowerCase(),
-      )
-      if (field) {
-        result.push(field)
-      }
-    })
-    return result
+    return getLayoutPartitionFields(p, fieldsToDisplay)
   }
 
   return (
@@ -191,9 +209,7 @@ const EntityFormInner: React.FC<{
             currentEntity={entity}
             changeValue={changeValue}
             fkRelations={fkRelations}
-            fkRelationsToDisplay={fkRelations.filter((fk) =>
-              (p.fields ?? []).includes(fk.foreignKeyIndexName),
-            )}
+            fkRelationsToDisplay={getPartitionFkRelations(p, fkRelations)}
             dataSourceManager={dataSourceManager}
             changeLookUpValues={changeLookUpValues}
             partitions={p.children || []}
@@ -223,9 +239,7 @@ const EntityFormInner: React.FC<{
                 currentEntity={entity}
                 changeValue={changeValue}
                 fkRelations={fkRelations}
-                fkRelationsToDisplay={fkRelations.filter((fk) =>
-                  (p.fields ?? []).includes(fk.foreignKeyIndexName),
-                )}
+                fkRelationsToDisplay={getPartitionFkRelations(p, fkRelations)}
                 dataSourceManager={dataSourceManager}
                 changeLookUpValues={changeLookUpValues}
                 partitions={p.children || []}

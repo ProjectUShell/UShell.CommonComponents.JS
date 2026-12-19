@@ -10,6 +10,7 @@ import { capitalizeFirstLetter, getValue, lowerFirstLetter } from '../utils/Stri
 import { LogicalExpression } from 'fusefx-repositorycontract'
 import { KnownValueRange } from 'fusefx-modeldescription/lib/KnownValueRange'
 import { FieldOperators } from './FieldOperators'
+import { newGuid } from '../utils/Guid'
 
 export class EntitySchemaService {
   static getIndexSchema(indexName: string, entitySchema: EntitySchema): IndexSchema | null {
@@ -22,6 +23,16 @@ export class EntitySchemaService {
   }
 
   static getFields(indexName: string, entitySchema: EntitySchema): FieldSchema[] {
+    if (!entitySchema) return []
+    const hasIndex: boolean = (entitySchema.indices ?? []).some((i) => i.name == indexName)
+    if (!hasIndex) {
+      // FUSE-fx schemas often contain only the primary key index: a foreign key 'index' is then
+      // the name of the foreign key field itself (same fallback as DataSourceService)
+      const field: FieldSchema | undefined = (entitySchema.fields ?? []).find(
+        (f) => f.name.toLocaleLowerCase() == (indexName ?? '').toLocaleLowerCase(),
+      )
+      if (field) return [field]
+    }
     const index: IndexSchema | null = this.getIndexSchema(indexName, entitySchema)
     if (!index) return []
     const result: FieldSchema[] = []
@@ -43,12 +54,18 @@ export class EntitySchemaService {
     if (!f.knownValueRangeName) return undefined
 
     const result: { value: any; label: string }[] = []
-    const knownValueRange: KnownValueRange | undefined = schemaRoot.knownValueRanges.find(
+    const knownValueRange: KnownValueRange | undefined = (schemaRoot?.knownValueRanges ?? []).find(
       (k) => k.name == f.knownValueRangeName,
     )
     if (!knownValueRange) return undefined
-    knownValueRange.knownValues.forEach((v) => {
-      let value: any = JSON.parse(v.valueSerialized)
+    ;(knownValueRange.knownValues ?? []).forEach((v) => {
+      let value: any
+      try {
+        value = JSON.parse(v.valueSerialized)
+      } catch (e) {
+        // valueSerialized may be a plain (not JSON encoded) string
+        value = v.valueSerialized
+      }
 
       if (EntitySchemaService.isNumber(f.type)) {
         if (typeof value == 'string') {
@@ -186,11 +203,12 @@ export class EntitySchemaService {
       if (p in entity) {
         v = entity[p]
       } else if (capitalizeFirstLetter(p) in entity) {
-        v = entity(capitalizeFirstLetter(p))
+        v = entity[capitalizeFirstLetter(p)]
       } else if (lowerFirstLetter(p) in entity) {
-        v = entity(lowerFirstLetter(p))
+        v = entity[lowerFirstLetter(p)]
       }
-      result['key' + i + 1] = v
+      // composite keys of FUSE-fx: key1, key2, ... ('key' + i + 1 produced 'key01', 'key11')
+      result['key' + (i + 1)] = v
     })
     return result
   }
@@ -213,7 +231,8 @@ export class EntitySchemaService {
       return result
     }
     primaryKeyProps.forEach((pk, i) => {
-      const value: any = primaryKey[`key_${i + 1}`]
+      const value: any =
+        primaryKey?.[`key${i + 1}`] ?? primaryKey?.[`key_${i + 1}`] ?? primaryKey?.[pk]
       result.predicates.push({
         fieldName: pk,
         operator: FieldOperators.Equal,
@@ -257,21 +276,25 @@ export class EntitySchemaService {
   }
 
   static convertToString(propertyType: string, value: any): string {
-    if (value === null || value === undefined) return '';
+    if (value === null || value === undefined) return ''
     if (this.isAnyIntegerType(propertyType)) {
-      return value.toString();
+      return value.toString()
     }
     if (propertyType.toLocaleLowerCase() === 'datetime') {
-      if (value instanceof Date) {
-        return value.toISOString().split('T')[0];
+      // ISO-like strings: take the date part as it is (converting to UTC would shift the day)
+      if (typeof value === 'string') {
+        const isoDate: RegExpMatchArray | null = value.match(/^(\d{4}-\d{2}-\d{2})/)
+        if (isoDate) return isoDate[1]
       }
-      const parsedDate = new Date(value);
-      if (!isNaN(parsedDate.getTime())) {
-        return parsedDate.toISOString().split('T')[0];
-      }
-      return '';
+      const parsedDate: Date = value instanceof Date ? value : new Date(value)
+      if (isNaN(parsedDate.getTime())) return ''
+      // local date (what the user sees), not the UTC date of toISOString()
+      const yyyy: string = String(parsedDate.getFullYear()).padStart(4, '0')
+      const mm: string = String(parsedDate.getMonth() + 1).padStart(2, '0')
+      const dd: string = String(parsedDate.getDate()).padStart(2, '0')
+      return `${yyyy}-${mm}-${dd}`
     }
-    return value;
+    return value
   }
 
   static isBigIntType(propertyType: string) {
@@ -304,7 +327,7 @@ export class EntitySchemaService {
     }
     return false
   }
-  
+
   static isAnyFloatingPointType(propertyType: string) {
     switch (propertyType.toLocaleLowerCase()) {
       case 'float':
@@ -323,7 +346,7 @@ export class EntitySchemaService {
 
   static getHtmlInputType(propertyType: string) {
     if (this.isAnyNumericType(propertyType)) {
-      return 'number';
+      return 'number'
     }
     switch (propertyType.toLocaleLowerCase()) {
       case 'datetime':
@@ -343,24 +366,34 @@ export class EntitySchemaService {
     return entities.findIndex((e) => this.matchInIdentity(e, entity, schema))
   }
 
+  private static hasIdentity(key: any): boolean {
+    if (key === null || key === undefined || key === '') return false
+    if (typeof key == 'object') {
+      return Object.values(key).every((v) => v !== null && v !== undefined && v !== '')
+    }
+    return true
+  }
+
   static matchInIdentity(e1: any, e2: any, schema: EntitySchema): boolean {
     const key1: any = this.getPrimaryKey(schema, e1)
     const key2: any = this.getPrimaryKey(schema, e2)
+    // records without (complete) key are new records: they are never the same record
+    if (!this.hasIdentity(key1) || !this.hasIdentity(key2)) return false
     return this.compareDeep(key1, key2)
   }
 
   static compareDeep(o1: any, o2: any): boolean {
+    if (o1 === null || o1 === undefined || o2 === null || o2 === undefined) return o1 === o2
     const o1IsObject: boolean = typeof o1 == 'object'
     const o2IsObject: boolean = typeof o2 == 'object'
     if (o1IsObject !== o2IsObject) return false
     if (!o1IsObject) return o1 == o2
-    for (let k1 in o1) {
-      const k1ExistsInO2: boolean = k1 in o2
-      if (!k1ExistsInO2) return false
-      const v1: any = o1[k1]
-      const v2: any = o2[k1]
-      const innerResult: boolean = this.compareDeep(v1, v2)
-      if (!innerResult) return false
+    const keys1: string[] = Object.keys(o1)
+    const keys2: string[] = Object.keys(o2)
+    if (keys1.length != keys2.length) return false
+    for (let k1 of keys1) {
+      if (!(k1 in o2)) return false
+      if (!this.compareDeep(o1[k1], o2[k1])) return false
     }
     return true
   }
@@ -375,7 +408,7 @@ export class EntitySchemaService {
       let forceValue: boolean = false
       if (primPropsLowered.includes(f.name.toLocaleLowerCase())) {
         if (f.type.toLocaleLowerCase() == 'guid') {
-          valueToSet = crypto.randomUUID()
+          valueToSet = newGuid()
           forceValue = true
         }
         if (this.isNumber(f.type)) {
@@ -393,20 +426,8 @@ export class EntitySchemaService {
         result[finalFieldName] = valueToSet
       } else {
         let finalValue: any = o[finalFieldName]
-        if (f.identityLabel) {
-          const copyMarker: string = ' - copy'
-          const valueAsString: string = finalValue.toLocaleString()
-          const indexOfCopy: number = valueAsString.indexOf(copyMarker)
-          if (indexOfCopy >= 0) {
-            const numberOfCopiesString = valueAsString
-              .substring(indexOfCopy + copyMarker.length + 2)
-              .trim()
-            const numberOfCopies: number = (Number.parseInt(numberOfCopiesString) || 0) + 1
-            finalValue = valueAsString.substring(0, copyMarker.length) + copyMarker
-            finalValue += ` (${numberOfCopies}) `
-          } else {
-            finalValue += copyMarker
-          }
+        if (f.identityLabel && finalValue !== null && finalValue !== undefined) {
+          finalValue = this.getCopyLabel(String(finalValue))
         }
         result[finalFieldName] = finalValue
       }
@@ -414,57 +435,74 @@ export class EntitySchemaService {
     return result
   }
 
+  /**
+   * 'Name' -> 'Name - copy' -> 'Name - copy (2)' -> 'Name - copy (3)' ...
+   */
+  static getCopyLabel(label: string): string {
+    const copyMarker: string = ' - copy'
+    const indexOfCopy: number = label.lastIndexOf(copyMarker)
+    if (indexOfCopy < 0) return label + copyMarker
+    const rest: string = label.substring(indexOfCopy + copyMarker.length).trim()
+    const counterMatch: RegExpMatchArray | null = rest.match(/^\((\d+)\)$/)
+    if (rest != '' && !counterMatch) {
+      // the marker is part of the name (e.g. 'A - copy of B'), not a copy counter
+      return label + copyMarker
+    }
+    const numberOfCopies: number = counterMatch ? Number.parseInt(counterMatch[1]) + 1 : 2
+    return `${label.substring(0, indexOfCopy)}${copyMarker} (${numberOfCopies})`
+  }
+
   static parseToFieldType(fieldType: string, value: any): any {
-    if (value === null || value === undefined) return null;
+    if (value === null || value === undefined) return null
     if (EntitySchemaService.isBigIntType(fieldType)) {
-      try {
-        return BigInt(value);
-      } catch (error) {
-        console.error(`Failed to parse value to BigInt: ${value}`, error);
-        return null;
-      }
+      // int64 values are kept as (integer) string: BigInt cannot be serialized by JSON.stringify
+      // and number loses precision (same representation as FuseDataStore.safeParseJson)
+      const asString: string = String(value).trim()
+      if (/^[-+]?\d+$/.test(asString)) return asString.replace(/^\+/, '')
+      console.error(`Failed to parse value to int64: ${value}`)
+      return null
     } else if (EntitySchemaService.isAnyIntegerType(fieldType)) {
-      return Number.parseInt(value);
+      return Number.parseInt(value)
     } else if (EntitySchemaService.isAnyFloatingPointType(fieldType)) {
-      return Number.parseFloat(value);
+      return Number.parseFloat(value)
     } else {
       switch (fieldType.toLocaleLowerCase()) {
         case 'bool':
         case 'boolean':
           if (typeof value === 'string') {
-            return value.toLocaleLowerCase() === 'true' || value === '1';
+            return value.toLocaleLowerCase() === 'true' || value === '1'
           } else if (typeof value === 'number') {
-            return value === 1;
+            return value === 1
           } else if (typeof value === 'boolean') {
-            return value;
+            return value
           } else {
-            return false;
+            return false
           }
         // ToDo_Rep: vermutlich bei weitem nicht robust genug
         case 'datetime':
-            return new Date(value);
+          return new Date(value)
         case 'string':
         default:
-          return value;
+          return value
       }
     }
   }
 
   static getDefaultValueForType(fieldType: string, required: boolean): any {
-    if (!required) return null;
+    if (!required) return null
 
     if (EntitySchemaService.isAnyNumericType(fieldType)) {
-      return 0;
+      return 0
     } else {
       switch (fieldType.toLocaleLowerCase()) {
         case 'bool':
         case 'boolean':
-          return false;
+          return false
         case 'datetime':
-            return new Date('1900-01-01T00:00:00Z');
+          return new Date('1900-01-01T00:00:00Z')
         case 'string':
         default:
-          return '';
+          return ''
       }
     }
   }
@@ -478,13 +516,13 @@ export class EntitySchemaService {
    * @returns true if values are equal, false otherwise
    */
   static equals(fieldType: string, v1: any, v2: any): boolean {
-    if (v1 === v2) return true; // early exit if we have two invalid dates
+    if (v1 === v2) return true // early exit if we have two invalid dates
     if (fieldType.toLowerCase() === 'datetime') {
       const d1: Date = new Date(v1)
       const d2: Date = new Date(v2)
       return d1.getTime() === d2.getTime()
     }
-    return false;
+    return false
   }
 
   static createNewEntity(entitySchema: EntitySchema) {
@@ -495,13 +533,13 @@ export class EntitySchemaService {
       const isKey: boolean = keyProps.includes(fn.name)
       if (isKey && EntitySchemaService.isNumber(fn.type)) {
       } else if (isKey && fn.type.toLocaleLowerCase() == 'guid') {
-        result[fn.name] = crypto.randomUUID()
+        result[fn.name] = newGuid()
       } else {
         if (fn.defaultValue) {
-          result[fn.name] = EntitySchemaService.parseToFieldType(fn.type, fn.defaultValue);
+          result[fn.name] = EntitySchemaService.parseToFieldType(fn.type, fn.defaultValue)
         } else {
           // Default Values for non-nullable (required) fields:
-          result[fn.name] = EntitySchemaService.getDefaultValueForType(fn.type, fn.required);
+          result[fn.name] = EntitySchemaService.getDefaultValueForType(fn.type, fn.required)
         }
       }
     }
@@ -509,7 +547,9 @@ export class EntitySchemaService {
   }
 
   static getErrors(v: any, required: boolean, inputType: string): string | null {
-    if (required && inputType.toLocaleLowerCase().startsWith('bool')) {
+    const type: string = (inputType || '').toLocaleLowerCase()
+    const isEmpty: boolean = v === null || v === undefined || v === ''
+    if (required && type.startsWith('bool')) {
       const isTrue = v == true
       const isFalse = v == false
       if (isTrue || isFalse) {
@@ -518,70 +558,60 @@ export class EntitySchemaService {
         return 'Field is required'
       }
     }
-    if (required && inputType.toLocaleLowerCase().startsWith('string')) {
+    if (required && type.startsWith('string')) {
       if (v == null || v == undefined) {
         return 'Field is required'
       } else {
         return null
       }
     }
-    const isNumber = ['int16', 'short', 'int32', 'int64', 'decimal', 'float', 'long', 'int', 'integer'].includes(
-      inputType.toLocaleLowerCase(),
-    )
+    const isFloatingPointNumber = ['decimal', 'float', 'double', 'single'].includes(type)
+    const isNumber =
+      isFloatingPointNumber ||
+      ['int16', 'short', 'int32', 'int64', 'long', 'int', 'integer'].includes(type)
 
-    const isFloatingPointNumber = ['decimal', 'float', 'double'].includes(
-      inputType.toLocaleLowerCase(),
-    )
-
-    if (required && isNumber) {
-      if (v == null || v == undefined || Number.isNaN(v)) {
-        console.log('v == null', v == null)
-        console.log('v == undefined', v == undefined)
-        console.log('Number.isNaN(v)', Number.isNaN(v))
-        console.log('v == ""', v == '')
-        console.log('checking number', v)
-        return 'Field is required'
-      } else {
-        return null
+    if (isNumber) {
+      if (isEmpty || (typeof v === 'number' && Number.isNaN(v))) {
+        return required ? 'Field is required' : null
       }
     }
 
     // integer check
-    if (isNumber && !isFloatingPointNumber && v !== null && v !== undefined && v !== '') {
+    if (isNumber && !isFloatingPointNumber) {
       if (!Number.isInteger(Number.parseFloat(v)) || String(v).includes('.')) {
-        return 'Value must be an integer';
+        return 'Value must be an integer'
       }
     }
 
     // int16 range
-    if (inputType === 'int16' || inputType === 'short') {
+    if (type === 'int16' || type === 'short') {
       if (Number.parseInt(v) > 32767 || Number.parseInt(v) < -32768) {
-        return 'Value must be between -32,768 and 32,767';
+        return 'Value must be between -32,768 and 32,767'
       }
     }
 
     // int32 range
-    if (inputType === 'int32' || inputType === 'int' || inputType === 'integer') {
+    if (type === 'int32' || type === 'int' || type === 'integer') {
       if (Number.parseInt(v) > 2147483647 || Number.parseInt(v) < -2147483648) {
-        return 'Value must be between -2,147,483,648 and 2,147,483,647';
+        return 'Value must be between -2,147,483,648 and 2,147,483,647'
       }
     }
 
     // int64 range
-    if ((inputType === 'int64' || inputType === 'long') && (required || (v !== null && v !== undefined && v !== ''))) {
-      try{
-        const valAsBigInt = BigInt(v);
-        const int64Min = BigInt('-9223372036854775808');
-        const int64Max = BigInt('9223372036854775807');
+    if (type === 'int64' || type === 'long') {
+      try {
+        const valAsBigInt = BigInt(v)
+        const int64Min = BigInt('-9223372036854775808')
+        const int64Max = BigInt('9223372036854775807')
         if (valAsBigInt < int64Min || valAsBigInt > int64Max) {
-          return 'Value must be between -9,223,372,036,854,775,808 and 9,223,372,036,854,775,807';
+          return 'Value must be between -9,223,372,036,854,775,808 and 9,223,372,036,854,775,807'
         }
       } catch (error) {
-        return 'Value must be a valid integer number';
+        return 'Value must be a valid integer number'
       }
     }
 
-    if (required && (v == null || v == undefined || v == '')) {
+    if (required && isEmpty) {
       return 'Field is required'
     }
 

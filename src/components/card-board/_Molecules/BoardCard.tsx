@@ -1,6 +1,10 @@
 import React from 'react'
 
-const BoardCard: React.FC<{ card: any; titleField: string }> = ({ card, titleField }) => {
+const BoardCard: React.FC<{ card: any; titleField: string; priorityField?: string }> = ({
+  card,
+  titleField,
+  priorityField = 'priority',
+}) => {
   return (
     <div
       style={{
@@ -12,7 +16,7 @@ const BoardCard: React.FC<{ card: any; titleField: string }> = ({ card, titleFie
         border border-menuBorder dark:border-menuBorderDark'
     >
       <div>{card[titleField]}</div>
-      <div>{card['priority']}</div>
+      <div>{card[priorityField]}</div>
     </div>
   )
 }

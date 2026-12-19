@@ -25,18 +25,21 @@ const VerticalMenu: React.FC<{
     setRerenderTrigger((t) => t + 1)
   }
 
+  const filterActive: boolean = !!filter && filter.trim() !== ''
+
   function getFilteredItems(items: MenuItem[]): MenuItem[] {
     const result: MenuItem[] = []
-    if (!filter || filter === '') {
+    if (!filterActive) {
       return items
     }
+    const lowerFilter: string = filter!.trim().toLowerCase()
     items.forEach((mi) => {
       const filteredSubItems: MenuItem[] = mi.children ? getFilteredItems(mi.children) : []
       if (filteredSubItems.length > 0) {
         const newMi: MenuItem = { ...mi, children: filteredSubItems }
         result.push(newMi)
       } else {
-        if (mi.label.toLowerCase().indexOf(filter.toLowerCase()) >= 0) {
+        if ((mi.label || '').toLowerCase().indexOf(lowerFilter) >= 0) {
           result.push(mi)
         }
       }
@@ -54,6 +57,7 @@ const VerticalMenu: React.FC<{
         shellMenuState={shellMenuState}
         className={className}
         menuItemHoverClassName={menuItemHoverClassName}
+        expandAll={filterActive}
       ></VerticalMenuInternal>
     </div>
   )
@@ -67,6 +71,8 @@ const VerticalMenuInternal: React.FC<{
   shellMenuState: ShellMenuState
   className?: string
   menuItemHoverClassName?: string
+  /** while a search filter is set, folders show their (matching) children even when collapsed */
+  expandAll?: boolean
 }> = ({
   menuItems,
   shellMenu,
@@ -75,7 +81,12 @@ const VerticalMenuInternal: React.FC<{
   shellMenuState,
   className,
   menuItemHoverClassName,
+  expandAll = false,
 }) => {
+  function isCollapsed(itemId: string): boolean {
+    return !expandAll && getItemState(shellMenuState, itemId).collapsed
+  }
+
   function onToggleFolderCollapse(itemId: string) {
     toggleFolderCollapse(shellMenuState!, itemId).then((newState: ShellMenuState) => {
       // setShellMenuState(newState);
@@ -91,6 +102,7 @@ const VerticalMenuInternal: React.FC<{
         <div key={mi.id} style={{}}>
           <li
             key={mi.id}
+            data-menu-item-type={mi.type}
             style={{
               borderRadius: '0.25rem',
               paddingTop: '0.50rem',
@@ -129,31 +141,29 @@ const VerticalMenuInternal: React.FC<{
               {mi.label}
             </span>
             {mi.type == 'Folder' && (
-              <ChevronRightIcon
-                size={1.2}
-                strokeWidth={2.5}
-                rotate={getItemState(shellMenuState!, mi.id).collapsed ? 0 : 90}
-              />
+              <ChevronRightIcon size={1.2} strokeWidth={2.5} rotate={isCollapsed(mi.id) ? 0 : 90} />
             )}
           </li>
 
           {mi.type == 'Group' && (
             <VerticalMenuInternal
-              menuItems={mi.children!}
+              menuItems={mi.children ?? []}
               shellMenu={shellMenu}
               depth={depth + 1}
               triggerRerender={triggerRerender}
               shellMenuState={shellMenuState}
+              expandAll={expandAll}
             ></VerticalMenuInternal>
           )}
 
-          {mi.type == 'Folder' && !getItemState(shellMenuState!, mi.id).collapsed && (
+          {mi.type == 'Folder' && !isCollapsed(mi.id) && (
             <VerticalMenuInternal
-              menuItems={mi.children!}
+              menuItems={mi.children ?? []}
               shellMenu={shellMenu}
               depth={depth + 1}
               triggerRerender={triggerRerender}
               shellMenuState={shellMenuState}
+              expandAll={expandAll}
             ></VerticalMenuInternal>
           )}
         </div>

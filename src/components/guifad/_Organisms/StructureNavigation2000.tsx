@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useMemo, useState } from 'react'
 import { ObjectGraphNode } from '../ObjectGraphNode'
 import { EntitySchema, RelationSchema, SchemaRoot } from 'fusefx-modeldescription'
 import { EntitySchemaService } from '../../../data/EntitySchemaService'
@@ -35,6 +35,13 @@ const StructureNavigation2000: React.FC<{
   classNameBorder = 'border-navigationBorder dark:border-navigationBorderDark',
 }) => {
   const [currentRelation, setCurrentRelation] = useState<RelationSchema | null>(null)
+
+  // one data source per related entity (a new instance on every render made the preview refetch)
+  const previewEntityName: string | undefined = currentRelation?.foreignEntityName
+  const previewDataSource: IDataSource | null = useMemo(
+    () => (previewEntityName ? dataSourceManager.tryGetDataSource(previewEntityName) : null),
+    [previewEntityName, dataSourceManager],
+  )
 
   function getNavigationDiplayLabel(er: RelationSchema) {
     if (!entityLayout)
@@ -77,10 +84,10 @@ const StructureNavigation2000: React.FC<{
           >
             <PencilIcon></PencilIcon>
             {currentRecord
-              ? entitySchema.name +
+              ? (entityLayout?.displayLabel || entitySchema.name) +
                 ' ' +
                 EntitySchemaService.getLabel(schemaRoot, entitySchema.name, currentRecord)
-              : entitySchema.name}
+              : entityLayout?.displayLabelPlural || entityLayout?.displayLabel || entitySchema.name}
           </button>
           {EntitySchemaService.getRelations(schemaRoot, entitySchema, false).map((er) => (
             <button
@@ -118,7 +125,7 @@ const StructureNavigation2000: React.FC<{
         </h1>
         {currentRelation && currentRecord && (
           <PreviewTable
-            dataSource={dataSourceManager.tryGetDataSource(currentRelation.foreignEntityName)!}
+            dataSource={previewDataSource}
             onRecordEnter={(r: any) => {
               onRelationEnter(currentRelation, r)
               setCurrentRelation(null)

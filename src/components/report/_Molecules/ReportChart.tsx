@@ -1,12 +1,8 @@
-import React from 'react'
+import React, { useMemo } from 'react'
 import { IReportService } from '../IReportService'
 import { ReportServiceConnector } from '../ReportServiceConnector'
-import {
-  QueryClient,
-  QueryClientContext,
-  QueryClientProvider,
-  useQuery,
-} from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
+import { EnsureQueryClient, ReportError } from '../EnsureQueryClient'
 import { ReportDefinition } from '../ReportDefinition'
 import ReportBarChart from './ReportBarChart'
 import ReportLineChart from './ReportLineChart'
@@ -22,10 +18,15 @@ const ReportChart: React.FC<{ reportServiceUrl: string; dark: boolean }> = ({
   reportServiceUrl,
   dark,
 }) => {
+  const reportService = useMemo(
+    () => new ReportServiceConnector(reportServiceUrl),
+    [reportServiceUrl],
+  )
+  const report = useMemo(() => new ReportDefinition(), [])
   return (
     <ReportChart1
-      reportService={new ReportServiceConnector(reportServiceUrl)}
-      report={new ReportDefinition()}
+      reportService={reportService}
+      report={report}
       dark={dark}
       legend={true}
       xAxis={true}
@@ -42,30 +43,17 @@ export const ReportChart1: React.FC<{
   xAxis: boolean
   yAxis: boolean
 }> = ({ reportService, report, dark, legend, xAxis, yAxis }) => {
-  const qcc: any = QueryClientContext
-  if (!qcc._currentValue) {
-    return (
-      <QueryClientProvider client={new QueryClient()}>
-        <ReportChart1Inner
-          reportService={reportService}
-          report={report}
-          dark={dark}
-          legend={legend}
-          xAxis={xAxis}
-          yAxis={yAxis}
-        ></ReportChart1Inner>
-      </QueryClientProvider>
-    )
-  }
   return (
-    <ReportChart1Inner
-      reportService={reportService}
-      report={report}
-      dark={dark}
-      legend={legend}
-      xAxis={xAxis}
-      yAxis={yAxis}
-    ></ReportChart1Inner>
+    <EnsureQueryClient>
+      <ReportChart1Inner
+        reportService={reportService}
+        report={report}
+        dark={dark}
+        legend={legend}
+        xAxis={xAxis}
+        yAxis={yAxis}
+      ></ReportChart1Inner>
+    </EnsureQueryClient>
   )
 }
 
@@ -80,21 +68,20 @@ export const ReportChart1Inner: React.FC<{
   // const yFields = ['count(1)', 'sum(duration)']
   const { isLoading, error, data } = useQuery({
     queryKey: [`report_${report.name}`, report],
-    queryFn: () => {
-      try {
-        return reportService.generateReport(report, [report.sortedBy], report.limit, 0)
-      } catch (error) {
-        return null
-      }
-    },
+    // errors (also synchronous ones) reject the query and are rendered below
+    queryFn: async () => reportService.generateReport(report, [report.sortedBy], report.limit, 0),
   })
+
+  if (error) {
+    return <ReportError error={error}></ReportError>
+  }
 
   if (isLoading) {
     return <div>Loading</div>
   }
 
   if (!data) {
-    return <div>Loading</div>
+    return <div>No data</div>
   }
 
   const yValues: string[] = []

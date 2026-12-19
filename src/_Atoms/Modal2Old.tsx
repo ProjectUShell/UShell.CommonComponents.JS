@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import XMark from '../components/shell-layout/_Icons/XMark'
+import { newGuid } from '../utils/Guid'
 
 const Modal2Old: React.FC<{
   title: string
@@ -22,7 +23,7 @@ const Modal2Old: React.FC<{
   width,
   height,
 }) => {
-  const sizeRefId: string = crypto.randomUUID()
+  const sizeRefId: string = newGuid()
 
   return (
     <>

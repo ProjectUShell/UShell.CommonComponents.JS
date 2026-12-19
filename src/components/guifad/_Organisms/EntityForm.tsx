@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { IDataSource } from 'ushell-modulebase'
 import FloppyDiskIcon from '../../../_Icons/FloppyDiskIcon'
 import XMarkIcon from '../../../_Icons/XMarkIcon'
@@ -140,8 +140,14 @@ export const EntityForm1: React.FC<{
   toolbarItems = <></>,
 }) => {
   // states
-  const [currentEntity, setCurrentEntity] = useState<any>({ ...entity })
-  const [currentDataSource, setCurrentDataSource] = useState(guessDataSource())
+  // a dirty entity that was edited before (e.g. before the widget was re-mounted) is restored from
+  // the unit of work - only on mount, later entity changes come from the props
+  const [currentEntity, setCurrentEntity] = useState<any>(() =>
+    dirty && uow?.editingEntity ? uow.editingEntity : { ...entity },
+  )
+  const [currentDataSource, setCurrentDataSource] = useState<IDataSource>(() =>
+    guessDataSource(dirty && uow?.editingEntity ? uow.editingEntity : entity),
+  )
   const [currentEntityLayout, setCurrentEntityLayout] = useState<EntityLayout | undefined>(
     undefined,
   )
@@ -151,19 +157,18 @@ export const EntityForm1: React.FC<{
 
   // useEffects
 
-  useEffect(() => setCurrentEntity({ ...entity }), [entity])
-
   useEffect(() => setDirtyLocal(dirty), [dirty])
-  useEffect(() => {
-    if (!dirty) return
-    if (!uow) return
-    if (!uow.editingEntity) return
-    setCurrentEntity(uow.editingEntity)
-  }, [])
 
+  const isFirstEntityEffect = useRef(true)
   useEffect(() => {
+    if (isFirstEntityEffect.current) {
+      // the initial state already contains the entity (or the restored one)
+      isFirstEntityEffect.current = false
+      return
+    }
     setCurrentEntity({ ...entity })
-    setCurrentDataSource(guessDataSource())
+    // guess from the new entity (currentEntity is still the previous one here)
+    setCurrentDataSource(guessDataSource(entity))
   }, [entity])
 
   useEffect(() => {
@@ -195,9 +200,11 @@ export const EntityForm1: React.FC<{
     )
   }
 
-  function guessDataSource(): IDataSource {
-    for (let ds of dataSources) {
-      if (fullfillsSchema(currentEntity, ds.entitySchema!)) return ds
+  function guessDataSource(e: any): IDataSource {
+    if (e) {
+      for (let ds of dataSources) {
+        if (fullfillsSchema(e, ds.entitySchema!)) return ds
+      }
     }
     return dataSources[0]
   }
@@ -361,8 +368,12 @@ export const EntityForm1: React.FC<{
           </button>
 
           <button
-            className={`rounded-sm p-2 hover:bg-contentHover dark:hover:bg-contentHoverDark cursor-pointer`}
-            onClick={(e) => save()}
+            disabled={!isValid()}
+            className={`rounded-sm p-2 hover:bg-contentHover dark:hover:bg-contentHoverDark cursor-pointer disabled:cursor-default disabled:text-gray-400`}
+            onClick={(e) => {
+              if (!isValid()) return
+              save()
+            }}
           >
             Ok
           </button>

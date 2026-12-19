@@ -6,6 +6,7 @@ import Table, { TableColumn } from '../../guifad/_Organisms/Table'
 import { ReportDefinition } from '../ReportDefinition'
 import { EntitySchema } from 'fusefx-modeldescription'
 import { getTimeSpanString } from '../ReportUtils'
+import { ReportError } from '../EnsureQueryClient'
 
 const ReportTable: React.FC<{
   reportService: IReportService
@@ -17,28 +18,25 @@ const ReportTable: React.FC<{
 
   const { isLoading, error, data } = useQuery({
     queryKey: ['report', report, sortingParams, pagingParams],
-    queryFn: () => {
-      try {
-        return reportService.generateReport(
-          report,
-          sortingParams.map((sp) => (sp.descending ? '^' + sp.fieldName : sp.fieldName)),
-          pagingParams.pageSize,
-          (pagingParams.pageNumber - 1) * pagingParams.pageSize,
-        )
-      } catch (error) {
-        return null
-      }
-    },
+    // errors (also synchronous ones) reject the query and are rendered below
+    queryFn: async () =>
+      reportService.generateReport(
+        report,
+        sortingParams.map((sp) => (sp.descending ? '^' + sp.fieldName : sp.fieldName)),
+        pagingParams.pageSize,
+        (pagingParams.pageNumber - 1) * pagingParams.pageSize,
+      ),
   })
 
   const columns = useMemo(() => {
     const c: TableColumn[] = []
     if (!data?.page) return []
     if (data.page?.length == 0) {
-      report.groupBy?.sort().forEach((g) => {
+      // sorted copies: the report definition must not be changed
+      ;[...(report.groupBy || [])].sort().forEach((g) => {
         c.push({ fieldName: g, fieldType: 'string', key: g, label: g, sortable: true })
       })
-      report.reportValues?.sort().forEach((v) => {
+      ;[...(report.reportValues || [])].sort().forEach((v) => {
         c.push({ fieldName: v, fieldType: 'string', key: v, label: v, sortable: false })
       })
     } else {
@@ -61,34 +59,16 @@ const ReportTable: React.FC<{
     return c
   }, [data, report])
 
+  if (error) {
+    return <ReportError error={error}></ReportError>
+  }
+
   if (isLoading) {
     return <div>Loading</div>
   }
 
   if (!data) {
-    return <div>Loading</div>
-  }
-
-  function applyLocalSorting(): any[] {
-    if (!data) return []
-    let result: any[] = data.page
-    for (let sortingField of sortingParams) {
-      result = result?.sort((a, b) => {
-        if (!(sortingField.fieldName in a)) {
-          return b
-        }
-        if (!(sortingField.fieldName in b)) {
-          return a
-        }
-        const as: string = a[sortingField.fieldName].toString()
-        const bs: string = b[sortingField.fieldName].toString()
-        if (sortingField.descending) {
-          return bs.localeCompare(as)
-        }
-        return as.localeCompare(bs)
-      })
-    }
-    return result
+    return <div>No data</div>
   }
 
   return (

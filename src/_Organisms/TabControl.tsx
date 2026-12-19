@@ -1,5 +1,4 @@
-import React, { Children, useEffect, useState } from 'react'
-import { ColorMode, loadShellSettings } from '../components/shell-layout/ShellSettings'
+import React, { useEffect, useRef, useState } from 'react'
 import XMark from '../components/shell-layout/_Icons/XMark'
 import { Logger } from '../[Move2Logging]/Logger'
 
@@ -116,17 +115,29 @@ const TabControl: React.FC<{
   classNameHoverBg,
   styleType = 0,
 }) => {
-  const [activeTabIndex, setActiveTabIndex] = useState(initialActiveTabIndex)
-  // function onTabChange(tabId: string) {
-  //   onTabChange(tab)
-  //   setActiveTabIndex(tabItems.findIndex((ti) => ti.id == tabId));
-  // }
+  // the active tab is tracked by id: an index would point to the wrong tab after closing an earlier tab
+  const [activeTabId, setActiveTabId] = useState<string | undefined>(
+    tabItems[initialActiveTabIndex]?.id,
+  )
+  const lastActiveIndex = useRef<number>(initialActiveTabIndex)
 
   useEffect(() => {
-    setActiveTabIndex(initialActiveTabIndex)
+    lastActiveIndex.current = initialActiveTabIndex
+    setActiveTabId(tabItems[initialActiveTabIndex]?.id)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialActiveTabIndex])
 
-  const shellSettings = loadShellSettings()
+  let activeTabIndex: number = tabItems.findIndex((ti) => ti.id === activeTabId)
+  if (activeTabIndex < 0 && tabItems.length > 0) {
+    // active tab was closed (or not known yet): keep the position, clamped to the existing tabs
+    activeTabIndex = Math.min(Math.max(lastActiveIndex.current, 0), tabItems.length - 1)
+  }
+  const activeTab: TabItem | undefined = activeTabIndex >= 0 ? tabItems[activeTabIndex] : undefined
+
+  useEffect(() => {
+    if (activeTabIndex >= 0) lastActiveIndex.current = activeTabIndex
+    if (activeTab && activeTab.id !== activeTabId) setActiveTabId(activeTab.id)
+  })
 
   return (
     <div
@@ -142,7 +153,8 @@ const TabControl: React.FC<{
           <li key={ti.id} className={`me-1 px-2 ${styleType == 0 ? classNameHoverBg : ''}`}>
             <div
               onClick={() => {
-                setActiveTabIndex(index)
+                lastActiveIndex.current = index
+                setActiveTabId(ti.id)
                 onTabChange(ti, index)
               }}
             >
@@ -158,6 +170,8 @@ const TabControl: React.FC<{
             </div>
             {ti.canClose && (
               <button
+                type='button'
+                aria-label={typeof ti.title === 'string' ? `Close ${ti.title}` : 'Close tab'}
                 className='hover:bg-backgroundtwo dark:hover:bg-backgroundtwodark'
                 onClick={(e) => onTabClose(ti)}
               >
@@ -169,7 +183,9 @@ const TabControl: React.FC<{
         {/* <div className="border-b border-bg6 dark:border-bg3dark w-full"></div> */}
       </ul>
       <div className='h-full flex flex-col mt-0 border-0 border-blue-400 overflow-hidden'>
-        {tabItems[activeTabIndex]?.renderMethod && tabItems[activeTabIndex]?.renderMethod!()}
+        {activeTab?.renderMethod && (
+          <React.Fragment key={activeTab.id}>{activeTab.renderMethod()}</React.Fragment>
+        )}
       </div>
     </div>
   )

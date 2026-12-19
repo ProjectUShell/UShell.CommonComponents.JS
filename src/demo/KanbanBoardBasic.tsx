@@ -37,7 +37,7 @@ const KanbanBoardBasic = () => {
         titleField={'title'}
         priorityField='priority'
         updateCard={function (card: any): void {
-          setCards(cards.map((c) => (c.id === card.id ? card : c)))
+          setCards((current) => current.map((c) => (c.id === card.id ? card : c)))
         }}
         // columnColors={{ todo: '#d64d4d', 'in-progress': '#4591ba', done: '#3ca366' }}
       ></KanbanBoard>

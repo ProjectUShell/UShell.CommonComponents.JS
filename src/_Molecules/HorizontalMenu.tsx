@@ -82,8 +82,15 @@ const HorizontalMenu: React.FC<{
                      border-l-2 border-l-prim1 dark:border-l-prim6 dark:border-menuBorderDark border-b border-r rounded-sm shadow-lg shadow-bg6 dark:shadow-black ronded-b-md'
                   >
                     <div
-                      onClick={() => {
-                        openStateById[mi.id] = false
+                      onClick={(e) => {
+                        // close the dropdown after a command was chosen (folders only toggle);
+                        // uses the state setter instead of mutating the state object
+                        const clickedItem = (e.target as HTMLElement).closest?.(
+                          '[data-menu-item-type]',
+                        )
+                        if (clickedItem?.getAttribute('data-menu-item-type') === 'Command') {
+                          setiIsOpen(mi.id, false)
+                        }
                       }}
                     >
                       <VerticalMenu

@@ -23,13 +23,6 @@ const ReportPieChart2: React.FC<{
   dark: boolean
   prefixToRemove?: string
 }> = ({ data, groupBy, stackBy, reportValues, dark, prefixToRemove }) => {
-  console.log('barchart2', {
-    groupBy: groupBy,
-    stackBy: stackBy,
-    reportValues: reportValues,
-    data: data,
-  })
-
   const singleFieldName = useMemo(() => {
     return 'name'
     let res: string = ''
@@ -43,7 +36,6 @@ const ReportPieChart2: React.FC<{
   }, [groupBy])
 
   const data3 = mergeGroupBysToSingleField(data, groupBy, singleFieldName)
-  console.log('dark?', dark)
   return (
     <ResponsiveContainer width='100%' height='100%'>
       <PieChart width={400} height={400}>

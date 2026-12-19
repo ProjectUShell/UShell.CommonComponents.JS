@@ -13,13 +13,6 @@ const ReportPieChart2: React.FC<{
   legend: boolean
   prefixToRemove?: string
 }> = ({ data, groupBy, stackBy, reportValues, dark, donut, legend, prefixToRemove }) => {
-  console.log('barchart2', {
-    groupBy: groupBy,
-    stackBy: stackBy,
-    reportValues: reportValues,
-    data: data,
-  })
-
   const singleFieldName = useMemo(() => {
     return 'name'
   }, [groupBy])

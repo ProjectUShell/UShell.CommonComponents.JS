@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { ChartType, ReportChartDefinition } from '../ReportDefinition'
 import InputField from '../../guifad/_Atoms/InputField'
 import DropdownSelect from '../../../_Atoms/DropdownSelect'
@@ -31,51 +31,38 @@ const ReportChartEditor: React.FC<{
   const [currentAggregatFunction, setCurrentAggregatFunction] = useState<string>('avg')
   const [currentAggregateField, setCurrentAggregateField] = useState<string | null>(null)
 
+  // the definition prop is never mutated: every change creates a new definition. The latest
+  // emitted definition is kept so several changes in the same tick build on each other.
+  const latestDefinition = useRef<ReportChartDefinition>(reportChartDefinition)
+  latestDefinition.current = reportChartDefinition
+  function update(changes: Partial<ReportChartDefinition>) {
+    const updated: ReportChartDefinition = { ...latestDefinition.current, ...changes }
+    latestDefinition.current = updated
+    onUpdateDefinition(updated)
+  }
+
   useEffect(() => {
     if (!currentAggregatFunction || !currentAggregateField) return
     commitReportValue()
   }, [currentAggregatFunction, currentAggregateField])
 
+  function toggleInList(list: string[] | undefined, entry: string, v: boolean): string[] {
+    const current: string[] = list || []
+    if (!v) return current.filter((x) => x != entry)
+    return current.includes(entry) ? [...current] : [...current, entry]
+  }
+
   function setGroupBy(fieldName: string, v: boolean) {
-    if (!reportChartDefinition.groupBy) {
-      reportChartDefinition.groupBy = []
-    }
-    if (!v) {
-      reportChartDefinition.groupBy = reportChartDefinition.groupBy.filter((x) => x != fieldName)
-    }
-    if (!reportChartDefinition.groupBy?.includes(fieldName) && v) {
-      reportChartDefinition.groupBy?.push(fieldName)
-    }
-    onUpdateDefinition(reportChartDefinition)
+    update({ groupBy: toggleInList(latestDefinition.current.groupBy, fieldName, v) })
   }
 
   function setStackBy(fieldName: string, v: boolean) {
-    if (!reportChartDefinition.stackBy) {
-      reportChartDefinition.stackBy = []
-    }
-    if (!v) {
-      reportChartDefinition.stackBy = reportChartDefinition.stackBy.filter((x) => x != fieldName)
-    }
-    if (!reportChartDefinition.stackBy?.includes(fieldName) && v) {
-      reportChartDefinition.stackBy?.push(fieldName)
-    }
-    onUpdateDefinition(reportChartDefinition)
+    update({ stackBy: toggleInList(latestDefinition.current.stackBy, fieldName, v) })
   }
 
   function setValue(valueName: string, v: boolean) {
     if (!valueName || valueName == '') return
-    if (!reportChartDefinition.reportValues) {
-      reportChartDefinition.reportValues = []
-    }
-    if (!v) {
-      reportChartDefinition.reportValues = reportChartDefinition.reportValues.filter(
-        (x) => x != valueName,
-      )
-    }
-    if (!reportChartDefinition.reportValues?.includes(valueName) && v) {
-      reportChartDefinition.reportValues?.push(valueName)
-    }
-    onUpdateDefinition(reportChartDefinition)
+    update({ reportValues: toggleInList(latestDefinition.current.reportValues, valueName, v) })
   }
 
   function isCustomValue(valueName: string) {
@@ -128,19 +115,21 @@ const ReportChartEditor: React.FC<{
   }
 
   function commitReportValue() {
-    if (!reportChartDefinition.reportValues) reportChartDefinition.reportValues = []
-    reportChartDefinition.reportValues.push(`${currentAggregatFunction}(${currentAggregateField})`)
+    const reportValues: string[] = [
+      ...(latestDefinition.current.reportValues || []),
+      `${currentAggregatFunction}(${currentAggregateField})`,
+    ]
     setCurrentAggregatFunction('avg')
     setCurrentAggregateField(null)
-    onUpdateDefinition(reportChartDefinition)
+    update({ reportValues })
   }
 
   function removeReportValue(reportValue: string) {
-    if (!reportChartDefinition.reportValues) return
-    const idx: number = reportChartDefinition.reportValues.findIndex((rv) => rv == reportValue)
+    const current: string[] | undefined = latestDefinition.current.reportValues
+    if (!current) return
+    const idx: number = current.findIndex((rv) => rv == reportValue)
     if (idx < 0) return
-    reportChartDefinition.reportValues.splice(idx, 1)
-    onUpdateDefinition(reportChartDefinition)
+    update({ reportValues: current.filter((_, i) => i !== idx) })
   }
 
   function getAggregateFunction(rv: string) {
@@ -170,8 +159,7 @@ const ReportChartEditor: React.FC<{
                : 'hover:bg-contentHover dark:hover:bg-contentHoverDark border-transparent'
            }`}
             onClick={() => {
-              reportChartDefinition.type = e.label
-              onUpdateDefinition(reportChartDefinition)
+              update({ type: e.label })
             }}
           >
             {e.icon}
@@ -190,8 +178,7 @@ const ReportChartEditor: React.FC<{
             inputType='string'
             label='Name'
             onValueChange={(n) => {
-              reportChartDefinition.name = n
-              onUpdateDefinition(reportChartDefinition)
+              update({ name: n })
             }}
             classNameBg='bg-content dark:bg-contentDark'
             classNameHoverBg='bg-bg2'
@@ -202,8 +189,7 @@ const ReportChartEditor: React.FC<{
             inputType='string'
             label='Folder'
             onValueChange={(n) => {
-              reportChartDefinition.folder = n
-              onUpdateDefinition(reportChartDefinition)
+              update({ folder: n })
             }}
             classNameBg='bg-content dark:bg-contentDark'
             classNameHoverBg='bg-bg2'
@@ -227,8 +213,7 @@ const ReportChartEditor: React.FC<{
                 )
               )
                 return
-              reportChartDefinition.sortedBy = sortDescending ? '^' + n : n
-              onUpdateDefinition(reportChartDefinition)
+              update({ sortedBy: sortDescending ? '^' + n : n })
             }}
             classNameBg='bg-content dark:bg-contentDark'
             classNameHoverBg='bg-bg2'
@@ -240,14 +225,14 @@ const ReportChartEditor: React.FC<{
             label='Descending'
             onValueChange={(n: boolean) => {
               setSortDescending(n)
-              if (reportChartDefinition.sortedBy.startsWith('^') && !n) {
-                reportChartDefinition.sortedBy = reportChartDefinition.sortedBy.substring(1)
+              let sortedBy: string = latestDefinition.current.sortedBy || ''
+              if (sortedBy.startsWith('^') && !n) {
+                sortedBy = sortedBy.substring(1)
               }
-              if (!reportChartDefinition.sortedBy.startsWith('^') && n) {
-                reportChartDefinition.sortedBy = '^' + reportChartDefinition.sortedBy
+              if (!sortedBy.startsWith('^') && n) {
+                sortedBy = '^' + sortedBy
               }
-
-              onUpdateDefinition(reportChartDefinition)
+              update({ sortedBy })
             }}
             classNameBg='bg-content dark:bg-contentDark'
             classNameHoverBg='bg-bg2'
@@ -260,8 +245,7 @@ const ReportChartEditor: React.FC<{
             inputType='number'
             label='Limit'
             onValueChange={(n) => {
-              reportChartDefinition.limit = n
-              onUpdateDefinition(reportChartDefinition)
+              update({ limit: n })
             }}
             classNameBg='bg-content dark:bg-contentDark'
             classNameHoverBg='bg-bg2'
@@ -272,8 +256,7 @@ const ReportChartEditor: React.FC<{
             inputType='string'
             label='Prefix to Remove'
             onValueChange={(n) => {
-              reportChartDefinition.prefixToRemove = n
-              onUpdateDefinition(reportChartDefinition)
+              update({ prefixToRemove: n })
             }}
             classNameBg='bg-content dark:bg-contentDark'
             classNameHoverBg='bg-bg2'
@@ -287,8 +270,7 @@ const ReportChartEditor: React.FC<{
               inputType='bool'
               label='Horizontal'
               onValueChange={(n: boolean) => {
-                reportChartDefinition.horizontal = n
-                onUpdateDefinition(reportChartDefinition)
+                update({ horizontal: n })
               }}
               classNameBg='bg-content dark:bg-contentDark'
               classNameHoverBg='bg-bg2'
@@ -301,8 +283,7 @@ const ReportChartEditor: React.FC<{
               inputType='bool'
               label='Stacked'
               onValueChange={(n: boolean) => {
-                reportChartDefinition.stacked = n
-                onUpdateDefinition(reportChartDefinition)
+                update({ stacked: n })
               }}
               classNameBg='bg-content dark:bg-contentDark'
               classNameHoverBg='bg-bg2'
@@ -320,8 +301,7 @@ const ReportChartEditor: React.FC<{
               : []
           }
           onOptionsSet={(os) => {
-            reportChartDefinition.groupBy = os.map((o) => o.value)
-            onUpdateDefinition(reportChartDefinition)
+            update({ groupBy: os.map((o) => o.value) })
           }}
           options={entitySchema.fields.map((f) => {
             return { label: f.name, value: f.name }
@@ -340,8 +320,7 @@ const ReportChartEditor: React.FC<{
               : []
           }
           onOptionsSet={(os) => {
-            reportChartDefinition.stackBy = os.map((o) => o.value)
-            onUpdateDefinition(reportChartDefinition)
+            update({ stackBy: os.map((o) => o.value) })
           }}
           options={entitySchema.fields.map((f) => {
             return { label: f.name, value: f.name }

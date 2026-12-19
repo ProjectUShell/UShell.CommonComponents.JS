@@ -1,8 +1,7 @@
 import React, { useMemo, useState, useEffect } from 'react'
 import ChevrodnDownIcon from '../_Icons/ChevrodnDownIcon'
 
-export type ExpandTrigger = 'icon' | 'row';
-
+export type ExpandTrigger = 'icon' | 'row'
 
 class TreeNode {
   id: any
@@ -38,7 +37,7 @@ function pushIntoNodes(
         : (c: string) => <div>{d[keyField]}</div>,
       type: 'file',
       onSelected: () => {},
-      onContextMenu: () => {}
+      onContextMenu: () => {},
     })
     return
   }
@@ -54,7 +53,7 @@ function pushIntoNodes(
       render: (c: string) => <div>{c}</div>,
       type: remainingPath.length > 0 ? 'folder' : 'file',
       onSelected: () => {},
-      onContextMenu: () => {}
+      onContextMenu: () => {},
     }
     nodes.push(existingNode)
   }
@@ -80,33 +79,39 @@ export const TreeView1: React.FC<{
 
 const TreeView: React.FC<{
   nodes: TreeNode[]
-  onNodeSelected?: (n: TreeNode) => void,
-  indentationPerLevelInPx?: number,
-  expandTrigger?: ExpandTrigger,
-  selectedNode?: string | null,
+  onNodeSelected?: (n: TreeNode) => void
+  indentationPerLevelInPx?: number
+  expandTrigger?: ExpandTrigger
+  selectedNode?: string | null
   setSelectedNode?: (n: string | null) => void
-}> = ({ nodes, onNodeSelected, indentationPerLevelInPx = 30, expandTrigger = 'row', selectedNode: externalSelectedNode, setSelectedNode: externalSetSelectedNode }) => {
-  
+}> = ({
+  nodes,
+  onNodeSelected,
+  indentationPerLevelInPx = 30,
+  expandTrigger = 'row',
+  selectedNode: externalSelectedNode,
+  setSelectedNode: externalSetSelectedNode,
+}) => {
   const [internalSelectedNode, internalSetSelectedNode] = useState<string | null>(null)
   const selectedNode = externalSelectedNode ?? internalSelectedNode
   const setSelectedNode = externalSetSelectedNode ?? internalSetSelectedNode
   const [hoveredNode, setHoveredNode] = useState<string | null>(null)
-  const [focusedNode, setFocusedNode] = useState<string | null>(null);
+  const [focusedNode, setFocusedNode] = useState<string | null>(null)
   const [close, setClose] = useState<{ [n: string]: Boolean }>({})
-  
+
   const flatNodes: TreeNode[] = useMemo(() => {
-    const result: TreeNode[] = [];
+    const result: TreeNode[] = []
     const flattenNodes = (nodes: TreeNode[]) => {
       nodes.forEach((node) => {
-        result.push(node);
+        result.push(node)
         if (node.children.length > 0) {
-          flattenNodes(node.children);
+          flattenNodes(node.children)
         }
-      });
-    };
-    flattenNodes(nodes);
-    return result;
-  }, [nodes]);
+      })
+    }
+    flattenNodes(nodes)
+    return result
+  }, [nodes])
 
   function onNodeSelectedX(n: TreeNode, shouldSelect: boolean, shouldToggle: boolean) {
     if (shouldSelect) {
@@ -119,28 +124,27 @@ const TreeView: React.FC<{
         }
       }
     }
-  
+
     if (!shouldToggle) return
     const newClose = { ...close }
     newClose[n.id] = !newClose[n.id]
     setClose(newClose)
   }
 
+  // controlled selectedNode: only sync the highlight. The selection callbacks are not called here
+  // (they were called again on every change of the nodes or of the callback identity).
   useEffect(() => {
-    if (externalSelectedNode) {
-      const selectedTreeNode = flatNodes.find((n) => n.id === externalSelectedNode);
-      if (selectedTreeNode) {
-        onNodeSelectedX(selectedTreeNode, true, false);
-      }
+    if (externalSelectedNode !== undefined) {
+      internalSetSelectedNode(externalSelectedNode)
     }
-  }, [externalSelectedNode, flatNodes, onNodeSelected]);
+  }, [externalSelectedNode])
 
   return (
-    <div 
+    <div
       className='contents'
       onBlur={(e) => {
         if (!e.currentTarget.contains(e.relatedTarget as Node)) {
-          setFocusedNode(null);
+          setFocusedNode(null)
         }
       }}
     >
@@ -164,47 +168,72 @@ const TreeView: React.FC<{
   )
 }
 
+/** escapes a value for an attribute selector (CSS.escape is missing in some environments) */
+function escapeCssValue(value: string): string {
+  if (typeof CSS !== 'undefined' && typeof CSS.escape === 'function') return CSS.escape(value)
+  return value.replace(/["\\]/g, '\\$&')
+}
+
+/** finds the element of a node inside this tree (not in another tree on the page) */
+function findNodeElement(container: Element, nodeId: any): Element | null {
+  return container.querySelector(`[data-node-id="${escapeCssValue(String(nodeId))}"]`)
+}
+
 const TreeViewInner: React.FC<{
   nodes: TreeNode[]
   flatNodes: TreeNode[]
   depth: number
   close: { [n: string]: Boolean }
-  setClose: (c: { [n: string]: Boolean }) => void,
+  setClose: (c: { [n: string]: Boolean }) => void
   selectedNode: string | null
-  setSelectedNode: (n: string | null) => void,
+  setSelectedNode: (n: string | null) => void
   hoveredNode: string | null
-  setHoveredNode: (n: string | null) => void,
+  setHoveredNode: (n: string | null) => void
   focusedNode: string | null
-  setFocusedNode: (n: string | null) => void,
-  onTreeNodeSelected: (n: TreeNode, shouldSelect: boolean, shouldToggle: boolean) => void,
-  indentationPerLevelInPx: number,
+  setFocusedNode: (n: string | null) => void
+  onTreeNodeSelected: (n: TreeNode, shouldSelect: boolean, shouldToggle: boolean) => void
+  indentationPerLevelInPx: number
   expandTrigger?: ExpandTrigger
-}> = ({ nodes, flatNodes, depth, close, setClose, selectedNode, setSelectedNode, hoveredNode, setHoveredNode, focusedNode, setFocusedNode, onTreeNodeSelected, indentationPerLevelInPx, expandTrigger }) => {
-
+}> = ({
+  nodes,
+  flatNodes,
+  depth,
+  close,
+  setClose,
+  selectedNode,
+  setSelectedNode,
+  hoveredNode,
+  setHoveredNode,
+  focusedNode,
+  setFocusedNode,
+  onTreeNodeSelected,
+  indentationPerLevelInPx,
+  expandTrigger,
+}) => {
   function isInCollapsedTree(n: TreeNode): boolean {
     for (const potentialParent of flatNodes) {
-      if (potentialParent.children.some(c => c.id === n.id)) {
+      if (potentialParent.children.some((c) => c.id === n.id)) {
         if (close[potentialParent.id]) {
-          return true;
+          return true
         } else {
-          return isInCollapsedTree(potentialParent);
+          return isInCollapsedTree(potentialParent)
         }
       }
     }
-    return false;
+    return false
   }
 
   function isNodeInSubtree(rootNode?: TreeNode, targetNode?: TreeNode): boolean {
-    if (!rootNode || !targetNode) return false;
-    if (rootNode.children.some(child => child.id === targetNode.id)) {
-      return true;
+    if (!rootNode || !targetNode) return false
+    if (rootNode.children.some((child) => child.id === targetNode.id)) {
+      return true
     }
     for (const child of rootNode.children) {
       if (isNodeInSubtree(child, targetNode)) {
-        return true;
+        return true
       }
     }
-    return false;
+    return false
   }
 
   return (
@@ -214,87 +243,90 @@ const TreeViewInner: React.FC<{
         setSelectedNode(null)
       }}
       onKeyDown={(e) => {
-        if (depth !== 0) return;
+        if (depth !== 0) return
 
         if (e.key === 'ArrowDown') {
-          e.preventDefault();
-          const currentIndex = flatNodes.findIndex((n) => n.id === (focusedNode ?? selectedNode));
+          e.preventDefault()
+          const currentIndex = flatNodes.findIndex((n) => n.id === (focusedNode ?? selectedNode))
           if (currentIndex >= 0) {
-            let nextIndex = currentIndex + 1;
+            let nextIndex = currentIndex + 1
             while (nextIndex < flatNodes.length && isInCollapsedTree(flatNodes[nextIndex])) {
-              nextIndex++;
+              nextIndex++
             }
-            if (nextIndex >= flatNodes.length) return;
-            const nextNode = flatNodes[nextIndex];
+            if (nextIndex >= flatNodes.length) return
+            const nextNode = flatNodes[nextIndex]
             // onNodeSelected(nextNode, false);
-            setFocusedNode(nextNode.id);
-            const nextNodeElement = document.querySelector(`[data-node-id="${nextNode.id}"]`);
+            setFocusedNode(nextNode.id)
+            const nextNodeElement = findNodeElement(e.currentTarget, nextNode.id)
             if (nextNodeElement instanceof HTMLElement) {
-              nextNodeElement.focus();
+              nextNodeElement.focus()
             }
           }
-          return;
+          return
         }
         if (e.key === 'ArrowUp') {
           e.preventDefault()
-          const currentIndex = flatNodes.findIndex((n) => n.id === (focusedNode ?? selectedNode));
+          const currentIndex = flatNodes.findIndex((n) => n.id === (focusedNode ?? selectedNode))
           if (currentIndex > 0) {
-            let nextIndex = currentIndex - 1;
+            let nextIndex = currentIndex - 1
             while (nextIndex > 0 && isInCollapsedTree(flatNodes[nextIndex])) {
-              nextIndex--;
+              nextIndex--
             }
-            if (nextIndex < 0) return;
-            const prevNode = flatNodes[nextIndex];
+            if (nextIndex < 0) return
+            const prevNode = flatNodes[nextIndex]
             // onNodeSelected(prevNode, false);
-            setFocusedNode(prevNode.id);
-            const prevNodeElement = document.querySelector(`[data-node-id="${prevNode.id}"]`);
+            setFocusedNode(prevNode.id)
+            const prevNodeElement = findNodeElement(e.currentTarget, prevNode.id)
             if (prevNodeElement instanceof HTMLElement) {
-              prevNodeElement.focus();
+              prevNodeElement.focus()
             }
           }
-          return;
+          return
         }
 
         // handling arrow keys from here
-        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-        const currentIndex = flatNodes.findIndex((n) => n.id === (focusedNode ?? selectedNode));
-        const currentNode = flatNodes[currentIndex];
-        if (!currentNode) return;
-        
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+        const currentIndex = flatNodes.findIndex((n) => n.id === (focusedNode ?? selectedNode))
+        const currentNode = flatNodes[currentIndex]
+        if (!currentNode) return
+
         // toggle expand/collapse
-        if (currentNode.type === 'folder' && (
-            (e.key === 'ArrowLeft' && !close[currentNode.id])
-            || (e.key === 'ArrowRight' && close[currentNode.id])
-          )
+        if (
+          currentNode.type === 'folder' &&
+          ((e.key === 'ArrowLeft' && !close[currentNode.id]) ||
+            (e.key === 'ArrowRight' && close[currentNode.id]))
         ) {
           onTreeNodeSelected(
             currentNode,
-            isNodeInSubtree(currentNode, flatNodes.find(n => n.id === selectedNode)) ,
-            true
-          );
-          return;
+            isNodeInSubtree(
+              currentNode,
+              flatNodes.find((n) => n.id === selectedNode),
+            ),
+            true,
+          )
+          return
         }
 
         // else select first child node on arrow right
         if (currentNode.type === 'folder' && e.key === 'ArrowRight') {
-          const childNode = currentNode.children[0];
-          if (!childNode) return;
-            setFocusedNode(currentNode.children[0].id);
-          const childNodeElement = document.querySelector(`[data-node-id="${childNode.id}"]`);
+          const childNode = currentNode.children[0]
+          if (!childNode) return
+          setFocusedNode(currentNode.children[0].id)
+          const childNodeElement = findNodeElement(e.currentTarget, childNode.id)
           if (childNodeElement instanceof HTMLElement) {
-            childNodeElement.focus();
+            childNodeElement.focus()
           }
         }
 
         // else select parent node on arrow left
         if (e.key === 'ArrowLeft') {
-          const parentNode = flatNodes.find((n) => n.children.some(c => c.id === currentNode.id));
-          if (!parentNode) return;
+          const parentNode = flatNodes.find((n) => n.children.some((c) => c.id === currentNode.id))
+          if (!parentNode) return
           // onNodeSelected(parentNode, false);
-          setFocusedNode(parentNode.id);
-          const parentNodeElement = document.querySelector(`[data-node-id="${parentNode.id}"]`);
+          setFocusedNode(parentNode.id)
+          const parentNodeElement = findNodeElement(e.currentTarget, parentNode.id)
           if (parentNodeElement instanceof HTMLElement) {
-            parentNodeElement.focus();
+            parentNodeElement.focus()
           }
         }
       }}
@@ -307,25 +339,25 @@ const TreeViewInner: React.FC<{
             data-node-id={n.id} // Add data attribute for focus management
             onClick={(e) => {
               e.stopPropagation()
-              onTreeNodeSelected(n, true, expandTrigger === 'row' && n.type === 'folder');
-              setFocusedNode(null);
+              onTreeNodeSelected(n, true, expandTrigger === 'row' && n.type === 'folder')
+              setFocusedNode(null)
             }}
             onContextMenu={(e) => {
               if (n?.onContextMenu) {
-                n.onContextMenu(e);
+                n.onContextMenu(e)
               }
             }}
             onFocus={() => setFocusedNode(n.id)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') {
-                onTreeNodeSelected(n, true, false);
+                onTreeNodeSelected(n, true, false)
               }
             }}
           >
             <div
               className={`flex gap-2 p-2.5 ${
                 selectedNode == n.id
-                  ? 'bg-(--primary-300)'
+                  ? 'bg-prim4 dark:bg-prim4Dark'
                   : hoveredNode === n.id || focusedNode === n.id
                     ? 'bg-navigationHover dark:bg-navigationHoverDark'
                     : 'hover:bg-navigationHover dark:hover:bg-navigationHoverDark'
@@ -336,16 +368,19 @@ const TreeViewInner: React.FC<{
             >
               {n.children && n.children.length > 0 && (
                 <button
-                  title="Expand/Collapse"
-                  type="button"
+                  title='Expand/Collapse'
+                  type='button'
                   className={`flex-none ${n.children && n.children.length > 0 ? 'ml-2' : ''}`}
                   onClick={(e) => {
                     e.stopPropagation()
                     onTreeNodeSelected(
                       n,
-                      isNodeInSubtree(n, flatNodes.find(n => n.id === selectedNode)) ,
-                      true
-                    );
+                      isNodeInSubtree(
+                        n,
+                        flatNodes.find((n) => n.id === selectedNode),
+                      ),
+                      true,
+                    )
                   }}
                 >
                   <ChevrodnDownIcon
@@ -358,7 +393,11 @@ const TreeViewInner: React.FC<{
               <div
                 className={`grow select-none overflow-hidden text-ellipsis whitespace-nowrap ${n.children.length > 0 ? 'font-bold' : 'pl-2'}`}
               >
-                {n.render(n.name, { name: n.name, isHovered: hoveredNode === n.id || focusedNode === n.id, isSelected: selectedNode === n.id } as TreeNodeRenderData)}
+                {n.render(n.name, {
+                  name: n.name,
+                  isHovered: hoveredNode === n.id || focusedNode === n.id,
+                  isSelected: selectedNode === n.id,
+                } as TreeNodeRenderData)}
               </div>
             </div>
           </div>

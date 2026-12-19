@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { IDataSource } from 'ushell-modulebase'
-import Table, { TableColors, TableColumn } from './Table'
+import Table, { TableColors, TableColumn, formatCellValue } from './Table'
 import PlusCircleIcon from '../../../_Icons/PlusCircleIcon'
 import TrashIcon from '../../../_Icons/TrashIcon'
 import {
@@ -48,6 +48,41 @@ import DocumentDuplicateIcon from '../../../_Icons/DocumentDuplicateIcon'
 import { beautifyPascalCase, getValue } from '../../../utils/StringUtils'
 import { buildIsInFilter } from '../../../utils/LogicUtils'
 import ColumnSelector from '../_Molecules/ColumnSelector'
+
+function loadFilter(): {
+  [entityName: string]: LogicalExpression[]
+} {
+  try {
+    const filterJson: string | null = localStorage.getItem('filterByEntityName')
+    if (!filterJson) return {}
+    const result: any = JSON.parse(filterJson)
+    return result && typeof result == 'object' && !Array.isArray(result) ? result : {}
+  } catch (error) {
+    console.warn('Invalid filterByEntityName in localStorage', error)
+    return {}
+  }
+}
+
+/** true, if the expression was created by the universal search (see getUniversalSearchExpression) */
+function isUniversalSearchExpression(e: LogicalExpression, entitySchema: EntitySchema): boolean {
+  if (!e || e.matchAll !== false || (e.subTree && e.subTree.length > 0)) return false
+  if (!e.predicates || e.predicates.length == 0) return false
+  const reference: LogicalExpression | null = EntitySchemaService.getUniversalSearchExpression(
+    entitySchema,
+    e.predicates[0].valueSerialized,
+  )
+  return !!reference && JSON.stringify(reference.predicates) == JSON.stringify(e.predicates)
+}
+
+function getParentSignature(parentSchema: EntitySchema | undefined, parent: any): string {
+  if (parent === undefined || parent === null) return ''
+  try {
+    const key: any = parentSchema ? EntitySchemaService.getPrimaryKey(parentSchema, parent) : parent
+    return (parentSchema?.name ?? '') + ':' + JSON.stringify(key ?? parent)
+  } catch {
+    return '?'
+  }
+}
 
 const EntityTable: React.FC<{
   dataSourceManagerForNavigations?: IDataSourceManagerWidget
@@ -198,42 +233,8 @@ export const EntityTable1: React.FC<{
   pageSizes = [10, 20, 50],
   toolbarItems,
 }) => {
-  const qcc: any = QueryClientContext
-  if (!qcc._currentValue)
-    return (
-      <QueryClientProvider client={new QueryClient()}>
-        <EntityTableInternal
-          dataSourceManagerForNavigations={dataSourceManagerForNavigations}
-          dataSource={dataSource}
-          dataSourcesForm={dataSourcesForm}
-          parentSchema={parentSchema}
-          parent={parent}
-          className={className}
-          onRecordEnter={onRecordEnter}
-          onSelectedRecordsChange={onSelectedRecordsChange}
-          selectedRecord={selectedRecord}
-          onCreateRecord={onCreateRecord}
-          layoutDescription={layoutDescription}
-          classNameBgToolbar={classNameBgToolbar}
-          enableCrud={enableCrud}
-          formStyleType={formStyleType}
-          formLabelPosition={formLabelPosition}
-          enableParentFilter={enableParentFilter}
-          enableQueryEditor={enableQueryEditor}
-          enableSearch={enableSearch}
-          rowHeight={rowHeight}
-          customColumns={customColumns}
-          reloadTriggerObject={reloadTriggerObject}
-          isParent={isParent}
-          onRecordsChanged={onRecordsChanged}
-          tableColors={tableColors}
-          minWidthInput={minWidthInput}
-          pageSizes={pageSizes}
-          toolbarItems={toolbarItems}
-        ></EntityTableInternal>
-      </QueryClientProvider>
-    )
-  return (
+  // F-20: the second branch used to drop layoutDescription and classNameBgToolbar; one element for both
+  const table = (
     <EntityTableInternal
       dataSourceManagerForNavigations={dataSourceManagerForNavigations}
       dataSource={dataSource}
@@ -245,6 +246,8 @@ export const EntityTable1: React.FC<{
       onSelectedRecordsChange={onSelectedRecordsChange}
       selectedRecord={selectedRecord}
       onCreateRecord={onCreateRecord}
+      layoutDescription={layoutDescription}
+      classNameBgToolbar={classNameBgToolbar}
       enableCrud={enableCrud}
       formStyleType={formStyleType}
       formLabelPosition={formLabelPosition}
@@ -262,6 +265,13 @@ export const EntityTable1: React.FC<{
       toolbarItems={toolbarItems}
     ></EntityTableInternal>
   )
+  // one QueryClient per table instance (a new client on every render dropped the query cache)
+  const [ownQueryClient] = useState(() => new QueryClient())
+  const qcc: any = QueryClientContext
+  if (!qcc._currentValue) {
+    return <QueryClientProvider client={ownQueryClient}>{table}</QueryClientProvider>
+  }
+  return table
 }
 const EntityTableInternal: React.FC<{
   dataSourceManagerForNavigations?: IDataSourceManagerWidget
@@ -329,17 +339,18 @@ const EntityTableInternal: React.FC<{
   }>({})
   const [filterByEntityName, setFilterByEntityName] = useState<{
     [entityName: string]: LogicalExpression[]
-  }>(loadFilter())
+  }>(loadFilter)
   const [columnFilters, setColumnFilters] = useState<{
     [columnName: string]: LogicalExpression
   }>({})
   const [useParentFilter, setUseParentFilter] = useState(true)
   const [reloadTrigger, setReloadTrigger] = useState(0)
 
-  const [universalSearchText, setUniversalSearchText] = useState('')
   const [filterTagsVisible, setFilterTagsVisible] = useState(true)
   const [detailsVisible, setDetailsVisible] = useState(false)
   const [isCreation, setIsCreation] = useState(false)
+  // the entity shown in the form modal: created once when the modal opens (not on every render)
+  const [formEntity, setFormEntity] = useState<any>(null)
 
   const [showTree, setShowTree] = useState(true)
 
@@ -349,15 +360,31 @@ const EntityTableInternal: React.FC<{
     setReloadTrigger((r) => r + 1)
   }
 
-  function loadFilter(): {
-    [entityName: string]: LogicalExpression[]
-  } {
-    const filterJson: string | null = localStorage.getItem('filterByEntityName')
-    if (!filterJson) return {}
-    const result: {
-      [entityName: string]: LogicalExpression[]
-    } = JSON.parse(filterJson)
-    return result
+  const entityName: string = dataSource.entitySchema!.name
+
+  // paging, column filters and hidden columns belong to the entity: reset them when the
+  // instance is reused for another entity (e.g. Guifad1 navigating a relation)
+  const [stateEntityName, setStateEntityName] = useState(entityName)
+  // the parent is compared by its key: consumers may pass a new object with every render
+  const parentSignature: string = getParentSignature(parentSchema, parent)
+  const [stateParent, setStateParent] = useState<string>(parentSignature)
+  if (stateEntityName !== entityName) {
+    setStateEntityName(entityName)
+    setStateParent(parentSignature)
+    setPagingParams((pp) => ({ ...pp, pageNumber: 1 }))
+    setColumnFilters({})
+    setHiddenColumnKeys([])
+    setSelectedRecords(selectedRecord ? [selectedRecord] : [])
+    setDetailsVisible(false)
+    setIsCreation(false)
+  } else if (stateParent !== parentSignature) {
+    // another parent: the current page may not exist for it
+    setStateParent(parentSignature)
+    setPagingParams((pp) => (pp.pageNumber == 1 ? pp : { ...pp, pageNumber: 1 }))
+  }
+
+  function resetPageNumber() {
+    setPagingParams((pp) => (pp.pageNumber == 1 ? pp : { ...pp, pageNumber: 1 }))
   }
 
   //TODO do this correctly!
@@ -365,27 +392,27 @@ const EntityTableInternal: React.FC<{
     setSelectedRecords(selectedRecord ? [selectedRecord] : [])
   }, [selectedRecord])
 
-  useEffect(() => {
-    if (universalSearchText == '') return
+  // universal search: replaces the previous search expression of the entity instead of adding
+  // another one (that combined all searches with AND)
+  function applyUniversalSearch(searchText: string) {
+    const entitySchema: EntitySchema = dataSource.entitySchema!
     const searchExpression: LogicalExpression | null =
-      EntitySchemaService.getUniversalSearchExpression(
-        dataSource.entitySchema!,
-        universalSearchText,
-      )
-    if (!searchExpression) return
+      searchText && searchText.trim() != ''
+        ? EntitySchemaService.getUniversalSearchExpression(entitySchema, searchText)
+        : null // an empty text removes the search
     setFilterByEntityName((ofi: { [entityName: string]: LogicalExpression[] }) => {
-      const newF: any = { ...ofi }
-      if (newF[dataSource.entitySchema!.name]) {
-        newF[dataSource.entitySchema!.name] = [
-          ...newF[dataSource.entitySchema!.name],
-          searchExpression,
-        ]
-      } else {
-        newF[dataSource.entitySchema!.name] = [searchExpression]
+      const current: LogicalExpression[] = ofi[entitySchema.name] || []
+      const others: LogicalExpression[] = current.filter(
+        (f) => !isUniversalSearchExpression(f, entitySchema),
+      )
+      if (!searchExpression && others.length == current.length) return ofi
+      return {
+        ...ofi,
+        [entitySchema.name]: searchExpression ? [...others, searchExpression] : others,
       }
-      return newF
     })
-  }, [universalSearchText, dataSource.entitySchema!.name])
+    resetPageNumber()
+  }
 
   useEffect(() => {
     localStorage.setItem('filterByEntityName', JSON.stringify(filterByEntityName))
@@ -468,6 +495,20 @@ const EntityTableInternal: React.FC<{
         const fieldLayout: FieldLayout | undefined = entityLayout?.fieldLayouts?.find(
           (fl) => fl.fieldName.toLocaleLowerCase() == f.name.toLocaleLowerCase(),
         )
+        // value -> label of the known values, calculated once per column (not per cell)
+        const knownValueLabels: Map<string, string> = new Map()
+        const schemaRoot: any = dataSourceManagerForNavigations?.getSchemaRoot()
+        if (schemaRoot) {
+          try {
+            EntitySchemaService.getKnownValues(f, schemaRoot)?.forEach((kv) => {
+              if (!knownValueLabels.has(String(kv.value))) {
+                knownValueLabels.set(String(kv.value), kv.label)
+              }
+            })
+          } catch (error) {
+            console.warn('Invalid known values for', f.name, error)
+          }
+        }
         return {
           label: fieldLayout ? fieldLayout.displayLabel : beautifyPascalCase(f.name),
           fieldName: f.name,
@@ -475,23 +516,20 @@ const EntityTableInternal: React.FC<{
           key: f.name,
           sortable: true,
           onRenderCell: (cellValue) => {
-            if (fieldLayout && fieldLayout.dropdownStaticEntries) {
+            if (fieldLayout && fieldLayout.dropdownStaticEntries && cellValue != null) {
               const entry: string | undefined = fieldLayout.dropdownStaticEntries[cellValue]
               if (entry) {
                 return <div>{entry}</div>
               }
             }
-            const knownValues = EntitySchemaService.getKnownValues(
-              f,
-              dataSourceManagerForNavigations?.getSchemaRoot()!,
-            )
-            if (knownValues && knownValues.length > 0) {
-              const entry: string | undefined = knownValues.find((v) => v.value == cellValue)?.label
+            if (cellValue !== undefined && cellValue !== null) {
+              const entry: string | undefined = knownValueLabels.get(String(cellValue))
               if (entry) {
                 return <div>{entry}</div>
               }
             }
-            return <div>{cellValue}</div>
+            // type aware display (booleans, dates, null) like the Table does without onRenderCell
+            return <div>{formatCellValue(cellValue, f.type)}</div>
           },
           renderFilter:
             f.filterable > 0
@@ -529,7 +567,7 @@ const EntityTableInternal: React.FC<{
     // dataSource.getRecords().then((r) => {
     //   setRecords(r)
     // })
-  }, [dataSource, dataSourceManagerForNavigations, lookupLabels])
+  }, [dataSource, dataSourceManagerForNavigations, lookupLabels, layoutDescription, customColumns])
 
   const visibleColumns = useMemo(
     () => columns.filter((c) => !hiddenColumnKeys.includes(c.key)),
@@ -541,9 +579,8 @@ const EntityTableInternal: React.FC<{
   )
 
   function applyQuery(queries: LogicalExpression[]) {
-    const newF: any = { ...filterByEntityName }
-    newF[dataSource.entitySchema!.name] = queries
-    setFilterByEntityName(newF)
+    setFilterByEntityName((ofi) => ({ ...ofi, [dataSource.entitySchema!.name]: [...queries] }))
+    resetPageNumber()
   }
 
   function buildFilterExpression(): LogicalExpression {
@@ -602,7 +639,12 @@ const EntityTableInternal: React.FC<{
 
   useEffect(() => {
     const page: any[] | undefined = data1?.page
-    if (!page || page.length == 0 || lookupColumns.length == 0 || !dataSourceManagerForNavigations) {
+    if (
+      !page ||
+      page.length == 0 ||
+      lookupColumns.length == 0 ||
+      !dataSourceManagerForNavigations
+    ) {
       return
     }
     let cancelled = false
@@ -648,14 +690,31 @@ const EntityTableInternal: React.FC<{
     }
   }, [data1, lookupColumns, dataSourceManagerForNavigations])
 
+  // the current page can become empty (e.g. after deleting its last records): go to the last page
+  useEffect(() => {
+    if (!data1 || !Array.isArray(data1.page)) return
+    if (data1.page.length > 0 || pagingParams.pageNumber <= 1 || !(data1.total > 0)) return
+    const lastPage: number = Math.max(1, Math.ceil(data1.total / pagingParams.pageSize))
+    if (lastPage < pagingParams.pageNumber) {
+      setPagingParams((pp) => ({ ...pp, pageNumber: lastPage }))
+    }
+  }, [data1, pagingParams])
+
   if (error) return <ErrorPage messages={['An error has occurred', error.toString()]}></ErrorPage>
   function addRecord() {
     if (!onCreateRecord) {
-      setDetailsVisible(true)
+      setFormEntity(createEntity())
       setIsCreation(true)
+      setDetailsVisible(true)
       return
     }
     onCreateRecord()
+  }
+
+  function openDetails(record: any) {
+    setFormEntity(record ?? createEntity())
+    setIsCreation(false)
+    setDetailsVisible(true)
   }
 
   function deleteRecords() {
@@ -672,16 +731,24 @@ const EntityTableInternal: React.FC<{
       }?`}</div>,
       (r) => {
         if (r == 'Ok') {
-          dataSource.entityDeleteMethod(selectedRecords).then((r) => {
-            setSelectedRecords([])
-            onSelectedRecordsChange && onSelectedRecordsChange([])
-            forceReload()
-            if (r) {
-              showNotification('Deletion successful', 'Success')
-            } else {
-              showNotification('Deletion of Entity failed', 'Error')
-            }
-          })
+          Promise.resolve()
+            .then(() => dataSource.entityDeleteMethod(selectedRecords))
+            .then((r: any) => {
+              setSelectedRecords([])
+              onSelectedRecordsChange && onSelectedRecordsChange([])
+              forceReload()
+              onRecordsChanged && onRecordsChanged()
+              if (r === true) {
+                showNotification('Deletion successful', 'Success')
+              } else {
+                // false: the data source could not delete all of the records
+                showNotification('Not all of the selected records could be deleted', 'Warn')
+              }
+            })
+            .catch((ex: any) => {
+              forceReload()
+              showNotification(`Deletion failed: ${ex?.message ?? ex}`, 'Error')
+            })
         }
       },
     )
@@ -693,10 +760,13 @@ const EntityTableInternal: React.FC<{
       selectedRecords[0],
       dataSource.entitySchema!,
     )
-    dataSource.entityInsertMethod(clonedRecord).then((v) => {
-      onRecordsChanged && onRecordsChanged()
-      setReloadTrigger((r) => r + 1)
-    })
+    dataSource
+      .entityInsertMethod(clonedRecord)
+      .then(() => {
+        onRecordsChanged && onRecordsChanged()
+        setReloadTrigger((r) => r + 1)
+      })
+      .catch((ex) => showNotification(`Copying the record failed: ${ex?.message ?? ex}`, 'Error'))
   }
 
   function createEntity(): any {
@@ -776,9 +846,16 @@ const EntityTableInternal: React.FC<{
                                     dataSource,
                                     buildFilterExpression(),
                                     sortingParamsByEntityName[dataSource.entitySchema!.name],
-                                  ).then((b) => {
-                                    saveFile(b)
-                                  })
+                                  )
+                                    .then((b) => {
+                                      saveFile(b)
+                                    })
+                                    .catch((ex: any) =>
+                                      showNotification(
+                                        `Export failed: ${ex?.message ?? ex}`,
+                                        'Error',
+                                      ),
+                                    )
                                 },
                                 children: [],
                               },
@@ -792,9 +869,16 @@ const EntityTableInternal: React.FC<{
                                     dataSource,
                                     buildFilterExpression(),
                                     sortingParamsByEntityName[dataSource.entitySchema!.name],
-                                  ).then((b) => {
-                                    saveFile(b)
-                                  })
+                                  )
+                                    .then((b) => {
+                                      saveFile(b)
+                                    })
+                                    .catch((ex: any) =>
+                                      showNotification(
+                                        `Export failed: ${ex?.message ?? ex}`,
+                                        'Error',
+                                      ),
+                                    )
                                 },
                                 children: [],
                               },
@@ -817,9 +901,16 @@ const EntityTableInternal: React.FC<{
                                     buildFilterExpression(),
                                     sortingParamsByEntityName[dataSource.entitySchema!.name],
                                     columns,
-                                  ).then((b) => {
-                                    saveFile(b)
-                                  })
+                                  )
+                                    .then((b) => {
+                                      saveFile(b)
+                                    })
+                                    .catch((ex: any) =>
+                                      showNotification(
+                                        `Export failed: ${ex?.message ?? ex}`,
+                                        'Error',
+                                      ),
+                                    )
                                 },
                                 children: [],
                               },
@@ -834,9 +925,16 @@ const EntityTableInternal: React.FC<{
                                     buildFilterExpression(),
                                     sortingParamsByEntityName[dataSource.entitySchema!.name],
                                     columns,
-                                  ).then((b) => {
-                                    saveFile(b)
-                                  })
+                                  )
+                                    .then((b) => {
+                                      saveFile(b)
+                                    })
+                                    .catch((ex: any) =>
+                                      showNotification(
+                                        `Export failed: ${ex?.message ?? ex}`,
+                                        'Error',
+                                      ),
+                                    )
                                 },
                                 children: [],
                               },
@@ -879,9 +977,8 @@ const EntityTableInternal: React.FC<{
               {enableSearch && (
                 <div className='p-0'>
                   <SearchBar
-                    onSearch={(searchText: string) => {
-                      setUniversalSearchText(searchText)
-                    }}
+                    key={dataSource.entitySchema!.name} // the search text belongs to the entity
+                    onSearch={(searchText: string) => applyUniversalSearch(searchText)}
                   ></SearchBar>
                 </div>
               )}
@@ -910,7 +1007,10 @@ const EntityTableInternal: React.FC<{
                   className={`hover:bg-toolbarHover dark:hover:bg-toolbarHoverDark p-1 rounded-md ${
                     useParentFilter ? 'text-green-600' : ''
                   }`}
-                  onClick={() => setUseParentFilter((x) => !x)}
+                  onClick={() => {
+                    setUseParentFilter((x) => !x)
+                    resetPageNumber()
+                  }}
                 >
                   <div id='ParentFilterButton'>
                     <ArrowUturnUpd size={5} className=''></ArrowUturnUpd>
@@ -947,6 +1047,7 @@ const EntityTableInternal: React.FC<{
                     newF[dataSource.entitySchema!.name] = uf
                     return newF
                   })
+                  resetPageNumber()
                   // setFilter(uf)
                 }}
               ></FilterTagBar>
@@ -994,7 +1095,7 @@ const EntityTableInternal: React.FC<{
                               return newF
                             },
                           )
-                          // setFilter((f) => [...f, e])
+                          resetPageNumber()
                         }}
                       ></LogicalExpressionEditor>
                     </div>
@@ -1014,11 +1115,11 @@ const EntityTableInternal: React.FC<{
         ) : (
           <Table
             className={`overflow-auto h-full ${className}`}
-            columns={columns.filter((c) => !hiddenColumnKeys.includes(c.key))}
+            columns={visibleColumns}
             records={data1.page}
             entityName={dataSource.entitySchema!.name}
             getId={getId}
-            onRecordEnter={onRecordEnter || ((sr) => setDetailsVisible(true))}
+            onRecordEnter={onRecordEnter || ((r) => openDetails(r))}
             onSelectedRecordsChange={(sr) => {
               onSelectedRecordsChange && onSelectedRecordsChange(sr)
               setSelectedRecords(sr)
@@ -1035,11 +1136,13 @@ const EntityTableInternal: React.FC<{
                 newSp[dataSource.entitySchema!.name] = sp
                 return newSp
               })
+              resetPageNumber()
             }}
             rowHeight={rowHeight}
             initialFilters={columnFilters}
             onFilterChanged={(filterByColumn: { [c: string]: LogicalExpression }) => {
               setColumnFilters({ ...filterByColumn })
+              resetPageNumber()
             }}
             isParent={isParent}
             showTree={showTree}
@@ -1053,13 +1156,7 @@ const EntityTableInternal: React.FC<{
           dataSources={dataSourcesForm ? dataSourcesForm : [dataSource]}
           dataSourceManager={dataSourceManagerForNavigations}
           dirty={true}
-          entity={
-            isCreation
-              ? createEntity()
-              : selectedRecords.length == 1
-              ? selectedRecords[0]
-              : createEntity()
-          }
+          entity={formEntity}
           onChange={() => {
             setDetailsVisible(false)
             setIsCreation(false)

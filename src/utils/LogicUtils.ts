@@ -5,13 +5,25 @@ import { EntitySchema, FieldSchema } from 'fusefx-modeldescription'
 import { EntitySchemaService } from '../data/EntitySchemaService'
 import { FieldOperators, LegacyEqualOperator, isEqualOperator } from '../data/FieldOperators'
 
+/** parses a 'valueSerialized'; values which are not valid JSON are returned as they are */
+function tryParseJson(valueSerialized: string): any {
+  if (valueSerialized === null || valueSerialized === undefined) return undefined
+  try {
+    return JSON.parse(valueSerialized)
+  } catch (e) {
+    return valueSerialized
+  }
+}
+
 export function getSelectedValues(filter: LogicalExpression, fieldName: string): any[] {
   if (!filter || !filter.predicates || filter.predicates.length == 0) {
     return []
   }
   for (let p of filter.predicates) {
     if (p.fieldName == fieldName && p.operator == FieldOperators.In) {
-      return JSON.parse(p.valueSerialized)
+      const values: any = tryParseJson(p.valueSerialized)
+      if (Array.isArray(values)) return values
+      return values === undefined || values === null || values === '' ? [] : [values]
     }
   }
   return []
@@ -23,7 +35,8 @@ export function getFirstEqualsFilterValue(filter: LogicalExpression, fieldName: 
   }
   for (let p of filter.predicates) {
     if (p.fieldName == fieldName && isEqualOperator(p.operator)) {
-      return JSON.parse(p.valueSerialized)
+      const value: any = tryParseJson(p.valueSerialized)
+      return value === undefined ? '' : value
     }
   }
   return ''
@@ -70,25 +83,38 @@ export function applyFilter(records: any[], filter: LogicalExpression, entitySch
   return result
 }
 
+function sortValue(v: any, fieldType: string): any {
+  if (v === null || v === undefined || v === '') return null
+  const t: string = (fieldType || '').toLocaleLowerCase()
+  if (EntitySchemaService.isNumber(t) || ['double', 'single', 'float', 'decimal'].includes(t)) {
+    const n: number = Number(v)
+    return Number.isNaN(n) ? String(v) : n
+  }
+  if (t.startsWith('date')) {
+    const d: number = new Date(v).getTime()
+    return Number.isNaN(d) ? String(v) : d
+  }
+  if (t.startsWith('bool')) return v === true || v === 'true' ? 1 : 0
+  return typeof v === 'number' || typeof v === 'boolean' ? v : String(v)
+}
+
 export function compare1(
   a: any,
   b: any,
   sortingField: SortingField,
   column: { fieldType: string },
 ): number {
-  switch (column.fieldType) {
-    case 'int32':
-      const aNumber: number = a[sortingField.fieldName] as number
-      const bNumber: number = b[sortingField.fieldName] as number
-      if (aNumber < bNumber) return sortingField.descending ? 1 : -1
-      if (aNumber > bNumber) return sortingField.descending ? -1 : 1
-      return 0
-    default:
-      const aString: string = a[sortingField.fieldName] as string
-      const bString: string = b[sortingField.fieldName] as string
-      const localC: number = aString.localeCompare(bString)
-      return sortingField.descending ? -localC : localC
-  }
+  // null/empty values sort first (ascending); numbers, dates and bools are not compared as text
+  const av: any = sortValue(getValueCaseInsensitive(a, sortingField.fieldName), column?.fieldType)
+  const bv: any = sortValue(getValueCaseInsensitive(b, sortingField.fieldName), column?.fieldType)
+  let result: number
+  if (av === null && bv === null) result = 0
+  else if (av === null) result = -1
+  else if (bv === null) result = 1
+  else if (typeof av === 'string' || typeof bv === 'string')
+    result = String(av).localeCompare(String(bv))
+  else result = av < bv ? -1 : av > bv ? 1 : 0
+  return sortingField.descending ? -result : result
 }
 
 export function compare(
@@ -126,28 +152,49 @@ export function applyPaging(records: any[], pagingParams: PagingParams) {
   )
 }
 
+function getValueCaseInsensitive(record: any, fieldName: string): any {
+  if (!record) return undefined
+  if (fieldName in record) return record[fieldName]
+  const lower: string = fieldName.toLocaleLowerCase()
+  const key: string | undefined = Object.keys(record).find((k) => k.toLocaleLowerCase() == lower)
+  return key === undefined ? undefined : record[key]
+}
+
+function hasFieldCaseInsensitive(record: any, fieldName: string): boolean {
+  if (!record) return false
+  const lower: string = fieldName.toLocaleLowerCase()
+  return Object.keys(record).some((k) => k.toLocaleLowerCase() == lower)
+}
+
+function asText(v: any): string {
+  return v === null || v === undefined ? '' : String(v).toLocaleLowerCase()
+}
+
 export function satisfiesFilter(
   record: any,
   filter: LogicalExpression,
   entitySchema: EntitySchema,
 ): boolean {
+  if (!filter) return true
   let matchesOne: boolean = false
   let machesAll: boolean = true
-  for (let p of filter?.predicates) {
+  for (let p of filter.predicates ?? []) {
     if (satisfiesPredicate(record, p, entitySchema)) {
       matchesOne = true
     } else {
       machesAll = false
     }
   }
-  for (let f of filter?.subTree) {
+  for (let f of filter.subTree ?? []) {
     if (satisfiesFilter(record, f, entitySchema)) {
       matchesOne = true
     } else {
       machesAll = false
     }
   }
-  return (filter.matchAll && machesAll) || (!filter.matchAll && matchesOne)
+  const isEmpty: boolean = (filter.predicates?.length ?? 0) + (filter.subTree?.length ?? 0) == 0
+  const result: boolean = isEmpty || (filter.matchAll ? machesAll : matchesOne)
+  return filter.negate ? !result : result
 }
 
 export function satisfiesPredicate(
@@ -155,53 +202,47 @@ export function satisfiesPredicate(
   filter: FieldPredicate,
   entitySchema: EntitySchema,
 ): boolean {
-  if (!(filter.fieldName in record)) return true
+  // unknown fields do not restrict (field names are compared case-insensitive, like the backend)
+  if (!hasFieldCaseInsensitive(record, filter.fieldName)) return true
+  const value: any = getValueCaseInsensitive(record, filter.fieldName)
   let filterValue: any
   try {
     filterValue = JSON.parse(filter.valueSerialized)
   } catch (e) {
     filterValue = filter.valueSerialized
   }
+  const fieldSchema: FieldSchema | undefined = entitySchema?.fields?.find(
+    (f) => f.name.toLocaleLowerCase() == filter.fieldName.toLocaleLowerCase(),
+  )
+  const isNumber: boolean = !!fieldSchema && EntitySchemaService.isNumber(fieldSchema.type)
   switch (filter.operator) {
     case FieldOperators.Equal:
     case LegacyEqualOperator:
-      return record[filter.fieldName] == filterValue
+      return value == filterValue
     case FieldOperators.NotEqual:
-      return record[filter.fieldName] != filterValue
+      return value != filterValue
     case 'in':
-      return filterValue.includes(record[filter.fieldName])
+      return Array.isArray(filterValue) && filterValue.includes(value)
     case 'contains':
     case '>=': {
-      const fieldSchema: FieldSchema | undefined = entitySchema.fields.find(
-        (f) => f.name == filter.fieldName,
-      )
       if (!fieldSchema) return false
-      if (EntitySchemaService.isNumber(fieldSchema.type)) {
-        return record[filter.fieldName] >= filterValue
-      } else {
-        return record[filter.fieldName].includes(filterValue)
-      }
+      if (isNumber) return value !== null && value !== undefined && value >= filterValue
+      return asText(value).includes(asText(filterValue))
     }
     case '<=': {
-      const fieldSchema: FieldSchema | undefined = entitySchema.fields.find(
-        (f) => f.name == filter.fieldName,
-      )
       if (!fieldSchema) return false
-      if (EntitySchemaService.isNumber(fieldSchema.type)) {
-        return record[filter.fieldName] <= filterValue
-      } else {
-        return filterValue.includes(record[filter.fieldName])
-      }
+      if (isNumber) return value !== null && value !== undefined && value <= filterValue
+      return asText(filterValue).includes(asText(value))
     }
     case 'startsWith':
     case 'starts with':
     case '|*': {
-      return record[filter.fieldName].startsWith(filterValue)
+      return asText(value).startsWith(asText(filterValue))
     }
     case 'endsWith':
     case 'ends with':
     case '*|': {
-      return record[filter.fieldName].endsWith(filterValue)
+      return asText(value).endsWith(asText(filterValue))
     }
   }
   return true

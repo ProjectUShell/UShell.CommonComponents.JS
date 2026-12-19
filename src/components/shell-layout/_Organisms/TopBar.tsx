@@ -84,9 +84,13 @@ const TopBar: React.FC<{
           {topBarElements &&
             topBarElements!.map((e: TopBarItem, index: number) => (
               <div className='items-center flex flex-row' key={index} id={e.id}>
+                {/* the dropdown is rendered next to the button (not inside it): its content may contain buttons */}
                 <button
+                  type='button'
                   className='p-2 font-normal h-auto rounded-sm 
                 hover:bg-topbarHover dark:hover:bg-topbarHoverDark'
+                  aria-haspopup={e.dropdown ? 'true' : undefined}
+                  aria-expanded={e.dropdown ? !!dropdownOpen[index] : undefined}
                   onClick={
                     e.dropdown
                       ? () => {
@@ -97,53 +101,41 @@ const TopBar: React.FC<{
                       : e.command
                   }
                 >
-                  <div className='flex items-center'>
-                    {e.icon}
-                    {e.dropdown && dropdownOpen[index] && (
-                      <Dropdown
-                        refId={e.id}
-                        setIsOpen={() => {
-                          const newDropdownOpen = [...dropdownOpen]
-                          newDropdownOpen[index] = false
-                          setDropdownOpen(newDropdownOpen)
-                        }}
-                      >
-                        {e.dropdown}
-                      </Dropdown>
-                      // <div className='relative'>
-                      //   <div
-                      //     className='absolute top-full right-0 mt-2 bg-bg1 shadow-lg dark:bg-bg2dark p-3 rounded-md border-2 border-bg5 dark:border-bg7dark'
-                      //     onClick={(event) => {
-                      //       event.stopPropagation()
-                      //       const newDropdownOpen = [...dropdownOpen]
-                      //       newDropdownOpen[index] = false
-                      //       setDropdownOpen(newDropdownOpen)
-                      //     }}
-                      //   >
-                      //     {e.dropdown}
-                      //   </div>
-                      // </div>
-                    )}
-                  </div>
+                  <div className='flex items-center'>{e.icon}</div>
                 </button>
+                {e.dropdown && dropdownOpen[index] && (
+                  <Dropdown
+                    refId={e.id}
+                    setIsOpen={() => {
+                      const newDropdownOpen = [...dropdownOpen]
+                      newDropdownOpen[index] = false
+                      setDropdownOpen(newDropdownOpen)
+                    }}
+                  >
+                    {/* a click inside the dropdown closes it (as before, when the click bubbled to the button) */}
+                    <div
+                      onClick={() => {
+                        const newDropdownOpen = [...dropdownOpen]
+                        newDropdownOpen[index] = false
+                        setDropdownOpen(newDropdownOpen)
+                      }}
+                    >
+                      {e.dropdown}
+                    </div>
+                  </Dropdown>
+                )}
               </div>
             ))}
           <div className='items-center flex flex-row'>
-            <button
-              className='p-2 font-normal h-auto rounded-sm 
+            <SettingsDropdown
+              shellSettings={shellSettings}
+              setLayoutMode={setLayoutMode}
+              setColorMode={setColorMode}
+              setIsOpen={(o) => setSettingsOpen(o)}
+              isOpen={settingsOpen}
+              buttonClassName='p-2 font-normal h-auto rounded-sm flex items-center
                 hover:bg-topbarHover dark:hover:bg-topbarHoverDark'
-              onClick={() => setSettingsOpen(true)}
-            >
-              <div className='flex items-center'>
-                <SettingsDropdown
-                  shellSettings={shellSettings}
-                  setLayoutMode={setLayoutMode}
-                  setColorMode={setColorMode}
-                  setIsOpen={(o) => setSettingsOpen(false)}
-                  isOpen={settingsOpen}
-                ></SettingsDropdown>
-              </div>
-            </button>
+            ></SettingsDropdown>
           </div>
         </div>
       </div>

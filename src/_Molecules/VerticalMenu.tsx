@@ -56,7 +56,8 @@ const VerticalMenuInternal: React.FC<{
   styleType,
 }) => {
   function onToggleFolderCollapse(itemId: string) {
-    menuState.menuItemStateById[itemId].collapsed = !menuState.menuItemStateById[itemId].collapsed
+    const itemState = getItemState(menuState, itemId)
+    itemState.collapsed = !itemState.collapsed
     onMenuStateChanged({ ...menuState })
   }
   const [activeSubMenuItem, setActiveSubMenuItem] = useState<MenuItem | null>(null)
@@ -74,6 +75,7 @@ const VerticalMenuInternal: React.FC<{
               zIndex: isSubMenuActive || activeSubMenuItem ? 51 : 0,
             }}
             key={mi.id}
+            data-menu-item-type={mi.type}
             id={mi.id}
             className={`relative flex items-center gap-x-4 py-3 px-6 border-0
                ${styleType == 0 ? 'rounded-l-lg' : 'rounded-none'}
@@ -84,10 +86,10 @@ const VerticalMenuInternal: React.FC<{
                        : ' ') + ' cursor-pointer'
                    : ''
                } ${mi.type == 'Command' ? 'mt-0' : 'mt-4 font-bold'} ${
-              menuState.activeItemId == mi.id
-                ? 'bg-prim2 dark:bg-prim2Dark border-r-2 border-texttwo dark:border-menuBorderDark'
-                : 'hover:bg-menuHover dark:hover:bg-menuHoverDark'
-            }`}
+                 menuState.activeItemId == mi.id
+                   ? 'bg-prim2 dark:bg-prim2Dark border-r-2 border-texttwo dark:border-menuBorderDark'
+                   : 'hover:bg-menuHover dark:hover:bg-menuHoverDark'
+               }`}
             onClick={() => {
               if (mi.type == 'Folder') {
                 onToggleFolderCollapse(mi.id)
@@ -137,7 +139,7 @@ const VerticalMenuInternal: React.FC<{
 
           {mi.type == 'Group' && (
             <VerticalMenuInternal
-              menuItems={mi.children!}
+              menuItems={mi.children ?? []}
               depth={depth + 1}
               menuState={menuState}
               onMenuStateChanged={onMenuStateChanged}
@@ -149,7 +151,7 @@ const VerticalMenuInternal: React.FC<{
 
           {mi.type == 'Folder' && !getItemState(menuState!, mi.id).collapsed && (
             <VerticalMenuInternal
-              menuItems={mi.children!}
+              menuItems={mi.children ?? []}
               depth={depth + 1}
               menuState={menuState}
               onMenuStateChanged={onMenuStateChanged}
@@ -171,7 +173,7 @@ const VerticalMenuInternal: React.FC<{
           >
             <div className='border-0 border-menuBorderDark'>
               <VerticalMenuInternal
-                menuItems={activeSubMenuItem.children!}
+                menuItems={activeSubMenuItem.children ?? []}
                 depth={0}
                 menuState={menuState}
                 onMenuStateChanged={onMenuStateChanged}

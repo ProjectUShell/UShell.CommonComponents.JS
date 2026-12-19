@@ -6,6 +6,29 @@ import UForm from './UForm'
 import { IDataSourceManagerWidget } from '../_Templates/IDataSourceManagerWidget'
 import { FieldLayout } from '../../../[Move2LayoutDescription]/FieldLayout'
 
+/** fields of a layout partition in the order of the partition (field names case insensitive) */
+export function getPartitionFields(p: LayoutPartition, fields: FieldSchema[]): FieldSchema[] {
+  const result: FieldSchema[] = []
+  ;(p.fields ?? []).forEach((lf) => {
+    const field: FieldSchema | undefined = fields.find(
+      (f) => f.name.toLocaleLowerCase() == (lf ?? '').toLocaleLowerCase(),
+    )
+    if (field && !result.includes(field)) result.push(field)
+  })
+  return result
+}
+
+/** lookup relations whose foreign key field is part of a layout partition (case insensitive) */
+export function getPartitionFkRelations(
+  p: LayoutPartition,
+  fkRelations: RelationSchema[],
+): RelationSchema[] {
+  const fieldNames: string[] = (p.fields ?? []).map((fn) => (fn ?? '').toLocaleLowerCase())
+  return fkRelations.filter((fk) =>
+    fieldNames.includes((fk.foreignKeyIndexName ?? '').toLocaleLowerCase()),
+  )
+}
+
 const EntityFormGroup: React.FC<{
   label?: string
   allFields: FieldSchema[]
@@ -62,17 +85,15 @@ const EntityFormGroup: React.FC<{
           <div className='flex gap-1 w-full h-full border-0 border-red-400'>
             {partitions
               .filter((p) => p.type == 'column')
-              .map((p) => (
-                <div key={p.name} className='w-full h-full'>
+              .map((p, i) => (
+                <div key={(p.name || '') + i} className='w-full h-full'>
                   <EntityFormGroup
                     allFields={allFields}
-                    fieldsToDisplay={allFields.filter((f) => p.fields.includes(f.name))}
+                    fieldsToDisplay={getPartitionFields(p, allFields)}
                     currentEntity={currentEntity}
                     changeValue={changeValue}
                     fkRelations={fkRelations}
-                    fkRelationsToDisplay={fkRelations.filter((fk) =>
-                      p.fields.includes(fk.primaryEntityName),
-                    )}
+                    fkRelationsToDisplay={getPartitionFkRelations(p, fkRelations)}
                     dataSourceManager={dataSourceManager}
                     changeLookUpValues={changeLookUpValues}
                     partitions={p.children || []}

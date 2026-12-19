@@ -107,8 +107,13 @@ const ShellLayout: React.FC<{
     return result
   }, [shellMenu, activeMenuItemsKey])
 
+  // read once per render (not memoized across renders on purpose: menu state is also changed
+  // outside of this component via activateItem/saveShellMenuState and must be picked up on re-render)
+  const activeShellMenuItems: MenuItem[] = getActiveShellMenuItems()
+  const activeShellMenuState: ShellMenuState = getActiveShellMenuState()
+
   return (
-    <div className={`${shellSettings.colorMode == ColorMode.Dark && 'dark'}`}>
+    <div className={shellSettings.colorMode == ColorMode.Dark ? 'dark' : ''}>
       <div
         className={`h-screen w-screen flex flex-col overflow-hidden font-custom antialiased 
           text-textone dark:text-textonedark ${
@@ -130,8 +135,8 @@ const ShellLayout: React.FC<{
           <VerticalShellLayout
             sidebarOpen={sidebarOpen}
             shellMenu={shellMenu}
-            menuItems={getActiveShellMenuItems()}
-            shellMenuState={getActiveShellMenuState()}
+            menuItems={activeShellMenuItems}
+            shellMenuState={activeShellMenuState}
             showBreadcrumb={showBreadcrumb}
             showSearchBar={showSearchBar}
           >
@@ -140,8 +145,8 @@ const ShellLayout: React.FC<{
         ) : (
           <HorizontalShellLayout
             shellMenu={shellMenu}
-            menuItems={getActiveShellMenuItems()}
-            shellMenuState={getActiveShellMenuState()}
+            menuItems={activeShellMenuItems}
+            shellMenuState={activeShellMenuState}
           >
             {children}
           </HorizontalShellLayout>

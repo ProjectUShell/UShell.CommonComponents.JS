@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import InputStyle from './InputStyle'
+import { newGuid } from '../../../utils/Guid'
 
 const GuidInputField: React.FC<{
   className?: string
@@ -28,7 +29,7 @@ const GuidInputField: React.FC<{
   placeholder,
 }) => {
   function generateGuid() {
-    const guid = crypto.randomUUID()
+    const guid = newGuid()
     onValueChange(guid)
     setCurrentValue(guid)
   }

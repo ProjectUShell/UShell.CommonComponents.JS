@@ -10,9 +10,10 @@ import { IDataSource } from 'ushell-modulebase'
 import { applyFilter, applyPaging, applySorting } from '../utils/LogicUtils'
 import { EntitySchemaService } from './EntitySchemaService'
 import { copyValueFields } from '../utils/ObjectUtils'
+import { newGuid } from '../utils/Guid'
 
 export class ObjectGraphDataSource implements IDataSource {
-  dataSourceUid: string = crypto.randomUUID()
+  dataSourceUid: string = newGuid()
   entitySchema: EntitySchema
 
   private objectGraph: any
@@ -37,29 +38,19 @@ export class ObjectGraphDataSource implements IDataSource {
     for (let fn of this.entitySchema.fields) {
       const isKey: boolean = keyProps.includes(fn.name)
       if (isKey && EntitySchemaService.isNumber(fn.type)) {
+        // numeric max (sort() compared as text: [9, 10] -> 10 was taken twice)
         const allIds: number[] = this.getRecordsInternal()
-          .page.map((e) => e[fn.name] as number)
-          .sort()
-
-        const maxId = allIds.length > 0 ? allIds[allIds.length - 1] : 1
-        result[fn.name] = maxId + 1
+          .page.map((e) => Number(e[fn.name]))
+          .filter((n) => !Number.isNaN(n))
+        result[fn.name] = Math.max(0, ...allIds) + 1
       } else if (isKey && fn.type.toLocaleLowerCase() == 'guid') {
-        result[fn.name] = crypto.randomUUID()
+        result[fn.name] = newGuid()
       } else if (fn.identityLabel) {
-        const allRunningNumbers: number[] = this.getRecordsInternal()
-          .page.map((r) => {
-            const v: string = r[fn.name].toLocaleLowerCase()
-            if (v.length >= 3) {
-              if (v[v.length - 3] == '(' && v[v.length - 1] == ')') {
-                const rnV: string = v[v.length - 2].toLocaleString()
-                return Number.parseInt(rnV)
-              }
-            }
-            return 0
-          })
-          .sort()
-        const maxRn =
-          allRunningNumbers.length > 0 ? allRunningNumbers[allRunningNumbers.length - 1] : 0
+        const allRunningNumbers: number[] = this.getRecordsInternal().page.map((r) => {
+          const match = /\((\d+)\)$/.exec(String(r[fn.name] ?? ''))
+          return match ? Number.parseInt(match[1]) : 0
+        })
+        const maxRn = Math.max(0, ...allRunningNumbers)
         result[fn.name] = `New ${this.entitySchema.name} (${maxRn + 1})`
       } else {
         if (fn.defaultValue) {
@@ -126,12 +117,14 @@ export class ObjectGraphDataSource implements IDataSource {
   }
   entityDeleteMethod(entities: any[]) {
     for (let entity of entities) {
+      const records: any[] = this.objectGraph[this.propertyPath] ?? []
       const idx: number = EntitySchemaService.findIndexWithMatchingIdentity(
-        this.objectGraph[this.propertyPath],
+        records,
         entity,
         this.entitySchema,
       )
-      this.objectGraph[this.propertyPath].splice(idx, 1)
+      // splice(-1) removed the LAST record when the entity was not found
+      if (idx >= 0) records.splice(idx, 1)
     }
     this.onGraphChanged(this.objectGraph)
     return new Promise<boolean>((res) => res(true))
@@ -156,7 +149,7 @@ export class ObjectGraphDataSource implements IDataSource {
     pagingParams?: PagingParams,
     sortingParams?: SortingField[],
   ): PaginatedList {
-    let result: any[] = this.objectGraph[this.propertyPath]
+    let result: any[] = this.objectGraph[this.propertyPath] ?? []
     if (filter) {
       result = applyFilter(result, filter, this.entitySchema)
     }
@@ -165,14 +158,21 @@ export class ObjectGraphDataSource implements IDataSource {
         result,
         sortingParams,
         sortingParams.map((sp) => {
-          return { fieldType: this.entitySchema.fields.find((f) => f.name == sp.fieldName)!.type }
+          return {
+            fieldType:
+              this.entitySchema.fields.find(
+                (f) => f.name.toLocaleLowerCase() == sp.fieldName.toLocaleLowerCase(),
+              )?.type ?? 'string',
+          }
         }),
       )
     }
+    // total = all matching records, not the length of the page (the pager never showed page 2)
+    const total: number = result.length
     if (pagingParams) {
       result = applyPaging(result, pagingParams)
     }
-    return { page: result, total: result.length }
+    return { page: result, total: total }
   }
   getRecord(identityFields: object): Promise<object> {
     throw new Error('Method not implemented.')

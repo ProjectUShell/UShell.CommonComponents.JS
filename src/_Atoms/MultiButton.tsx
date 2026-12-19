@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react'
 import Dropdown from './Dropdown'
 import ChevronDown from '../components/shell-layout/_Icons/ChevronDown'
 import ChevrodnDownIcon from '../_Icons/ChevrodnDownIcon'
+import { newGuid } from '../utils/Guid'
 
 const MultiButton: React.FC<{
   buttons: { label: string; onClick: () => void }[]
@@ -12,7 +13,7 @@ const MultiButton: React.FC<{
 }> = ({ buttons, classNameButton, classNameBg, classNameHoverBorder, classNameDropdownBorder }) => {
   const [open, setOpen] = useState(false)
 
-  const id = useMemo(() => crypto.randomUUID(), [])
+  const id = useMemo(() => newGuid(), [])
   if (buttons.length == 0) return <></>
   return (
     <div

@@ -1,4 +1,4 @@
-import React, { createRef, useEffect, useId, useMemo, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 
 const Dropdown: React.FC<{
   setIsOpen?: (o: boolean) => void
@@ -15,7 +15,7 @@ const Dropdown: React.FC<{
   /** Attempt to set the maximum width of the dropdown to match the width of the element identified by refId */
   maxWidth?: boolean
 
-  /** Specifies the maximum height of the dropdown in pixels. If not provided, the dropdown will expand 
+  /** Specifies the maximum height of the dropdown in pixels. If not provided, the dropdown will expand
    * to fit the available space up to the bottom of the screen.
    */
   maxHeight?: number
@@ -43,30 +43,36 @@ const Dropdown: React.FC<{
     setRender((r) => r + 1)
   }, [minWidth])
 
+  // callers usually pass an inline setIsOpen: keep it in a ref so the listener is registered only once
+  const setIsOpenRef = useRef(setIsOpen)
+  setIsOpenRef.current = setIsOpen
+  const hasSetIsOpen: boolean = !!setIsOpen
+
   useEffect(() => {
-    if (!setIsOpen) {
+    if (!hasSetIsOpen) {
       return
     }
-    const handleEscape = (e: any) => {
+    const handleEscape = (e: KeyboardEvent) => {
       if (e.key == 'Esc' || e.key == 'Escape') {
-        setIsOpen(false)
+        setIsOpenRef.current?.(false)
       }
     }
     document.addEventListener('keydown', handleEscape)
 
     return () => {
-      window.removeEventListener('keydown', handleEscape)
+      document.removeEventListener('keydown', handleEscape)
     }
-  }, [setIsOpen])
+  }, [hasSetIsOpen])
 
   useEffect(() => {
     const el = document.getElementById(refId)
     if (!el) return
 
     const handleResizeOrScroll = () => setRender((r) => r + 1)
-    const resizeObserver = new ResizeObserver(handleResizeOrScroll)
+    const resizeObserver: ResizeObserver | null =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(handleResizeOrScroll) : null
 
-    resizeObserver.observe(el)
+    resizeObserver?.observe(el)
     window.addEventListener('resize', handleResizeOrScroll)
 
     let parent: HTMLElement | null = el.parentElement
@@ -79,9 +85,11 @@ const Dropdown: React.FC<{
     }
 
     return () => {
-      resizeObserver.disconnect()
+      resizeObserver?.disconnect()
       window.removeEventListener('resize', handleResizeOrScroll)
-      scrollListeners.forEach((scrollEl) => scrollEl.removeEventListener('scroll', handleResizeOrScroll))
+      scrollListeners.forEach((scrollEl) =>
+        scrollEl.removeEventListener('scroll', handleResizeOrScroll),
+      )
     }
   }, [refId])
 
@@ -103,9 +111,10 @@ const Dropdown: React.FC<{
     const el = document.getElementById(refId)
     if (!el) return undefined
     const tCheck = el.getBoundingClientRect().top + el.getBoundingClientRect().height
-    const t = el.getBoundingClientRect().top + (direction == 'y' ? el.getBoundingClientRect().height : 0)
+    const t =
+      el.getBoundingClientRect().top + (direction == 'y' ? el.getBoundingClientRect().height : 0)
 
-    const hThreshold = minHeight ? window.innerHeight - minHeight : window.innerHeight * 0.8;
+    const hThreshold = minHeight ? window.innerHeight - minHeight : window.innerHeight * 0.8
     if (tCheck <= hThreshold) {
       const fixedParent: HTMLElement | null = tryFindFixedParent(el)
       if (fixedParent) {
@@ -123,7 +132,7 @@ const Dropdown: React.FC<{
 
     const tCheck = el.getBoundingClientRect().top + el.getBoundingClientRect().height
     const t = el.getBoundingClientRect().top + el.getBoundingClientRect().height
-    const hThreshold = minHeight ? window.innerHeight - minHeight : window.innerHeight * 0.8;
+    const hThreshold = minHeight ? window.innerHeight - minHeight : window.innerHeight * 0.8
     if (tCheck > hThreshold) {
       const fixedParent: HTMLElement | null = tryFindFixedParent(el)
       if (fixedParent) {
@@ -213,7 +222,7 @@ const Dropdown: React.FC<{
             e.preventDefault()
             setIsOpen(false)
           }}
-          aria-label="Close dropdown"
+          aria-label='Close dropdown'
         ></button>
       )}
       <div className=''>

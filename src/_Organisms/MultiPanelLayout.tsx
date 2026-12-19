@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react'
+import { loadJson, saveJson } from '../_Utilities/SafeStorage'
 import ArrowUpIcon2 from '../_Icons/ArrowUpIcon2'
 import Tooltip from '../_Atoms/Tooltip'
 import Bars3Icon from '../_Icons/Bars3Icon'
@@ -13,6 +14,22 @@ class PanelItemInfo {
   title: string = ''
   container: 'left' | 'right' = 'left'
   icon: React.ReactNode
+}
+
+const defaultStorageKey = 'multiPanelLayout'
+
+function loadStoredLayout(storageKey: string): { left: string[]; right: string[] } {
+  const stored: any = loadJson<any>(storageKey, null)
+  const toStringArray = (v: any): string[] =>
+    Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []
+  if (!stored || typeof stored !== 'object') return { left: [], right: [] }
+  return { left: toStringArray(stored.left), right: toStringArray(stored.right) }
+}
+
+function clampIndex(index: number, length: number): number {
+  if (length <= 0) return 0
+  if (!Number.isFinite(index) || index < 0) return 0
+  return Math.min(index, length - 1)
 }
 
 const MultiPanelLayout: React.FC<{
@@ -38,6 +55,11 @@ const MultiPanelLayout: React.FC<{
   setRightVisible?: (value: boolean) => void
   setTopVisible?: (value: boolean) => void
   setBottomVisible?: (value: boolean) => void
+  /**
+   * localStorage key under which the assignment of the panel items to the left/right panel is stored.
+   * Set a distinct key when several MultiPanelLayouts are used (default 'multiPanelLayout').
+   */
+  storageKey?: string
 }> = ({
   topPanelContent,
   initialLeftPanelContent,
@@ -59,6 +81,7 @@ const MultiPanelLayout: React.FC<{
   setRightVisible,
   setTopVisible,
   setBottomVisible,
+  storageKey = defaultStorageKey,
 }) => {
   const [isTopPanelVisible, setTopPanelVisible] = useState(true)
   const [isLeftPanelVisible1, setLeftPanelVisible1] = useState(true)
@@ -95,19 +118,34 @@ const MultiPanelLayout: React.FC<{
     index: number
   }>({ visible: false, x: 0, y: 0, panel: 'left', index: -1 })
 
-  const [r, setR] = useState(0)
+  const contextMenuRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (!Array.isArray(leftPanelContent)) return
     if (!Array.isArray(rightPanelContent)) return
-    localStorage.setItem(
-      'multiPanelLayout',
-      JSON.stringify({
-        left: leftPanelContent.map((x) => x.title),
-        right: rightPanelContent.map((x) => x.title),
-      }),
-    )
-  }, [leftPanelContent, rightPanelContent])
+    saveJson(storageKey, {
+      left: leftPanelContent.map((x) => x.title),
+      right: rightPanelContent.map((x) => x.title),
+    })
+  }, [leftPanelContent, rightPanelContent, storageKey])
+
+  // the context menu closes on outside click and Escape (not only on mouse leave)
+  useEffect(() => {
+    if (!contextMenu.visible) return
+    const onMouseDown = (e: MouseEvent) => {
+      if (contextMenuRef.current && contextMenuRef.current.contains(e.target as Node)) return
+      handleCloseContextMenu()
+    }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' || e.key === 'Esc') handleCloseContextMenu()
+    }
+    document.addEventListener('mousedown', onMouseDown)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('mousedown', onMouseDown)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [contextMenu.visible])
 
   // useEffect(() => {
   //   setR((x) => x + 1)
@@ -152,13 +190,10 @@ const MultiPanelLayout: React.FC<{
   }
 
   function getInitialLeftPanelContent(): React.ReactNode | PanelItemInfo[] {
-    if (!initialLeftPanelContent) return <></>
+    // null instead of <></>: a fragment is truthy and an empty panel would be rendered
+    if (!initialLeftPanelContent) return null
     if (!Array.isArray(initialLeftPanelContent)) return initialLeftPanelContent
-    const multiPanelLayoutJson = localStorage.getItem('multiPanelLayout')
-    // if (!multiPanelLayoutJson) return initialLeftPanelContent
-    const multiPanelLayout: { left: string[]; right: string[] } = multiPanelLayoutJson
-      ? JSON.parse(multiPanelLayoutJson)
-      : { left: [], right: [] }
+    const multiPanelLayout: { left: string[]; right: string[] } = loadStoredLayout(storageKey)
     const result: PanelItemInfo[] = []
     initialLeftPanelContent.forEach((item, index) => {
       if (!multiPanelLayout.right.includes(item.title)) {
@@ -195,12 +230,9 @@ const MultiPanelLayout: React.FC<{
   }
 
   function getInitialRightPanelContent(): React.ReactNode | PanelItemInfo[] {
-    if (!initialRightPanelContent) return <></>
+    if (!initialRightPanelContent) return null
     if (!Array.isArray(initialRightPanelContent)) return initialRightPanelContent
-    const multiPanelLayoutJson = localStorage.getItem('multiPanelLayout')
-    const multiPanelLayout: { left: string[]; right: string[] } = multiPanelLayoutJson
-      ? JSON.parse(multiPanelLayoutJson)
-      : { left: [], right: [] }
+    const multiPanelLayout: { left: string[]; right: string[] } = loadStoredLayout(storageKey)
     const result: PanelItemInfo[] = []
     initialRightPanelContent.forEach((item, index) => {
       if (!multiPanelLayout.left.includes(item.title)) {
@@ -232,21 +264,46 @@ const MultiPanelLayout: React.FC<{
     setContextMenu({ visible: true, x: e.clientX, y: e.clientY, panel, index })
   }
 
+  /**
+   * Moves a panel item to the other panel (immutable updates, the state arrays are never mutated).
+   * Returns false when nothing was moved (invalid index, panel content is no item list).
+   */
+  function moveItemToOtherPanel(sourcePanel: 'left' | 'right', index: number): boolean {
+    if (!Array.isArray(leftPanelContent) || !Array.isArray(rightPanelContent)) return false
+    const source: PanelItemInfo[] = sourcePanel === 'left' ? leftPanelContent : rightPanelContent
+    const target: PanelItemInfo[] = sourcePanel === 'left' ? rightPanelContent : leftPanelContent
+    if (!Number.isInteger(index) || index < 0 || index >= source.length) return false
+    const item: PanelItemInfo | undefined = source[index]
+    if (!item) return false
+
+    const newSource: PanelItemInfo[] = source.filter((_, i) => i !== index)
+    const newTarget: PanelItemInfo[] = [...target, item]
+    const sourceActiveIndex: number = sourcePanel === 'left' ? leftPanelIndex : rightPanelIndex
+    // keep the active item of the source panel active (it shifts when an earlier item was removed)
+    const newSourceIndex: number = clampIndex(
+      index < sourceActiveIndex ? sourceActiveIndex - 1 : sourceActiveIndex,
+      newSource.length,
+    )
+    // the moved item becomes the active item of the target panel
+    const newTargetIndex: number = newTarget.length - 1
+
+    if (sourcePanel === 'left') {
+      setLeftPanelContent(newSource)
+      setRightPanelContent(newTarget)
+      setLeftPanelIndex(newSourceIndex)
+      setRightPanelIndex(newTargetIndex)
+    } else {
+      setRightPanelContent(newSource)
+      setLeftPanelContent(newTarget)
+      setRightPanelIndex(newSourceIndex)
+      setLeftPanelIndex(newTargetIndex)
+    }
+    return true
+  }
+
   const handleMoveToOtherPanel = () => {
     const { panel, index } = contextMenu
-    if (panel === 'left' && Array.isArray(leftPanelContent)) {
-      const item = (leftPanelContent as PanelItemInfo[]).splice(index, 1)[0]
-      if (Array.isArray(rightPanelContent)) {
-        ;(rightPanelContent as PanelItemInfo[]).push(item)
-        setRightPanelContent && setRightPanelContent([...rightPanelContent])
-      }
-    } else if (panel === 'right' && Array.isArray(rightPanelContent)) {
-      const item = (rightPanelContent as PanelItemInfo[]).splice(index, 1)[0]
-      if (Array.isArray(leftPanelContent)) {
-        ;(leftPanelContent as PanelItemInfo[]).push(item)
-        setLeftPanelContent && setLeftPanelContent([...leftPanelContent])
-      }
-    }
+    moveItemToOtherPanel(panel, index)
     setContextMenu({ visible: false, x: 0, y: 0, panel: 'left', index: -1 })
   }
 
@@ -269,20 +326,17 @@ const MultiPanelLayout: React.FC<{
 
   function getLeftPanelContent(): React.ReactNode {
     if (Array.isArray(leftPanelContent)) {
+      const activeItem: PanelItemInfo | undefined =
+        leftPanelContent[clampIndex(leftPanelIndex, leftPanelContent.length)]
+      if (!activeItem) return null
       return (
         <div className='flex flex-col h-full border-0 border-blue-400'>
           <div className='h-full border-0 border-red-400'>
             <div className='flex flex-col items-center h-full  border-0'>
               <div className='self-start flex justify-start border-0 pt-2 pb-1 pl-4 uppercase text-xs'>
-                {leftPanelContent[leftPanelIndex].title}
+                {activeItem.title}
               </div>
-              {leftPanelContent[leftPanelIndex].container == 'left'
-                ? (initialLeftPanelContent as PanelItem[]).find(
-                    (x) => x.title == leftPanelContent[leftPanelIndex].title,
-                  )?.content
-                : (initialRightPanelContent as PanelItem[]).find(
-                    (x) => x.title == leftPanelContent[leftPanelIndex].title,
-                  )?.content}
+              {findPanelItem(activeItem)?.content}
             </div>
           </div>
         </div>
@@ -290,6 +344,13 @@ const MultiPanelLayout: React.FC<{
     } else {
       return leftPanelContent
     }
+  }
+
+  /** finds the original PanelItem (with its content) of a (possibly moved) panel item */
+  function findPanelItem(item: PanelItemInfo): PanelItem | undefined {
+    const items = item.container == 'left' ? initialLeftPanelContent : initialRightPanelContent
+    if (!Array.isArray(items)) return undefined
+    return (items as PanelItem[]).find((x) => x.title == item.title)
   }
 
   function getLeftTabs(): React.ReactNode[] {
@@ -309,14 +370,16 @@ const MultiPanelLayout: React.FC<{
         </div>,
       ]
     }
-    return (leftPanelContent as PanelItemInfo[]).map((item, index) => {
+    if (!Array.isArray(leftPanelContent)) return []
+    const activeLeftIndex: number = clampIndex(leftPanelIndex, leftPanelContent.length)
+    return leftPanelContent.map((item, index) => {
       return (
         <div
-          key={index}
+          key={item.title}
           id={'leftPanelTab' + index}
           className={`flex items-center cursor-pointer p-1 bg-navigation dark:bg-navigationDark
             ${
-              index == leftPanelIndex
+              index == activeLeftIndex
                 ? isLeftPanelVisible
                   ? 'border-l-2 border-prim4 dark:border-prim8'
                   : 'pl-1.5'
@@ -327,10 +390,13 @@ const MultiPanelLayout: React.FC<{
           draggable
           onDragStart={(e) => handleDragStart(e, 'left', index)}
           onDragOver={(e) => e.preventDefault()}
-          onDrop={(e) => handleDrop(e, 'left')}
+          onDrop={(e) => {
+            e.stopPropagation()
+            handleDrop(e, 'left')
+          }}
           onContextMenu={(e) => handleContextMenu(e, 'left', index)}
           onClick={() => {
-            if (leftPanelIndex == index) {
+            if (activeLeftIndex == index) {
               setLeftPanelVisible(!isLeftPanelVisible)
             }
             if (!isLeftPanelVisible) setLeftPanelVisible(true)
@@ -353,21 +419,18 @@ const MultiPanelLayout: React.FC<{
 
   function getRightPanelContent(): React.ReactNode {
     if (Array.isArray(rightPanelContent)) {
+      const activeRightIndex: number = clampIndex(rightPanelIndex, rightPanelContent.length)
       return (
         <div>
           {rightPanelContent.map((item, index) => {
             return (
-              <div key={index}>
-                {index == rightPanelIndex && (
+              <div key={item.title}>
+                {index == activeRightIndex && (
                   <div className='flex flex-col items-center'>
                     <div className='self-start flex justify-start border-0 pt-2 pb-1 pl-4 uppercase text-xs'>
                       {item.title}
                     </div>
-                    {item.container == 'right'
-                      ? (initialRightPanelContent as PanelItem[]).find((x) => x.title == item.title)
-                          ?.content
-                      : (initialLeftPanelContent as PanelItem[]).find((x) => x.title == item.title)
-                          ?.content}
+                    {findPanelItem(item)?.content}
                   </div>
                 )}
               </div>
@@ -397,14 +460,16 @@ const MultiPanelLayout: React.FC<{
         </div>,
       ]
     }
-    return (rightPanelContent as PanelItem[]).map((item, index) => {
+    if (!Array.isArray(rightPanelContent)) return []
+    const activeRightIndex: number = clampIndex(rightPanelIndex, rightPanelContent.length)
+    return rightPanelContent.map((item, index) => {
       return (
         <div
-          key={index}
+          key={item.title}
           id={'rightPanelTab' + index}
           className={`flex items-center cursor-pointer p-1 bg-navigation dark:bg-navigationDark
             ${
-              index == rightPanelIndex
+              index == activeRightIndex
                 ? isRightPanelVisible
                   ? 'border-r-2 border-prim5 dark:border-prim8'
                   : 'pr-1.5'
@@ -415,10 +480,13 @@ const MultiPanelLayout: React.FC<{
           draggable
           onDragStart={(e) => handleDragStart(e, 'right', index)}
           onDragOver={(e) => e.preventDefault()}
-          onDrop={(e) => handleDrop(e, 'right')}
+          onDrop={(e) => {
+            e.stopPropagation()
+            handleDrop(e, 'right')
+          }}
           onContextMenu={(e) => handleContextMenu(e, 'right', index)}
           onClick={() => {
-            if (rightPanelIndex == index) {
+            if (activeRightIndex == index) {
               setRightPanelVisible(!isRightPanelVisible)
             }
             if (!isRightPanelVisible) setRightPanelVisible(true)
@@ -437,29 +505,14 @@ const MultiPanelLayout: React.FC<{
   }
 
   const handleDrop = (e: React.DragEvent, targetPanel: string) => {
-    const sourcePanel = e.dataTransfer.getData('panel')
-    const index = parseInt(e.dataTransfer.getData('index'))
+    e.preventDefault()
+    const sourcePanel = e.dataTransfer?.getData('panel')
+    const index = parseInt(e.dataTransfer?.getData('index') ?? '', 10)
 
+    if (sourcePanel !== 'left' && sourcePanel !== 'right') return
     if (sourcePanel === targetPanel) return
+    if (!moveItemToOtherPanel(sourcePanel, index)) return
 
-    if (sourcePanel === 'left' && Array.isArray(leftPanelContent)) {
-      const item = (leftPanelContent as PanelItemInfo[]).splice(index, 1)[0]
-      if (Array.isArray(rightPanelContent)) {
-        ;(rightPanelContent as PanelItemInfo[]).push(item)
-        setRightPanelContent && setRightPanelContent([...rightPanelContent])
-        setRightPanelIndex(index + 1)
-      }
-    } else if (sourcePanel === 'right' && Array.isArray(rightPanelContent)) {
-      const item = (rightPanelContent as PanelItemInfo[]).splice(index, 1)[0]
-      if (Array.isArray(leftPanelContent)) {
-        ;(leftPanelContent as PanelItemInfo[]).push(item)
-        setLeftPanelContent && setLeftPanelContent([...leftPanelContent])
-        setLeftPanelIndex(index + 1)
-      }
-    }
-
-    // setLeftPanelIndex(0)
-    // setRightPanelIndex(0)
     setLeftPanelVisible(true)
     setRightPanelVisible(true)
   }
@@ -508,9 +561,9 @@ const MultiPanelLayout: React.FC<{
         {leftPanelContent && (
           <div
             ref={leftPanelRef}
-            className={`p-0 overflow-auto relative  ${isLeftPanelVisible && classNameBorder} ${
+            className={`p-0 overflow-auto relative  ${isLeftPanelVisible ? classNameBorder : ''} ${
               isLeftPanelVisible ? 'border-r ' : 'border-0 border-red-400 overflow-hidden '
-            } ${!resizing && 'transition-all'} `}
+            } ${!resizing ? 'transition-all' : ''} `}
             style={{
               width: isLeftPanelVisible ? leftPanelWidth : 0,
               // transitionProperty: 'width',
@@ -568,9 +621,9 @@ const MultiPanelLayout: React.FC<{
           (!Array.isArray(rightPanelContent) || rightPanelContent.length > 0) && (
             <div
               ref={rightPanelRef}
-              className={`p-0 overflow-auto relative ${isRightPanelVisible && classNameBorder} ${
+              className={`p-0 overflow-auto relative ${isRightPanelVisible ? classNameBorder : ''} ${
                 isRightPanelVisible ? 'border-l' : 'border-0 border-red-400 overflow-hidden'
-              } ${!resizing && 'transition-all'} `}
+              } ${!resizing ? 'transition-all' : ''} `}
               style={{
                 width: isRightPanelVisible ? rightPanelWidth : 0,
                 // transitionProperty: 'width',
@@ -649,7 +702,9 @@ const MultiPanelLayout: React.FC<{
       )}
       {contextMenu.visible && (
         <div
-          className='fixed text-sm bg-content dark:bg-conetnDark border-contentBorder dark:border-contentBorderDark shadow-md p-1 rounded-md'
+          ref={contextMenuRef}
+          role='menu'
+          className='fixed z-50 text-sm bg-content dark:bg-contentDark border-contentBorder dark:border-contentBorderDark shadow-md p-1 rounded-md'
           style={{
             top: contextMenu.y,
             left: contextMenu.panel === 'left' ? contextMenu.x : undefined,
@@ -658,6 +713,7 @@ const MultiPanelLayout: React.FC<{
           onMouseLeave={handleCloseContextMenu}
         >
           <button
+            role='menuitem'
             className='block w-full text-left px-2 py-1 hover:bg-contentHover dark:hover:bg-contentHoverDark rounded-sm'
             onClick={handleMoveToOtherPanel}
           >

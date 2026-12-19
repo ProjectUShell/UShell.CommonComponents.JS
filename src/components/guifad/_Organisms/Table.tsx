@@ -16,6 +16,7 @@ import ChevrodnDownIcon from '../../../_Icons/ChevrodnDownIcon'
 import ChevronRightIcon from '../../../_Icons/ChevronRightIcon'
 import { EntitySchema, FieldSchema } from 'fusefx-modeldescription'
 import { useCallback } from 'react'
+import { newGuid } from '../../../utils/Guid'
 
 function getEntitySchemaFromColumns(columns: TableColumn[]): EntitySchema {
   const fields: FieldSchema[] = columns.map((c) => {
@@ -26,6 +27,47 @@ function getEntitySchemaFromColumns(columns: TableColumn[]): EntitySchema {
   result.fields = fields
   result.name = 'TableEntity'
   return result
+}
+
+function parseDateValue(v: any): Date | null {
+  if (v === undefined || v === null || v === '') return null
+  if (v instanceof Date) return Number.isNaN(v.getTime()) ? null : v
+  if (typeof v == 'string') {
+    // a pure date ('YYYY-MM-DD') is a calendar day: parse it as local date, not as UTC midnight
+    const m: RegExpMatchArray | null = v.match(/^(\d{4})-(\d{2})-(\d{2})$/)
+    if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]))
+  }
+  const d: Date = new Date(v)
+  return Number.isNaN(d.getTime()) ? null : d
+}
+
+/**
+ * Type aware display value of a cell (used when a column has no onRenderCell):
+ * booleans as Yes/No, dates as localized date, null/undefined as empty text.
+ */
+export function formatCellValue(v: any, fieldType: string | undefined): any {
+  if (v === undefined || v === null) return ''
+  const t: string = (fieldType || '').toLocaleLowerCase()
+  if (t == 'bool' || t == 'boolean') {
+    return v === true || v === 'true' || v === 1 ? 'Yes' : 'No'
+  }
+  if (t == 'date' || t == 'datetime') {
+    const d: Date | null = parseDateValue(v)
+    // unparsable values are shown as they are instead of 'Invalid Date'
+    return d ? d.toLocaleDateString('de') : String(v)
+  }
+  if (typeof v == 'object' && !React.isValidElement(v)) {
+    return v instanceof Date ? v.toLocaleDateString('de') : JSON.stringify(v)
+  }
+  return v
+}
+
+interface DisplayRow {
+  record: any
+  depth: number
+  hasChildren: boolean
+  /** position of the parent row in the display order, -1 for root rows */
+  parentPos: number
 }
 
 export interface TableColumn {
@@ -106,13 +148,14 @@ const Table: React.FC<{
   showTree = true,
   pageSizes = [10, 20, 50],
 }) => {
-  const [selectedRows, setSelectedRows] = useState<{ [index: number]: boolean } | null>(null)
+  // the selection is kept by row key (id), not by row index: indices change on delete, paging and tree sorting
+  const [selectedKeys, setSelectedKeys] = useState<string[]>([])
   const [filterVisible, setFilterVisible] = useState<{ [c: string]: boolean }>({})
   const [filterByColumn, setFilterByColumn] = useState<{ [c: string]: LogicalExpression }>(
     initialFilters ? initialFilters : {},
   )
   const [sortingParams, setSortingParams] = useState<SortingField[]>([])
-  const [rowExpanded, setRowExpanded] = useState<{ [r: number]: boolean }>({})
+  const [rowExpanded, setRowExpanded] = useState<{ [rowKey: string]: boolean }>({})
   const [reRender, setReRender] = useState(0)
   const [lastWidth, setLastWidth] = useState(window.innerWidth)
   const [widthDelta, setWidthDelta] = useState(0)
@@ -124,7 +167,7 @@ const Table: React.FC<{
   const [dragStartX, setDragStartX] = useState(0)
 
   // nesting
-  const [rowOpenState, setRowOpenState] = useState<{ [rowIndex: number]: boolean }>({})
+  const [rowOpenState, setRowOpenState] = useState<{ [rowKey: string]: boolean }>({})
 
   // column order
   const [draggedColKey, setDraggedColKey] = useState<string | null>(null)
@@ -151,36 +194,47 @@ const Table: React.FC<{
     setSortingParams(initialSortingParams)
   }, [initialSortingParams])
 
-  const finalSelectedRows0: { [index: number]: boolean } = useMemo(() => {
-    if (selectedRows) return selectedRows
-    function getIdInternal(e: any): any {
-      let res: any = null
-      if (getId) {
-        res = getId(e)
-      } else {
-        let idField = 'id'
-        if (!(idField in e)) {
-          idField = 'Id'
+  // records without id get a synthetic key bound to the object identity
+  const syntheticKeys = useRef(new WeakMap<object, string>())
+  const syntheticKeyCounter = useRef(0)
+  const getRowKey = useCallback(
+    (r: any): string => {
+      let id: any = undefined
+      if (r !== null && r !== undefined) {
+        if (getId) {
+          id = getId(r)
+        } else if (typeof r == 'object') {
+          id = 'id' in r ? r.id : r.Id
         }
-        res = e[idField]
       }
-      return res
-    }
-    function getIntialSelectedRows(): { [index: number]: boolean } {
-      if (!selectedRecords) {
-        return []
+      if (id !== undefined && id !== null) {
+        return typeof id == 'object' ? 'k' + JSON.stringify(id) : 'k' + String(id)
       }
-      const newSr: { [index: number]: boolean } = {}
-      for (let selectedRecord of selectedRecords) {
-        const i: number = (records || []).findIndex(
-          (r) => getIdInternal(r) == getIdInternal(selectedRecord),
-        )
-        newSr[i] = true
+      if (r !== null && typeof r == 'object') {
+        let key: string | undefined = syntheticKeys.current.get(r)
+        if (!key) {
+          syntheticKeyCounter.current++
+          key = '__row_' + syntheticKeyCounter.current
+          syntheticKeys.current.set(r, key)
+        }
+        return key
       }
-      return newSr
-    }
-    return getIntialSelectedRows()
-  }, [selectedRows, selectedRecords])
+      return '__value_' + String(r)
+    },
+    [getId],
+  )
+
+  // take over the selection given by the parent whenever it really changes
+  const lastSelectedRecordsSignature = useRef<string | null>(null)
+  useEffect(() => {
+    const keys: string[] = Array.isArray(selectedRecords)
+      ? selectedRecords.map((sr: any) => getRowKey(sr))
+      : []
+    const signature: string = JSON.stringify(keys)
+    if (signature === lastSelectedRecordsSignature.current) return
+    lastSelectedRecordsSignature.current = signature
+    setSelectedKeys(keys)
+  }, [selectedRecords, getRowKey])
 
   useEffect(() => {
     approxColumnWidth()
@@ -292,56 +346,59 @@ const Table: React.FC<{
     window.addEventListener('mouseup', onMouseUp)
   }
 
-  function onRowClick(i: number, e: any) {
+  function onRowClick(rowKey: string, e: any) {
     e.preventDefault()
     e.stopPropagation()
     if (e.target.tagName == 'path' || e.target.tagName == 'svg') {
       return
     }
-    const newSelectedValue = !finalSelectedRows[i]
+    const newSelectedValue = !selectedKeySet.has(rowKey)
     if (!e.ctrlKey && !newSelectedValue) return
-    const newSr = e.ctrlKey ? { ...finalSelectedRows } : {}
-    newSr[i] = newSelectedValue
-    setSelectedRows((sr) => {
-      return newSr
-    })
-    const selectedRecords1: any[] = filteredRecords.filter((r, i) => newSr[i])
+    let newKeys: string[] = e.ctrlKey ? selectedKeys.filter((k) => k !== rowKey) : []
+    if (newSelectedValue) newKeys.push(rowKey)
+    // only rows that are displayed can be selected
+    newKeys = newKeys.filter((k) => rows.some((row) => row.key === k))
+    setSelectedKeys(newKeys)
+    const selectedRecords1: any[] = rows
+      .filter((row) => newKeys.includes(row.key))
+      .map((row) => row.record)
 
     if (onSelectedRecordsChange) {
       onSelectedRecordsChange(selectedRecords1)
     }
   }
 
-  function onRowDoubleClick(i: number, e: any) {
-    console.log('dbl click')
+  function onRowDoubleClick(record: any) {
     if (!onRecordEnter) {
       return
     }
-    onRecordEnter(records[i])
+    // the displayed (filtered / sorted / tree ordered) record, not records[i]
+    onRecordEnter(record)
   }
 
   function toggleSorting(colKey: string) {
-    const newSortingParams = [...sortingParams]
-    const currentSortingField: SortingField | undefined = newSortingParams?.find(
+    // new objects: the sorting fields may belong to the parent's state (initialSortingParams)
+    const currentSortingField: SortingField | undefined = sortingParams?.find(
       (sf) => sf.fieldName == colKey,
     )
+    let changedField: SortingField
+    let newSortingParams: SortingField[]
     if (!currentSortingField) {
-      newSortingParams.push({ fieldName: colKey, descending: false })
+      changedField = { fieldName: colKey, descending: false }
+      newSortingParams = [...sortingParams, changedField]
     } else if (currentSortingField.descending) {
-      newSortingParams.splice(newSortingParams.indexOf(currentSortingField), 1)
-      currentSortingField.descending = false
+      changedField = { ...currentSortingField, descending: false }
+      newSortingParams = sortingParams.filter((sf) => sf !== currentSortingField)
     } else {
-      currentSortingField.descending = true
+      changedField = { ...currentSortingField, descending: true }
+      newSortingParams = sortingParams.map((sf) => (sf === currentSortingField ? changedField : sf))
     }
     setSortingParams(newSortingParams)
 
     if (!onSortingParamsChange) {
       return
     }
-    onSortingParamsChange(
-      newSortingParams,
-      currentSortingField ? currentSortingField : { fieldName: colKey, descending: false },
-    )
+    onSortingParamsChange(newSortingParams, changedField)
   }
 
   function onSetFilterVisible(c: string, v: boolean) {
@@ -380,94 +437,32 @@ const Table: React.FC<{
     setLastWidth(currentWidth)
   }
 
-  function getDisplay(v: any, c: TableColumn, test: any) {
+  function getDisplay(v: any, c: TableColumn, record: any) {
     if (c.onRenderCell) {
-      return c.onRenderCell(v, null)
+      return c.onRenderCell(v, record)
     }
-    if (c.fieldType.toLocaleLowerCase() == 'bool' || c.fieldType.toLocaleLowerCase() == 'boolean') {
-      return v ? 'Yes' : 'No'
-    }
-    if (
-      c.fieldType.toLocaleLowerCase() == 'date' ||
-      c.fieldType.toLocaleLowerCase() == 'datetime'
-    ) {
-      // cons
-      return new Date(v).toLocaleDateString('de')
-    }
-    return v
-    // if (!test) {
-    //   return v
-    // }
-    // if (!v) {
-    //   return v
-    // }
-    // if (!v.length) {
-    //   return v
-    // }
-    // if (!c.maxCellLength) {
-    //   return v
-    // }
-    // const charLength = 0.875 * 4
-    // const vLength = charLength * v.length
-    // const maxCellLength: number = c.maxCellLength ? c.maxCellLength : 20
-    // const maxVLength = maxCellLength * charLength
-
-    // if (maxVLength < test?.offsetWidth) {
-    //   return v
-    // }
-    // const textWidth = getTextWidth(v, getCanvasFont(test)) + 50
-    // if (textWidth > test.clientWidth) {
-    //   const textLength = v.length
-    //   let desiredWidth: number = maxCellLength > test.clientWidth ? maxCellLength : test.clientWidth
-    //   if (widthDelta < 0) {
-    //     desiredWidth = ((currentWidth + widthDelta) / currentWidth) * test.clientWidth
-    //     if (desiredWidth < maxCellLength) {
-    //       desiredWidth = maxCellLength
-    //     }
-    //     // desiredWidth = maxCellLength
-    //   }
-    //   if (widthDelta == 0) {
-    //     desiredWidth = maxCellLength
-    //   }
-    //   const ratio = desiredWidth / textWidth
-    //   const desiredTextLength: number = ratio * textLength
-    //   const s: string = v
-    //   return v
-    //   return s.substring(0, desiredTextLength)
-    //   return s.substring(0, desiredTextLength - 3) + '...'
-    // }
-    // return v
-    // if (v.length > maxCellLength) {
-    //   const s: string = v
-    //   return s.substring(0, maxCellLength) + '...'
-    // }
-    // return v
+    return formatCellValue(v, c.fieldType)
   }
 
   function onColumnFilterChange(columnFilter: LogicalExpression | null, column: TableColumn) {
     if (!onFilterChanged && !useClientFilter) {
       return
     }
+    const newFilterByColumn: { [c: string]: LogicalExpression } = { ...filterByColumn }
     if (columnFilter) {
-      filterByColumn[column.fieldName] = columnFilter
+      newFilterByColumn[column.fieldName] = columnFilter
     } else {
-      delete filterByColumn[column.fieldName]
+      delete newFilterByColumn[column.fieldName]
     }
-    setFilterByColumn({ ...filterByColumn })
-    setFilterVisible((fv) => {
-      fv[column.fieldName] = false
-      return { ...fv }
-    })
+    setFilterByColumn(newFilterByColumn)
+    setFilterVisible((fv) => ({ ...fv, [column.fieldName]: false }))
     if (onFilterChanged) {
-      onFilterChanged(filterByColumn)
+      onFilterChanged(newFilterByColumn)
     }
   }
 
-  function onToggleRowExpand(r: number) {
-    setRowExpanded((re) => {
-      re[r] = !re[r]
-      return { ...re }
-    })
+  function onToggleRowExpand(rowKey: string) {
+    setRowExpanded((re) => ({ ...re, [rowKey]: !re[rowKey] }))
   }
 
   const handleResize1 = (key: string, widthDelta: number) => {
@@ -476,9 +471,9 @@ const Table: React.FC<{
     if (newWidth < 150) return
     newWidths[key] = Math.max(dragStartWidth + widthDelta, 150)
     // setColumnWidths({ ...columnWidths, [key]: dragStartWidth + newWidth })
-    const idx: number = columns.findIndex((c) => c.key == key)
-    if (idx >= 0 && idx < columns.length - 1) {
-      const nextKey: string = columns[idx + 1].key
+    const idx: number = orderedColumns.findIndex((c) => c.key == key)
+    if (idx >= 0 && idx < orderedColumns.length - 1) {
+      const nextKey: string = orderedColumns[idx + 1].key
       const newNextWidth: number = Math.max(dragStartWidthNext - widthDelta, 150)
       // console.log('newNextWidth', newNextWidth)
       // console.log('newWidth', newWidth)
@@ -493,9 +488,9 @@ const Table: React.FC<{
     const newWidth: number = dragStartWidthRef.current + widthDelta
     if (newWidth < 150) return
     newWidths[key] = Math.max(dragStartWidthRef.current + widthDelta, 150)
-    const idx: number = columns.findIndex((c) => c.key == key)
-    if (idx >= 0 && idx < columns.length - 1) {
-      const nextKey: string = columns[idx + 1].key
+    const idx: number = orderedColumns.findIndex((c) => c.key == key)
+    if (idx >= 0 && idx < orderedColumns.length - 1) {
+      const nextKey: string = orderedColumns[idx + 1].key
       const newNextWidth: number = Math.max(dragStartWidthNextRef.current - widthDelta, 150)
       newWidths[nextKey] = newNextWidth
     }
@@ -507,9 +502,9 @@ const Table: React.FC<{
   }
 
   const getColumnWidthNext = (key: string) => {
-    const idx: number = columns.findIndex((c) => c.key == key)
-    if (idx >= 0 && idx < columns.length - 1) {
-      const nextKey: string = columns[idx + 1].key
+    const idx: number = orderedColumns.findIndex((c) => c.key == key)
+    if (idx >= 0 && idx < orderedColumns.length - 1) {
+      const nextKey: string = orderedColumns[idx + 1].key
       return columnWidths[nextKey] || 150 // Default width if not defined
     }
     return 0
@@ -535,7 +530,8 @@ const Table: React.FC<{
     columns.forEach((c) => {
       if (!(c.key in columnWidths)) {
         // console.log(`columnwidth ${c.key}`, document.getElementById(`column_${c.key}`)?.clientWidth)
-        columnWidths[c.key] = document.getElementById(`column_${c.key}`)!.clientWidth
+        const el: HTMLElement | null = document.getElementById(`column_${c.key}`)
+        if (el) columnWidths[c.key] = el.clientWidth
       }
     })
   }
@@ -555,7 +551,7 @@ const Table: React.FC<{
     columns.forEach((c) => {
       if (!(c.key in initialColumnWidths)) {
         // console.log(`columnwidth ${c.key}`, document.getElementById(`column_${c.key}`)?.clientWidth)
-        initialColumnWidths[c.key] = document.getElementById(`column_${c.key}`)!.clientWidth
+        initialColumnWidths[c.key] = document.getElementById(`column_${c.key}`)?.clientWidth ?? 0
         tableWidth += initialColumnWidths[c.key]
       }
     })
@@ -568,176 +564,102 @@ const Table: React.FC<{
     })
   }
 
-  function isRowOpen(rowIndex: number): boolean {
-    if (!isParent) return true
-    if (!(rowIndex in rowOpenState)) return true
-    return rowOpenState[rowIndex]
-  }
-
-  function isParentRowOpen1(recordIndex: number): boolean {
-    if (!isParent) return true
-    const parentIndex: number = nestingInfo[recordIndex].parentIndex
-    if (parentIndex == undefined || parentIndex == -1) return true
-
-    return isRowOpen(parentIndex) && isParentRowOpen1(parentIndex)
-  }
-
-  function toggleRopOpen(rowIndex: number): void {
-    if (!isParent) return
-    if (!(rowIndex in rowOpenState)) {
-      rowOpenState[rowIndex] = false
-    } else {
-      rowOpenState[rowIndex] = !rowOpenState[rowIndex]
-    }
-    setRowOpenState({ ...rowOpenState })
-  }
-
-  function getNestingDepth(record: any): number {
-    const parentIndex: number = record.parentIndex
-    if (parentIndex == undefined || parentIndex == -1) return 0
-    const parent: any = filteredRecords[parentIndex]
-    return 1 + getNestingDepth(parent)
-  }
-  function getNestingDepth1(recordIndex: number): number {
-    const parentIndex: number = nestingInfo[recordIndex].parentIndex
-    if (parentIndex == undefined || parentIndex == -1) return 0
-    const parent: any = filteredRecords[parentIndex]
-    return 1 + getNestingDepth1(parentIndex)
-  }
-
   const refId: string = useMemo(() => {
-    return 'UShell_Table_' + crypto.randomUUID()
+    return 'UShell_Table_' + newGuid()
   }, [])
 
+  const clientSorting: boolean = !onSortingParamsChange
   // records can be null/undefined while loading or after a failed request
-  let filteredRecords: any[] = records || []
-  let finalSelectedRows: { [index: number]: boolean } = finalSelectedRows0
-  if (useClientFilter) {
-    for (let f in filterByColumn) {
-      // apply the column filters one after another (combined with AND)
-      filteredRecords = applyFilter(
-        filteredRecords,
-        filterByColumn[f],
-        getEntitySchemaFromColumns(columns),
+  const filteredRecords: any[] = useMemo(() => {
+    let result: any[] = records || []
+    if (useClientFilter) {
+      for (let f in filterByColumn) {
+        // apply the column filters one after another (combined with AND)
+        result = applyFilter(result, filterByColumn[f], getEntitySchemaFromColumns(columns))
+      }
+    }
+    if (clientSorting && sortingParams && sortingParams.length > 0) {
+      result = applySorting(
+        result,
+        sortingParams,
+        sortingParams.map((sp) => columns.find((c) => c.fieldName == sp.fieldName)!),
       )
     }
-  }
+    return result
+  }, [records, useClientFilter, filterByColumn, clientSorting, sortingParams, columns])
 
-  if (!onSortingParamsChange && sortingParams) {
-    filteredRecords = applySorting(
-      filteredRecords,
-      sortingParams,
-      sortingParams.map((sp) => columns.find((c) => c.fieldName == sp.fieldName)!),
-    )
-  }
-
-  function sortAgainstNesting1(
-    sortedRecords: any,
-    nestingDepths: any,
-    nestingDepth: number,
-    parentIndex: number,
-  ) {
-    if (!(nestingDepth in nestingDepths)) return
-    const recordsOfNestingDepth: any[] = nestingDepths[nestingDepth]
-    recordsOfNestingDepth.forEach((r) => {
-      if (r.parentIndex == parentIndex) {
-        sortedRecords.push(r)
-        sortAgainstNesting1(sortedRecords, nestingDepths, nestingDepth + 1, r.initialIndex)
-      }
-    })
-  }
-
-  function sortAgainstNesting() {
-    const sortedRecords: any[] = []
-    const nestingDepths: { [nestingDepth: number]: any[] } = {}
-    let i = 0
-    for (let r of filteredRecords) {
-      r.initialIndex = i
-      i++
-      const nestingDepth: number = getNestingDepth(r)
-      if (!(nestingDepth in nestingDepths)) {
-        nestingDepths[nestingDepth] = [r]
-      } else {
-        nestingDepths[nestingDepth].push(r)
-      }
+  // tree mode: order the records parent-before-children and calculate the depth of each row.
+  // Calculated only when the records change (O(n²) isParent calls) and without mutating the records.
+  const treeRows: DisplayRow[] = useMemo(() => {
+    const n: number = filteredRecords.length
+    if (!isParent) {
+      return filteredRecords.map((record) => ({
+        record,
+        depth: 0,
+        hasChildren: false,
+        parentPos: -1,
+      }))
     }
-    sortAgainstNesting1(sortedRecords, nestingDepths, 0, -1)
-    filteredRecords = sortedRecords
-  }
-
-  function calculateNesting() {
-    if (!isParent) return
-    let i = 0
-    for (let potentialChild of filteredRecords) {
-      potentialChild.parentIndex = -1
-      let j = 0
-      for (let potentialParent of filteredRecords) {
-        if (isParent(potentialChild, potentialParent)) {
-          potentialChild.parentIndex = j
-          potentialParent.hasChildren = true
-
+    const parentOf: number[] = new Array(n).fill(-1)
+    const children: number[][] = Array.from({ length: n }, () => [])
+    for (let i = 0; i < n; i++) {
+      for (let j = 0; j < n; j++) {
+        if (i !== j && isParent(filteredRecords[i], filteredRecords[j])) {
+          parentOf[i] = j
+          children[j].push(i)
           break
         }
-        j++
       }
-      i++
     }
+    const result: DisplayRow[] = []
+    const visited: boolean[] = new Array(n).fill(false)
+    const visit = (i: number, depth: number, parentPos: number) => {
+      if (visited[i]) return
+      visited[i] = true
+      const pos: number = result.length
+      result.push({
+        record: filteredRecords[i],
+        depth,
+        hasChildren: children[i].length > 0,
+        parentPos,
+      })
+      children[i].forEach((c) => visit(c, depth + 1, pos))
+    }
+    for (let i = 0; i < n; i++) {
+      if (parentOf[i] == -1) visit(i, 0, -1)
+    }
+    // records in a parent cycle are not reachable from a root: show them as roots
+    for (let i = 0; i < n; i++) {
+      if (!visited[i]) visit(i, 0, -1)
+    }
+    return result
+  }, [filteredRecords, isParent])
+
+  const rows: (DisplayRow & { key: string })[] = useMemo(
+    () => treeRows.map((tr) => ({ ...tr, key: getRowKey(tr.record) })),
+    [treeRows, getRowKey],
+  )
+
+  const selectedKeySet: Set<string> = useMemo(() => new Set(selectedKeys), [selectedKeys])
+
+  function isRowOpen(rowKey: string): boolean {
+    if (!isParent) return true
+    return rowOpenState[rowKey] !== false
   }
 
-  const nestingInfo: {
-    [index: number]: { initialIndex: number; parentIndex: number; hasChildren: boolean }
-  } = {}
-  function calculateNesting2() {
+  function isParentRowOpen(pos: number): boolean {
+    if (!isParent || !showTree) return true
+    let parentPos: number = rows[pos].parentPos
+    while (parentPos != -1) {
+      if (!isRowOpen(rows[parentPos].key)) return false
+      parentPos = rows[parentPos].parentPos
+    }
+    return true
+  }
+
+  function toggleRowOpen(rowKey: string): void {
     if (!isParent) return
-    let i = 0
-    for (let potentialChild of filteredRecords) {
-      if (!(i in nestingInfo)) {
-        nestingInfo[i] = {
-          initialIndex: potentialChild.initialIndex,
-          hasChildren: false,
-          parentIndex: -1,
-        }
-      }
-      potentialChild.parentIndex = -1
-      let j = 0
-      for (let potentialParent of filteredRecords) {
-        if (!(j in nestingInfo)) {
-          nestingInfo[j] = {
-            initialIndex: potentialChild.initialIndex,
-            hasChildren: false,
-            parentIndex: -1,
-          }
-        }
-        if (isParent(potentialChild, potentialParent)) {
-          nestingInfo[i].parentIndex = j
-          nestingInfo[j].hasChildren = true
-          break
-        }
-        j++
-      }
-      i++
-    }
-    if (finalSelectedRows0) {
-      finalSelectedRows = {}
-      for (let selectedRowIndex in finalSelectedRows0) {
-        const newIndex: number = filteredRecords.findIndex(
-          (fr) => fr.initialIndex == selectedRowIndex,
-        )
-        finalSelectedRows[newIndex] = finalSelectedRows0[selectedRowIndex]
-      }
-    }
-    filteredRecords.forEach((fr) => {
-      delete fr.initialIndex
-      delete fr.hasChildren
-      delete fr.parentIndex
-    })
-  }
-
-  if (isParent) {
-    filteredRecords.forEach((fr) => (fr.hasChildren = false))
-    calculateNesting()
-    sortAgainstNesting()
-    calculateNesting2()
+    setRowOpenState((s) => ({ ...s, [rowKey]: s[rowKey] === false }))
   }
 
   return (
@@ -887,9 +809,11 @@ const Table: React.FC<{
             .filter((fvk) => filterVisible[fvk])
             .map((fvk) => {
               // This cannot be inside thead because thead is sticky and children of sticky elements can never overlap the sticky parents
-              const c: TableColumn = columns.find((cn) => cn.fieldName == fvk)!
+              const c: TableColumn | undefined = columns.find((cn) => cn.fieldName == fvk)
+              if (!c) return null
               return (
                 <Dropdown
+                  key={fvk}
                   refId={`${refId}_Filter_Button_${fvk}`}
                   setIsOpen={(o) => onSetFilterVisible(fvk, o)}
                 >
@@ -912,12 +836,13 @@ const Table: React.FC<{
               )
             })}
           <tbody className='overflow-auto h-full'>
-            {filteredRecords.map((r, i) => {
+            {rows.map((row, i) => {
+              const r: any = row.record
               const renderRow = (
                 <tr
-                  key={i}
+                  key={row.key}
                   className={`border-t border-b border-tableBorder dark:border-tableBorderDark  ${
-                    finalSelectedRows[i]
+                    selectedKeySet.has(row.key)
                       ? 'bg-prim1 dark:bg-prim2Dark text-textonedark'
                       : `${tableColors?.cell ? tableColors.cell : 'bg-table dark:bg-tableDark'} ${
                           tableColors?.cellHover
@@ -925,8 +850,8 @@ const Table: React.FC<{
                             : 'hover:bg-tableHover dark:hover:bg-tableHoverDark'
                         }  `
                   } text-sm`}
-                  onClick={(e) => onRowClick(i, e)}
-                  onDoubleClick={(e) => onRowDoubleClick(i, e)}
+                  onClick={(e) => onRowClick(row.key, e)}
+                  onDoubleClick={() => onRowDoubleClick(r)}
                 >
                   {expandableRowProps && expandableRowProps.rowExpandable(r) && (
                     <td
@@ -942,9 +867,9 @@ const Table: React.FC<{
                       <button
                         id={`expand_${i}`}
                         className='rounded-md hover:text-blue-600'
-                        onClick={(e) => onToggleRowExpand(i)}
+                        onClick={(e) => onToggleRowExpand(row.key)}
                       >
-                        {rowExpanded[i] ? (
+                        {rowExpanded[row.key] ? (
                           <MinusCircleIcon></MinusCircleIcon>
                         ) : (
                           <PlusCircleIcon></PlusCircleIcon>
@@ -966,16 +891,16 @@ const Table: React.FC<{
                       <div className='flex items-center'>
                         {isParent && j == 0 && showTree && (
                           <div
-                            style={{ marginLeft: `${getNestingDepth1(i) * 20}px` }}
+                            style={{ marginLeft: `${row.depth * 20}px` }}
                             className='w-6 h-6 items-center align-middle content-center '
                           >
-                            {nestingInfo[i].hasChildren && (
+                            {row.hasChildren && (
                               <div
                                 className='cursor-pointer'
                                 onClick={(e) => {
                                   e.preventDefault()
                                   e.stopPropagation()
-                                  toggleRopOpen(i)
+                                  toggleRowOpen(row.key)
                                 }}
                                 onDoubleClick={(e) => {
                                   e.stopPropagation()
@@ -985,61 +910,50 @@ const Table: React.FC<{
                                 <ChevronRightIcon
                                   size={1.0}
                                   strokeWidth={3.5}
-                                  rotate={isRowOpen(i) ? 90 : 0}
+                                  rotate={isRowOpen(row.key) ? 90 : 0}
                                 ></ChevronRightIcon>
                               </div>
                             )}
                           </div>
                         )}
-                        {c.onRenderCell ? (
-                          c.onRenderCell(
-                            c.fieldName in r ? r[c.fieldName] : r[lowerFirstLetter(c.fieldName)],
-                            r,
-                          )
-                        ) : (
-                          <>
-                            {c.fieldName in r
-                              ? getDisplay(
-                                  r[c.fieldName],
-                                  c,
-                                  document.getElementById(`table_cell_${j}_${i}`),
-                                )
-                              : getDisplay(
-                                  r[lowerFirstLetter(c.fieldName)],
-                                  c,
-                                  document.getElementById(`table_cell_${j}_${i}`),
-                                )}
-                          </>
+                        {getDisplay(
+                          c.fieldName in r ? r[c.fieldName] : r[lowerFirstLetter(c.fieldName)],
+                          c,
+                          r,
                         )}
                       </div>
                     </td>
                   ))}
                 </tr>
               )
-              if (!isParentRowOpen1(i)) return <tr key={i}></tr>
-              return rowExpanded[i]
-                ? [
-                    renderRow,
-                    <tr key={i + 1000} className=''>
-                      <td className='' colSpan={columns.length + 1}>
-                        {expandableRowProps?.renderExpandedRow(r)}
-                      </td>
-                    </tr>,
-                  ]
-                : renderRow
+              if (!isParentRowOpen(i)) return null
+              return rowExpanded[row.key] ? (
+                <React.Fragment key={row.key}>
+                  {renderRow}
+                  <tr className=''>
+                    <td className='' colSpan={orderedColumns.length + 1}>
+                      {expandableRowProps?.renderExpandedRow(r)}
+                    </td>
+                  </tr>
+                </React.Fragment>
+              ) : (
+                renderRow
+              )
             })}
           </tbody>
         </table>
       </div>
 
-      {pagingParams && onPagingParamsChange && (!totalCount || totalCount > (records ? records.length : 0)) && (
-        <Paging
-          pagingParams={pagingParams}
-          total={totalCount ? totalCount : 0}
-          onPagingParamsChange={onPagingParamsChange}
-          pageSizes={pageSizes}
-        ></Paging>
-      )}
+      {pagingParams &&
+        onPagingParamsChange &&
+        (!totalCount || totalCount > (records ? records.length : 0)) && (
+          <Paging
+            pagingParams={pagingParams}
+            total={totalCount ? totalCount : 0}
+            onPagingParamsChange={onPagingParamsChange}
+            pageSizes={pageSizes}
+          ></Paging>
+        )}
     </div>
   )
 }

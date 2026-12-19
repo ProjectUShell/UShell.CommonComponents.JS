@@ -52,14 +52,23 @@ const LogicalExpressionEditor: React.FC<{
   classNameBgInputHover,
   classNameBgInputHoverDark,
 }) => {
-  const [originalExpression, setOriginalExpression] = useState<LogicalExpression | null>(
-    getCopy(intialExpression),
+  const [originalExpression, setOriginalExpression] = useState<LogicalExpression | null>(() =>
+    intialExpression ? getCopy(intialExpression) : null,
   )
   const [expression, setExpression] = useState<LogicalExpression>()
 
   useEffect(() => {
     setExpression(intialExpression ? getCopy(intialExpression) : getEmptyExpression())
   }, [intialExpression])
+
+  // hand out a copy and start with a fresh expression: the applied filter must not be
+  // changed by further editing
+  function apply() {
+    if (!expression) return
+    onUpdateExpression(getCopy(expression))
+    // editing an existing expression keeps showing it, a new filter starts empty again
+    setExpression(intialExpression ? getCopy(expression) : getEmptyExpression())
+  }
 
   if (!expression) return <div>Nein</div>
 
@@ -70,7 +79,7 @@ const LogicalExpressionEditor: React.FC<{
       } `}
       onKeyDown={(e) => {
         if (e.key == 'Enter' && isExpressionValid(expression)) {
-          onUpdateExpression(expression!)
+          apply()
         }
       }}
     >
@@ -99,9 +108,7 @@ const LogicalExpressionEditor: React.FC<{
         <button
           className='hover:bg-contentHover hover:dark:bg-contentHoverDark p-1 rounded-md disabled:text-gray-400'
           disabled={!isExpressionValid(expression)}
-          onClick={(e) => {
-            onUpdateExpression(expression!)
-          }}
+          onClick={(e) => apply()}
         >
           Apply
         </button>

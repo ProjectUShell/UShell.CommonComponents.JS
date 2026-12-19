@@ -13,11 +13,17 @@ export class LocalWidgetHost implements IWidgetHost {
     this.dataSourceManager = dataSourceManager
   }
 
-  getServiceByName<TService extends object>(serviceName: string, tokenSourceUid?: string): TService {
+  getServiceByName<TService extends object>(
+    serviceName: string,
+    tokenSourceUid?: string,
+  ): TService {
     throw new Error('Method not implemented.')
   }
-  
-  createServiceProxy<TService extends object>(serviceUrl: string, tokenSourceUid?: string): TService {
+
+  createServiceProxy<TService extends object>(
+    serviceUrl: string,
+    tokenSourceUid?: string,
+  ): TService {
     throw new Error('Method not implemented.')
   }
 
@@ -40,7 +46,13 @@ export class LocalWidgetHost implements IWidgetHost {
       this.getLocalStorageIdentifier(usecaseInstanceUid),
     )
     if (!stateJson) return null
-    return JSON.parse(stateJson)
+    try {
+      return JSON.parse(stateJson)
+    } catch (e) {
+      // corrupt persisted state must not break the usecase: start with a fresh state
+      console.warn(`Ignoring invalid persisted usecase state '${usecaseInstanceUid}'`, e)
+      return null
+    }
   }
 
   subscribeEvent(name: string, subscriber: (args: object) => void): void {}

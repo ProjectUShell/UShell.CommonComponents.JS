@@ -50,13 +50,14 @@ const Guifad: React.FC<{
     return dataSourceManager.tryGetDataSource(rootEntityName)
   }, [rootEntityName, dataSourceManager])
 
-  if (!rootDataSource2) {
+  // a stable node: Guifad1 resets its navigation whenever rootNode changes
+  const rootNode: ObjectGraphNode | null = useMemo(
+    () => (rootDataSource2 ? { dataSource: rootDataSource2, parent: null, record: record } : null),
+    [rootDataSource2, record],
+  )
+
+  if (!rootNode) {
     return <div>No Root Entity</div>
-  }
-  const rootNode: ObjectGraphNode = {
-    dataSource: rootDataSource2,
-    parent: null,
-    record: record,
   }
   return (
     <Guifad1

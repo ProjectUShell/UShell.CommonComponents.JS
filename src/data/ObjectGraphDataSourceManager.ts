@@ -13,7 +13,6 @@ export class ObjectGraphDataSourceManager implements IDataSourceManagerWidget {
   }
 
   private fireOnChangeHandlers(entityName: string): void {
-    console.log('firing onChange Handlers', this.onChangeHandlers)
     for (let h in this.onChangeHandlers) {
       this.onChangeHandlers[h](entityName)
     }
@@ -25,7 +24,20 @@ export class ObjectGraphDataSourceManager implements IDataSourceManagerWidget {
   }
 
   getPropertyPath(entityName: string): string {
-    return `${entityName}s`
+    const schema: EntitySchema | undefined = this.schemaRoot?.entities?.find(
+      (e: EntitySchema) => e.name == entityName,
+    )
+    // existing graphs use '<name>s'; the schema's plural is only used when the graph has that property
+    const legacy: string = `${entityName}s`
+    if (
+      schema?.namePlural &&
+      this.graph &&
+      !(legacy in this.graph) &&
+      schema.namePlural in this.graph
+    ) {
+      return schema.namePlural
+    }
+    return legacy
   }
 
   getCommonEntitySchema(name: string, entitySchemas: EntitySchema[]): EntitySchema {
@@ -57,8 +69,8 @@ export class ObjectGraphDataSourceManager implements IDataSourceManagerWidget {
     const entitySchema: EntitySchema | undefined = this.getSchemaRoot().entities.find(
       (e: EntitySchema) => e.name == entityName,
     )
-    if (!entityName) return null
-    return this.tryGetDataSourceByPropertyPath(propertyPath, entitySchema!)
+    if (!entityName || !entitySchema) return null
+    return this.tryGetDataSourceByPropertyPath(propertyPath, entitySchema)
   }
 
   tryGetDataSourceByPropertyPath(
@@ -66,7 +78,6 @@ export class ObjectGraphDataSourceManager implements IDataSourceManagerWidget {
     entitySchema: EntitySchema,
   ): IDataSource | null {
     return new ObjectGraphDataSource(entitySchema, this.graph, propertyPath, (g) => {
-      console.log('onChanged Graph', g)
       // this.graphRepo.saveWorkflow(entitySchema, g)
       this.fireOnChangeHandlers(entitySchema.name)
     })

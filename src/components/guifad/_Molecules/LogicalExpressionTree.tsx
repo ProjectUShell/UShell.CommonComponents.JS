@@ -30,33 +30,33 @@ const LogicalExpressionTree: React.FC<{
   classNameBgInputHover,
   classNameBgInputHoverDark,
 }) => {
+  // the expression is never mutated: every change creates new objects / arrays, so React re-renders
+  // and an expression that was already applied (e.g. as filter) is not changed behind its back
   function onRelationUpdated(r: FieldPredicate, index: number) {
-    expression.predicates[index] = r
-    onUpdateExpression({ ...expression })
+    onUpdateExpression({
+      ...expression,
+      predicates: expression.predicates.map((p, i) => (i === index ? r : p)),
+    })
   }
 
   function deleteRelation(index: number) {
-    const newAtomArguments: FieldPredicate[] = []
-    expression.predicates.forEach((r, i) => {
-      if (i !== index) {
-        newAtomArguments.push(r)
-      }
+    onUpdateExpression({
+      ...expression,
+      predicates: expression.predicates.filter((_, i) => i !== index),
     })
-    expression.predicates = newAtomArguments
-    onUpdateExpression(expression)
   }
 
   function onExpressionUpdated(e: LogicalExpression, index: number) {
-    if (e.predicates.length == 0 && e.subTree.length == 0) {
-      expression.subTree.splice(index, 1)
-    } else {
-      expression.subTree[index] = e
+    let subTree: LogicalExpression[] =
+      e.predicates.length == 0 && e.subTree.length == 0
+        ? expression.subTree.filter((_, i) => i !== index)
+        : expression.subTree.map((s, i) => (i === index ? e : s))
+    let predicates: FieldPredicate[] = expression.predicates
+    if (predicates.length == 0 && subTree.length == 1) {
+      predicates = [...subTree[0].predicates]
+      subTree = []
     }
-    if (expression.predicates.length == 0 && expression.subTree.length == 1) {
-      expression.predicates = expression.subTree[0].predicates
-      expression.subTree = []
-    }
-    onUpdateExpression({ ...expression })
+    onUpdateExpression({ ...expression, predicates, subTree })
   }
 
   function appendRelation(
@@ -65,8 +65,10 @@ const LogicalExpressionTree: React.FC<{
     operator: 'or' | 'and' | 'not' | 'atom' | '',
   ) {
     if ((expression.matchAll ? 'and' : 'or') == operator) {
-      expression.predicates.push(getEmptyRelationElement())
-      onUpdateExpression({ ...expression })
+      onUpdateExpression({
+        ...expression,
+        predicates: [...expression.predicates, getEmptyRelationElement()],
+      })
     } else {
       const newExpressionArgument: LogicalExpression = {
         subTree: [],
@@ -74,15 +76,11 @@ const LogicalExpressionTree: React.FC<{
         matchAll: operator == 'and',
         negate: operator == 'not',
       }
-      const newAtomArguments: FieldPredicate[] = []
-      expression.predicates.forEach((r, i) => {
-        if (i !== index) {
-          newAtomArguments.push(r)
-        }
+      onUpdateExpression({
+        ...expression,
+        predicates: expression.predicates.filter((_, i) => i !== index),
+        subTree: [newExpressionArgument, ...expression.subTree],
       })
-      expression.predicates = newAtomArguments
-      expression.subTree.unshift(newExpressionArgument)
-      onUpdateExpression({ ...expression })
     }
   }
 

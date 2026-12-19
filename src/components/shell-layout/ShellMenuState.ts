@@ -1,4 +1,5 @@
 import { findMenuItem, MenuItem, ShellMenu } from './ShellMenu'
+import { loadJson, safeGetItem, safeSetItem, saveJson } from '../../_Utilities/SafeStorage'
 
 export interface MenuItemState {
   collapsed: boolean
@@ -11,15 +12,25 @@ export class ShellMenuState {
 }
 
 export function loadShellMenuStates(): ShellMenuState[] {
-  const shellMenuStatesJson: string | null = localStorage.getItem('ShellMenuStates')
-  if (!shellMenuStatesJson) {
+  const stored = loadJson<unknown>('ShellMenuStates', [])
+  if (!Array.isArray(stored)) {
     return []
   }
-  return JSON.parse(shellMenuStatesJson)
+  // drop corrupt entries, they would crash the id comparisons below
+  return stored
+    .filter((ms) => ms && typeof ms === 'object' && typeof ms.id === 'string')
+    .map((ms) => ({
+      ...ms,
+      menuItemStateById:
+        ms.menuItemStateById && typeof ms.menuItemStateById === 'object'
+          ? ms.menuItemStateById
+          : {},
+      activeItemId: typeof ms.activeItemId === 'string' ? ms.activeItemId : '',
+    }))
 }
 
 export function loadActiveShellMenuState(): string {
-  const resJson: string | null = localStorage.getItem('ActiveShellMenuState')
+  const resJson: string | null = safeGetItem('ActiveShellMenuState')
   if (!resJson) {
     return ''
   }
@@ -27,7 +38,7 @@ export function loadActiveShellMenuState(): string {
 }
 
 export function setActiveShellMenuState(id: string) {
-  localStorage.setItem('ActiveShellMenuState', id)
+  safeSetItem('ActiveShellMenuState', id)
 }
 
 export function saveShellMenuState(shellMenuState: ShellMenuState, active: boolean) {
@@ -40,9 +51,23 @@ export function saveShellMenuState(shellMenuState: ShellMenuState, active: boole
   } else {
     shellMenuStates.push(shellMenuState)
   }
-  localStorage.setItem('ShellMenuStates', JSON.stringify(shellMenuStates))
+  saveJson('ShellMenuStates', shellMenuStates)
   if (active) {
-    localStorage.setItem('ActiveShellMenuState', shellMenuState.id)
+    safeSetItem('ActiveShellMenuState', shellMenuState.id)
+  }
+  notifyShellMenuStateChanged()
+}
+
+/** Name of the window event dispatched after a shell menu state was saved (e.g. on navigation). */
+export const shellMenuStateChangedEventName = 'ushell-menu-state-changed'
+
+function notifyShellMenuStateChanged() {
+  try {
+    if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+      window.dispatchEvent(new Event(shellMenuStateChangedEventName))
+    }
+  } catch {
+    // notification is best effort only
   }
 }
 

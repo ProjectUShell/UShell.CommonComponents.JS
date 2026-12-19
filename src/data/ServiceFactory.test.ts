@@ -50,3 +50,45 @@ describe('createServiceProxy (UJMW client)', () => {
     expect(answer).toEqual({ return: null, fault: 'Unauthorized' })
   })
 })
+
+describe('createServiceProxy (robustness)', () => {
+  it('is not thenable, so it can be awaited / returned from async functions', async () => {
+    const fetchMock = mockFetch({ ok: true, text: () => Promise.resolve('{}') } as any)
+    const service = createServiceProxy<IDemoService>('http://host/api')
+    expect((service as any).then).toBeUndefined()
+    expect((service as any).toJSON).toBeUndefined()
+    expect((service as any)[Symbol.toPrimitive]).toBeUndefined()
+    const awaited = await Promise.resolve(service)
+    expect(awaited).toBe(service)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('turns an empty body into a fault', async () => {
+    mockFetch({ ok: true, status: 200, text: () => Promise.resolve('') } as any)
+    const answer = await createServiceProxy<IDemoService>('http://host/api').getSummary()
+    expect(answer.return).toBeNull()
+    expect(answer.fault).toBeTruthy()
+  })
+
+  it('turns 204 No Content into a fault', async () => {
+    mockFetch({ ok: true, status: 204, text: () => Promise.resolve('') } as any)
+    const answer = await createServiceProxy<IDemoService>('http://host/api').getSummary()
+    expect(answer.fault).toBeTruthy()
+  })
+
+  it('turns a non-JSON body into a fault', async () => {
+    mockFetch({ ok: true, status: 200, text: () => Promise.resolve('<html>') } as any)
+    const answer = await createServiceProxy<IDemoService>('http://host/api').getSummary()
+    expect(answer).toEqual({ return: null, fault: 'Invalid response (no JSON)' })
+  })
+
+  it('parses the UJMW envelope from the body text', async () => {
+    mockFetch({
+      ok: true,
+      status: 200,
+      text: () => Promise.resolve('{"return":1,"fault":null}'),
+    } as any)
+    const answer = await createServiceProxy<IDemoService>('http://host/api').getSummary()
+    expect(answer).toEqual({ return: 1, fault: null })
+  })
+})

@@ -1,7 +1,7 @@
-import React, { useMemo } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import XMarkIcon from '../../../_Icons/XMarkIcon'
 import { findMenuItem, findParentItem, MenuItem } from '../ShellMenu'
-import { ShellMenuState } from '../ShellMenuState'
+import { ShellMenuState, shellMenuStateChangedEventName } from '../ShellMenuState'
 import ArrowUpIcon from '../../../_Icons/ArrowUpIcon'
 import ChevrodnDownIcon from '../../../_Icons/ChevrodnDownIcon'
 
@@ -40,9 +40,20 @@ const AppBreadcrumb: React.FC<{ shellMenuState: ShellMenuState; menuItems: MenuI
   shellMenuState,
   menuItems,
 }) => {
+  // the menu state object is mutated on navigation (activateItem) without re-rendering this
+  // component: re-render when a menu state was saved and depend on the values, not only the object
+  const [, setChangeCounter] = useState(0)
+  useEffect(() => {
+    const onChanged = () => setChangeCounter((c) => c + 1)
+    window.addEventListener(shellMenuStateChangedEventName, onChanged)
+    return () => window.removeEventListener(shellMenuStateChangedEventName, onChanged)
+  }, [])
+
+  const activeItemId: string = shellMenuState.activeItemId
   const breadcrumbItems: AppBreadcrumbItem[] = useMemo(
     () => buildBreadcrumbItems(menuItems, shellMenuState),
-    [menuItems, shellMenuState],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [menuItems, shellMenuState, activeItemId, shellMenuState.id],
   )
 
   return (

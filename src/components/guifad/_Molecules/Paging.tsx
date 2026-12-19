@@ -31,18 +31,29 @@ const Paging: React.FC<{
     }
   }, [pagingParams, total])
 
+  const selectedPageSize: number = pagingParams.pageSize > 0 ? pagingParams.pageSize : 50
+  // the select is controlled: make sure the current page size is one of its options
+  const sizeOptions: number[] = pageSizes.includes(selectedPageSize)
+    ? pageSizes
+    : [...pageSizes, selectedPageSize].sort((a, b) => a - b)
+
   return (
     <nav className='cc_paging flex items-center justify-between pt-3' aria-label='Table navigation'>
       <div className=''>
         <label className='my-auto mx-1  text-sm'>Page Size:</label>
         <select
-          defaultValue={pagingParams.pageSize > 0 ? pagingParams.pageSize : 50}
+          value={selectedPageSize}
           onChange={(e) =>
-            onPagingParamsChange({ ...pagingParams, pageSize: Number.parseInt(e.target.value) })
+            // a new page size starts on the first page (the current page may no longer exist)
+            onPagingParamsChange({
+              ...pagingParams,
+              pageNumber: 1,
+              pageSize: Number.parseInt(e.target.value),
+            })
           }
           className='bg-backgroundone dark:bg-backgroundonedark mr-2 rounded-md text-sm'
         >
-          {pageSizes.map((ps) => (
+          {sizeOptions.map((ps) => (
             <option key={ps} value={ps}>
               {ps}
             </option>

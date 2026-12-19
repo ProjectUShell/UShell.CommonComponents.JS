@@ -1,32 +1,38 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import Dropdown from './Dropdown'
+
+const showDelayMs = 500
 
 const Tooltip: React.FC<{ targetId: string; children: any }> = ({ targetId, children }) => {
   const [show, setShow] = useState(false)
-  const [pos, setPos] = useState<{ x: number; y: number }>({ x: 0, y: 0 })
-  const [showTimeout, setShowTimeout] = useState<ReturnType<typeof setTimeout> | null>(null)
-  const [cancelShow, setCancelShow] = useState(false)
+  const showTimeout = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
-    const showTooltip = (e: any) => {
-      if (show) return
-      setPos({ x: e.x, y: e.clientY })
-      setCancelShow(false)
-      const t: ReturnType<typeof setTimeout> = setTimeout(() => {
-        setShow(true)
-      }, 500)
-      setShowTimeout(t)
-    }
-    const hideTooltip = () => {
-      if (showTimeout) {
-        clearTimeout(showTimeout)
+    const target: HTMLElement | null = document.getElementById(targetId)
+    if (!target) return
+    const targetElement: HTMLElement = target
+
+    const cancelPendingShow = () => {
+      if (showTimeout.current) {
+        clearTimeout(showTimeout.current)
+        showTimeout.current = null
       }
-      setCancelShow(true)
+    }
+    const showTooltip = () => {
+      // mouseover bubbles from child elements: do not restart a pending timer
+      if (showTimeout.current) return
+      showTimeout.current = setTimeout(() => {
+        showTimeout.current = null
+        setShow(true)
+      }, showDelayMs)
+    }
+    const hideTooltip = (e: MouseEvent) => {
+      // mouseout also fires when moving onto a child element of the target
+      const related = e.relatedTarget as Node | null
+      if (related && targetElement.contains(related)) return
+      cancelPendingShow()
       setShow(false)
     }
-
-    const targetElement: any = document.getElementById(targetId)
-    if (!targetElement) return
 
     targetElement.addEventListener('mouseover', showTooltip)
     targetElement.addEventListener('mouseout', hideTooltip)
@@ -34,36 +40,22 @@ const Tooltip: React.FC<{ targetId: string; children: any }> = ({ targetId, chil
     return () => {
       targetElement.removeEventListener('mouseover', showTooltip)
       targetElement.removeEventListener('mouseout', hideTooltip)
+      cancelPendingShow()
     }
   }, [targetId])
-
-  if (showTimeout && cancelShow) {
-    clearTimeout(showTimeout)
-  }
-  if (cancelShow && show) {
-    setShow(false)
-  }
 
   return (
     <>
       {show && (
-        <>
-          <Dropdown refId={targetId} topOffset={10} leftOffset={10}>
-            <div
-              className='flex z-40 rounded-md p-1 select-none
-              bg-bg1 dark:bg-bg1dark shadow-md border dark:border-bg3dark'
-            >
-              {children}
-            </div>
-          </Dropdown>
-          {/* <div
-            style={{ left: pos.x, top: pos.y }}
-            className='fixed flex z-40 rounded-md p-1
+        <Dropdown refId={targetId} topOffset={10} leftOffset={10}>
+          <div
+            role='tooltip'
+            className='flex z-40 rounded-md p-1 select-none
               bg-bg1 dark:bg-bg1dark shadow-md border dark:border-bg3dark'
           >
             {children}
-          </div> */}
-        </>
+          </div>
+        </Dropdown>
       )}
     </>
   )

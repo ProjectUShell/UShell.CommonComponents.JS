@@ -20,6 +20,31 @@ This files contains a version history including all changes relevant for semanti
  - Fix: guifad crashed on layouts from JSON without `partitions`/`fields`/`fieldLayouts`
  - EntitySchemaService: improved entity generation (PR #4)
  - Tests with Vitest and React Testing Library
+ - Breaking Change: `entityDeleteMethod`/`entityDelete` of the FUSE data sources resolve `true`/`false` (all requested keys deleted or not) and reject on fault, instead of resolving the raw UJMW envelope
+ - Breaking Change: `FuseDataStore.init()`/`getSchemaRoot()` throw `SchemaRootLoadError` (an Error with url, status and cause) instead of the string 'no SchemaRoot'
+ - Breaking Change: int64 values are kept as strings (`parseToFieldType`, entity defaults, number inputs beyond the safe integer range) instead of `BigInt`, which could not be serialized
+ - Breaking Change: parent filters of master-detail data sources match nothing when the parent has no key (before: all children of all parents); the foreign key field is resolved from the index
+ - New Feature: per-store token provider for `FuseDataStore` (`setTokenProvider`, optional constructor argument) taking precedence over the static `getTokenMethod`
+ - New Feature: `MultiPanelLayout` prop `storageKey`, `KanbanBoard` prop `updateCards`, `BoardCard` prop `priorityField`, `SettingsDropdown` prop `buttonClassName`; exports `SchemaRootLoadError`, `readAllRecords`, `escapeSvValue`, `formatCellValue`, `convertNumberInput`, `toDateInputValue`
+ - Fix: ids (`crypto.randomUUID`) crashed dropdowns, tables, inputs and notifications on plain http (intranet without TLS)
+ - Fix: local store: deleting a record removed all other records; all entity types shared one storage key (migrated on first use); filter, sorting and paging were ignored; new records without key overwrote each other
+ - Fix: object graph data source: deleting an unknown record removed the last one; ids and running numbers collided; total was the page length
+ - Fix: client-side sorting and filtering (null values, number/date/bool, negated and case-insensitive filters)
+ - Fix: composite keys (key expression, identity comparison)
+ - Fix: CSV/TSV export: no endless paging, quoted values, protection against formula injection, columns in schema order, file name per entity
+ - Fix: dates shifted by one day in forms and string conversion (UTC); decimals truncated in number inputs; unit inputs showed no value (F-13)
+ - Fix: validation of required numbers, double/single, range checks of required fields
+ - Fix: lookups limited to 10 entries, entity refs without real total, `getRecord` missing for method/route data sources, Count without filter rejected by FUSE-fx
+ - Fix: service proxies hung on `await`, empty/non-JSON responses threw; `Authorization: null` header was sent without token
+ - Fix: guifad ignored the layout (`tableFields`, `displayLabelPlural`, ...) inside the shell (F-20); new QueryClient on every render
+ - Fix: guifad: paging, filters and saved queries leaked between entities; page number not reset; search filters accumulated; row selection and double click hit the wrong record after sorting/filtering/delete; typed values in the create dialog were lost; navigation was reset on every parent render; delete/export errors were not shown
+ - Fix: guifad tables show booleans as Yes/No and formatted dates; empty cells instead of 1.1.1970/Invalid Date
+ - Fix: success notifications were red (F-14); notifications overlapped
+ - Fix: crashes in MultiPanelLayout (moving tabs), VerticalMenu (folders without children), shell settings/menu state (corrupt local storage), GlobalElementsContainer (no `#root2`)
+ - Fix: report manager: errors showed "Loading" forever, saving a report deleted all following reports, editors mutated the definition
+ - Fix: dropdown key listeners leaked, TabControl showed a blank tab after closing, HorizontalMenu stayed open, EntitySelection never enabled "Select", AccordionMenu rendered nothing without initial key, SearchBar cleared on blur, Tooltip/TreeView/AnchoredToast side effects on render
+ - Fix: nested buttons in the top bar (invalid HTML, console warning)
+ - Fix: focus and hover colors of input fields and the TreeView selection referenced undefined CSS variables (F-24)
 
 
 

@@ -43,7 +43,7 @@ const RelationEditor: React.FC<{
   useEffect(() => {
     setCurrentField(
       fields.find(
-        (f) => f.name.toLocaleLowerCase() == initialRelation.fieldName.toLocaleLowerCase(),
+        (f) => f.name.toLocaleLowerCase() == (initialRelation.fieldName ?? '').toLocaleLowerCase(),
       )!,
     )
 
@@ -53,8 +53,9 @@ const RelationEditor: React.FC<{
       }
       return fkRelations.find(
         (f) =>
+          !!f.foreignNavigationName &&
           f.foreignNavigationName.toLocaleLowerCase() ==
-          initialRelation.fieldName.toLocaleLowerCase(),
+            (initialRelation.fieldName ?? '').toLocaleLowerCase(),
       )!
     })
 
@@ -134,7 +135,9 @@ const RelationEditor: React.FC<{
       (f) => f.name.toLocaleLowerCase() == fieldName.toLocaleLowerCase(),
     )
     const fkRelationToSet: RelationSchema | undefined = fkRelations.find(
-      (r) => r.foreignNavigationName.toLocaleLowerCase() == fieldName.toLocaleLowerCase(),
+      (r) =>
+        !!r.foreignNavigationName &&
+        r.foreignNavigationName.toLocaleLowerCase() == (fieldName ?? '').toLocaleLowerCase(),
     )
     if (fkRelationToSet) {
       fieldToSet = fields.find(

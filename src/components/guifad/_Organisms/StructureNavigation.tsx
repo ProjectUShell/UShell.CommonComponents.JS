@@ -63,10 +63,10 @@ const StructureNavigation: React.FC<{
     <div className={`pl-2 text-md ${className}`}>
       <h1 className={`pb-2 font-bold border-r ${classNameBorder} whitespace-normal`}>
         {currentRecord
-          ? entitySchema.name +
+          ? (entityLayout?.displayLabel || entitySchema.name) +
             ' ' +
             EntitySchemaService.getLabel(schemaRoot, entitySchema.name, currentRecord)
-          : entitySchema.name}
+          : entityLayout?.displayLabelPlural || entityLayout?.displayLabel || entitySchema.name}
       </h1>
       {!hideList && (
         <button

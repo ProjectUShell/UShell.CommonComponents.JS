@@ -8,6 +8,7 @@ import {
 import { IDataSource } from 'ushell-modulebase'
 import { FuseDataStore } from './FuseDataStore'
 import { EntitySchemaService } from './EntitySchemaService'
+import { evaluateDeleteResult, getPagingArgs, countFilter } from './FuseDataSourceHelpers'
 import { FieldPredicate } from 'fusefx-repositorycontract/lib/FieldPredicate'
 
 export class FuseDataSourceBody implements IDataSource {
@@ -57,12 +58,13 @@ export class FuseDataSourceBody implements IDataSource {
       .then((r) => {
         if (r.fault) {
           console.error('AddOrUpdate failed', { entity: entity, fault: r.fault })
+          // like entityUpdateMethod: a failed insert must not look like a success
+          throw r.fault
         }
         return r.return
       })
   }
   entityDeleteMethod(entities: any[]): Promise<boolean> {
-    console.debug('delete', entities)
     const idsToDelete: any[] = entities.map((e) =>
       EntitySchemaService.getPrimaryKey(this.entitySchema!, e),
     )
@@ -71,9 +73,7 @@ export class FuseDataSourceBody implements IDataSource {
         entityName: this.entitySchema!.name,
         keysToDelete: idsToDelete,
       })
-      .then((r) => {
-        return r
-      })
+      .then((r) => evaluateDeleteResult(r, idsToDelete))
   }
   extractIdentityFrom(entity: object): object {
     throw new Error('Method not implemented.')
@@ -100,7 +100,10 @@ export class FuseDataSourceBody implements IDataSource {
       )
       .then((r) => {
         return this.dataStore
-          .post(this.url + 'Count', { entityName: this.entitySchema!.name, filter: filter })
+          .post(this.url + 'Count', {
+            entityName: this.entitySchema!.name,
+            filter: countFilter(filter),
+          })
           .then((c) => {
             return { page: r.return, total: c.return }
           })
@@ -129,17 +132,25 @@ export class FuseDataSourceBody implements IDataSource {
         {
           entityName: this.entitySchema!.name,
           filter: filter,
-          skip: pagingParams ? (pagingParams.pageNumber - 1) * pagingParams.pageSize : 0,
-          limit: pagingParams ? pagingParams.pageSize + 2 : 10,
+          ...getPagingArgs(pagingParams),
           sortedBy: sortingParams?.map((sp) => (sp.descending ? '^' + sp.fieldName : sp.fieldName)),
         },
         this.entitySchema!,
       )
       .then((r) => {
-        return {
-          page: r.return,
-          total: 1000,
+        const page: any[] = r?.return ?? []
+        if (!getPagingArgs(pagingParams).limit) {
+          // no paging: the answer contains all matching refs
+          return { page: page, total: page.length }
         }
+        return this.dataStore
+          .post(this.url + 'Count', {
+            entityName: this.entitySchema!.name,
+            filter: countFilter(filter),
+          })
+          .then((c) => {
+            return { page: page, total: c.return }
+          })
       })
   }
 }

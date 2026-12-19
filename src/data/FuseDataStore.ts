@@ -22,6 +22,29 @@ export class FuseRequestError extends Error {
   }
 }
 
+/**
+ * Thrown by FuseDataStore.init() / getSchemaRoot() when no SchemaRoot is available.
+ * `cause` holds the original error (e.g. a FuseRequestError with status and backend message).
+ */
+export class SchemaRootLoadError extends Error {
+  public readonly cause: any
+  public readonly status: number | undefined
+  constructor(
+    public readonly url: string,
+    message: string,
+    cause?: any,
+  ) {
+    super(`Loading the SchemaRoot from '${url}' failed: ${message}`)
+    this.name = 'SchemaRootLoadError'
+    this.cause = cause
+    this.status = cause instanceof FuseRequestError ? cause.status : undefined
+  }
+  /** for consumers that compared the old string error */
+  toString(): string {
+    return this.message
+  }
+}
+
 function extractFaultMessage(contentString: string): string {
   if (!contentString) return ''
   try {
@@ -47,9 +70,40 @@ export function normalizeFilterForBackend(filter: LogicalExpression): LogicalExp
 }
 
 export class FuseDataStore implements IDataStore, IDataSourceManagerBase {
+  /**
+   * Token provider shared by ALL FuseDataStore instances (legacy, global).
+   * Prefer the per-instance provider (`setTokenProvider` / constructor argument `getToken`),
+   * which takes precedence over this one.
+   * The returned value is sent as 'Authorization' header; null/undefined/'' (or 'Bearer null')
+   * sends no header.
+   */
   public static getTokenMethod: ((tokenSourceUid: string) => string) | null = null
 
+  private _GetToken: ((tokenSourceUid: string) => string | null | undefined) | null = null
+
+  /**
+   * Sets a token provider for this store only (takes precedence over the static
+   * `FuseDataStore.getTokenMethod`). Pass null to fall back to the static one.
+   */
+  public setTokenProvider(
+    getToken: ((tokenSourceUid: string) => string | null | undefined) | null,
+  ): void {
+    this._GetToken = getToken
+  }
+
+  private getAuthorizationHeader(): string | null {
+    const getToken = this._GetToken ?? FuseDataStore.getTokenMethod
+    if (!getToken) return null
+    const token: any = getToken(this._TokenSourceUid)
+    if (token === null || token === undefined) return null
+    const tokenString: string = String(token).trim()
+    if (tokenString == '' || tokenString == 'null' || tokenString == 'undefined') return null
+    if (/^bearer\s+(null|undefined)?$/i.test(tokenString)) return null
+    return tokenString
+  }
+
   safeParseJson(jsonString: string, entitySchema: EntitySchema) {
+    if (!jsonString || jsonString.trim() == '') return null
     let longFields = entitySchema.fields
       .filter((f) => ['int64', 'long'].includes(f.type.toLocaleLowerCase()))
       .map((f) => f.name)
@@ -70,9 +124,10 @@ export class FuseDataStore implements IDataStore, IDataSourceManagerBase {
     // Escape special regex characters in field names
     const escapedFields = longFields.map((field) => field.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
 
-    // Create a regex pattern that matches any of the specified fields followed by a number
+    // Create a regex pattern that matches any of the specified fields followed by an integer
+    // (negative values included; not followed by a fraction/exponent, which would not be an int64)
     const fieldPattern = escapedFields.join('|')
-    const int64Regex = new RegExp(`("(${fieldPattern})"\\s*:\\s*)(\\d+)`, 'g')
+    const int64Regex = new RegExp(`("(${fieldPattern})"\\s*:\\s*)(-?\\d+)(?![\\d.eE])`, 'g')
 
     // Replace values of these fields with string versions by adding quotes around the numbers
     const safeJsonString = jsonString.replace(int64Regex, '$1"$3"')
@@ -90,9 +145,12 @@ export class FuseDataStore implements IDataStore, IDataSourceManagerBase {
       Accept: 'application/json',
       'Content-Type': 'application/json',
     }
-    if (FuseDataStore.getTokenMethod) {
-      headers['Authorization'] = FuseDataStore.getTokenMethod(this._TokenSourceUid)
+    const authorizationHeader: string | null = this.getAuthorizationHeader()
+    if (authorizationHeader) {
+      headers['Authorization'] = authorizationHeader
     }
+    // never mutate the caller's object (it may be reused, e.g. as react-query key)
+    bodyParams = bodyParams ? { ...bodyParams } : bodyParams
     if (this._GetAdditionalBodyArgs) {
       if (!bodyParams) {
         bodyParams = {}
@@ -149,6 +207,7 @@ export class FuseDataStore implements IDataStore, IDataSourceManagerBase {
     getAdditionalBodyArgs?: () => any,
     getSchemaRootMethod?: any,
     getAdditionalHeaderArgs?: () => any,
+    getToken?: (tokenSourceUid: string) => string | null | undefined,
   ) {
     this._Url = url
     this._EntitySchemaUrl = entitySchemaUrl ? entitySchemaUrl : url
@@ -157,26 +216,34 @@ export class FuseDataStore implements IDataStore, IDataSourceManagerBase {
     this._GetAdditionalBodyArgs = getAdditionalBodyArgs ? getAdditionalBodyArgs : null
     this._GetSchemaRootMethod = getSchemaRootMethod ? getSchemaRootMethod : null
     this._GetAdditionalHeaderArgs = getAdditionalHeaderArgs ? getAdditionalHeaderArgs : null
+    this._GetToken = getToken ? getToken : null
   }
 
   init(): Promise<void> {
     const gsr: string = this._GetSchemaRootMethod ? this._GetSchemaRootMethod : 'GetSchemaRoot'
-    return this.post(this._EntitySchemaUrl + gsr)
-      .then((r) => r.return)
-      .catch((e) => null)
-      .then((sr) => {
+    const url: string = this._EntitySchemaUrl + gsr
+    return this.post(url).then(
+      (r) => {
+        const sr: SchemaRoot | null = r ? r.return : null
         if (!sr) {
-          throw 'no SchemaRoot'
+          throw new SchemaRootLoadError(url, 'no SchemaRoot returned')
         }
         this._SchemaRoot = sr
-      })
+      },
+      (e: any) => {
+        throw new SchemaRootLoadError(url, e?.message ?? String(e), e)
+      },
+    )
   }
 
   getSchemaRoot(): SchemaRoot {
     if (this._SchemaRoot) {
       return this._SchemaRoot
     }
-    throw 'no SchemaRoot'
+    throw new SchemaRootLoadError(
+      this._EntitySchemaUrl,
+      'no SchemaRoot (init() not called or failed)',
+    )
   }
 
   tryGetDataSource(enityName: string): IDataSource | null {

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { ObjectGraphNode } from '../ObjectGraphNode'
 import Breadcrumb from '../_Organisms/Breadcrumb'
 import { IDataSource, IDataSourceManagerBase, IWidgetHost } from 'ushell-modulebase'
@@ -24,6 +24,7 @@ import MultiPanelLayout from '../../../_Organisms/MultiPanelLayout'
 import EntityStructureControl from '../_Organisms/EntityStructureControl'
 import StructureIcon from '../../../_Icons/StructureIcon'
 import ListIcon from '../../../_Icons/ListIcon'
+import { showNotification } from '../../../_Molecules/Notification'
 
 const Guifad1: React.FC<{
   rootNode: ObjectGraphNode
@@ -60,6 +61,8 @@ const Guifad1: React.FC<{
   const [isCreation, setIsCreation] = useState(false)
   const [dirty, setDirty] = useState(false)
   const [sidepanelMode, setSidepanelMode] = useState<'tab' | 'split'>('tab')
+  // only the response of the latest getRecord request may set the current record
+  const recordRequestId = useRef(0)
 
   // useEffects
   useEffect(() => {
@@ -105,30 +108,39 @@ const Guifad1: React.FC<{
 
     if (relatedEntityRef) {
       setCurrentMode('details')
-      setCurrentRelation(null)
     } else {
       setCurrentMode('list')
     }
     setCurrentRelation(null)
 
-    setCurrentNodes((n) => {
-      n.push({
-        dataSource: ds,
-        parent: { ...node, record: currentRecord },
-        record: relatedEntityRef,
-      })
-      return [...n]
-    })
+    const newNode: ObjectGraphNode = {
+      dataSource: ds,
+      parent: { ...node, record: currentRecord },
+      record: relatedEntityRef,
+    }
+    setCurrentNodes((n) => [...n, newNode])
+
+    // the record of the parent must not be shown for the related entity while it is loading
+    const requestId: number = ++recordRequestId.current
+    setCurrentRecord(null)
     if (relatedEntityRef) {
-      ds.getRecord(relatedEntityRef.key).then((r) => {
-        setCurrentRecord(r)
-      })
-    } else {
-      setCurrentRecord(null)
+      Promise.resolve()
+        .then(() => ds.getRecord(relatedEntityRef.key))
+        .then((r) => {
+          if (requestId !== recordRequestId.current) return // a newer navigation happened
+          setCurrentRecord(r)
+        })
+        .catch((ex: any) => {
+          if (requestId !== recordRequestId.current) return
+          console.error(`Failed to load ${rel.foreignEntityName}`, ex)
+          showNotification(`Loading the record failed: ${ex?.message ?? ex}`, 'Error')
+          setCurrentMode('list')
+        })
     }
   }
 
   function onSelectedRecordsChange(selectedRecords: any[]) {
+    recordRequestId.current++
     if (selectedRecords.length == 1) {
       setCurrentRecord(selectedRecords[0])
     } else {
@@ -162,8 +174,9 @@ const Guifad1: React.FC<{
         <Breadcrumb
           schemaRoot={dataSourceManager.getSchemaRoot()}
           nodes={nodes}
+          entityLayouts={layoutDescription?.entityLayouts}
           onNodeClick={(n: ObjectGraphNode[], r: any) => {
-            console.log('onNodeClick', n, r)
+            recordRequestId.current++ // ignore pending getRecord responses
             setCurrentRecord(r)
             setCurrentNodes(n)
             const newMode = r ? 'details' : 'list'

@@ -37,7 +37,7 @@ export { Table }
 export { MultiSelectFilter }
 export { ShellLayout }
 export { FuseDataStore }
-export { FuseRequestError, normalizeFilterForBackend } from './data/FuseDataStore'
+export { FuseRequestError, SchemaRootLoadError, normalizeFilterForBackend } from './data/FuseDataStore'
 export { FieldOperators } from './data/FieldOperators'
 export { FuseDataSourceBody }
 export { FuseDataSourceRoute }

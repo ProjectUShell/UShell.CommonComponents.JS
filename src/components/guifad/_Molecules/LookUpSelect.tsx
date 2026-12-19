@@ -5,6 +5,14 @@ import DropdownSelect from '../../../_Atoms/DropdownSelect'
 import { PaginatedList } from 'fusefx-repositorycontract'
 import ErrorPage from '../../../_Molecules/ErrorScreen'
 import { IDataSourceManagerWidget } from '../_Templates/IDataSourceManagerWidget'
+import { EntitySchemaService } from '../../../data/EntitySchemaService'
+import { buildIsInFilter } from '../../../utils/LogicUtils'
+
+const maxLookUpEntries: number = 200
+
+function sortLookUpList(l: { label: string; value: any }[]): void {
+  l.sort((a, b) => String(a.label ?? '').localeCompare(String(b.label ?? '')))
+}
 
 const LookUpSelect: React.FC<{
   label?: string
@@ -40,10 +48,11 @@ const LookUpSelect: React.FC<{
     ? lookUpRelation.foreignNavigationName
     : lookUpRelation.foreignKeyIndexName,
 }) => {
-  const [lookUpList, setLookUpList] = useState<{ label: string; value: string }[]>([])
+  const [lookUpList, setLookUpList] = useState<{ label: string; value: string }[] | null>(null)
   const [renderTrigger, setRenderTrigger] = useState(0)
   const [error, setError] = useState<any>(null)
   useEffect(() => {
+    let cancelled = false
     try {
       const dataSource: IDataSource | null = dataSourceManager.tryGetDataSource(
         lookUpRelation.primaryEntityName,
@@ -53,24 +62,71 @@ const LookUpSelect: React.FC<{
         setError('No DataSource for LookUps')
         return
       }
+      setError(null)
       dataSource
-        .getEntityRefs(undefined, { pageNumber: 1, pageSize: 200 }, undefined)
+        .getEntityRefs(undefined, { pageNumber: 1, pageSize: maxLookUpEntries }, undefined)
         .then((r: PaginatedList) => {
-          const lul = r.page.map((e: any) => {
-            return { value: e.key, label: e.label }
+          if (cancelled) return
+          const lul: { label: string; value: any }[] = (r?.page ?? []).map((e: any) => {
+            return { value: e.key, label: e.label ?? '' }
           })
-          lul.sort((a, b) => a.label.localeCompare(b.label))
+          sortLookUpList(lul)
           if (allowNull) {
             lul.unshift({ value: null, label: 'None' })
           }
           setLookUpList(lul)
         })
-        .catch((err) => setError(`Failed to get Entity Refs: ${err}`))
-      setError(null)
+        .catch((err) => {
+          if (!cancelled) setError(`Failed to get Entity Refs: ${err}`)
+        })
     } catch (err) {
       setError(err)
     }
-  }, [lookUpRelation, dataSourceManager, renderTrigger])
+    return () => {
+      cancelled = true
+    }
+  }, [lookUpRelation, dataSourceManager, renderTrigger, allowNull])
+
+  // only the first entries are loaded: the currently selected entry may be missing - load it
+  useEffect(() => {
+    if (!lookUpList) return
+    if (initialValue === undefined || initialValue === null || initialValue === '') return
+    if (lookUpList.some((li) => li.value == initialValue)) return
+    const dataSource: IDataSource | null = dataSourceManager.tryGetDataSource(
+      lookUpRelation.primaryEntityName,
+    )
+    if (!dataSource?.entitySchema) return
+    const keyFields: string[] = EntitySchemaService.getPrimaryKeyProps(dataSource.entitySchema)
+    if (keyFields.length != 1) return
+    let cancelled = false
+    Promise.resolve()
+      .then(() =>
+        dataSource.getEntityRefs(buildIsInFilter(keyFields[0], [initialValue]), {
+          pageNumber: 1,
+          pageSize: 1,
+        }),
+      )
+      .then((r: PaginatedList) => {
+        if (cancelled) return
+        const ref: any = r?.page?.[0]
+        // unknown key: show the raw key instead of an empty selection
+        const entry = ref
+          ? { value: ref.key, label: ref.label ?? String(ref.key) }
+          : { value: initialValue, label: String(initialValue) }
+        setLookUpList((l) => {
+          if (!l || l.some((li) => li.value == entry.value)) return l
+          const withEntry = [...l, entry]
+          const noneEntry = allowNull ? withEntry.filter((li) => li.value === null) : []
+          const others = withEntry.filter((li) => !(allowNull && li.value === null))
+          sortLookUpList(others)
+          return [...noneEntry, ...others]
+        })
+      })
+      .catch((err) => console.warn('Failed to load the selected lookup entry', err))
+    return () => {
+      cancelled = true
+    }
+  }, [lookUpList, initialValue, dataSourceManager, lookUpRelation, allowNull])
 
   function createNew(): void {
     console.debug('createNew LookUp')
@@ -85,7 +141,8 @@ const LookUpSelect: React.FC<{
 
     dataSource
       .entityInsertMethod(dataSource.entityFactoryMethod())
-      .then((s) => setRenderTrigger((r) => r + 1))
+      .then(() => setRenderTrigger((r) => r + 1))
+      .catch((ex) => setError(`Creating the entry failed: ${ex?.message ?? ex}`))
   }
 
   if (error) {
@@ -95,11 +152,11 @@ const LookUpSelect: React.FC<{
     <>
       {showLabel && <label className='block mb-2 text-xs font-medium'>{label}</label>}
       <DropdownSelect
-        options={lookUpList}
+        options={lookUpList ?? []}
         onOptionSet={(o) => {
           onValueSet(o?.value)
         }}
-        initialOption={lookUpList.find((li) => li.value == initialValue)}
+        initialOption={(lookUpList ?? []).find((li) => li.value == initialValue)}
         topOffset={0}
         classNameBg={classNameBg}
         classNameHoverBg={classNameHoverBg}
