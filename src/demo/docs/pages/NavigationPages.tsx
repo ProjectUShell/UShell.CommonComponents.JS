@@ -7,6 +7,7 @@ import {
   InlineCode,
   KeyboardTable,
   PropsTable,
+  Prose,
   region,
   Section,
 } from '../docsKit'
@@ -641,5 +642,155 @@ export const TreeViewPage = () => (
         by default. <InlineCode>TreeView1</InlineCode> (tree from a path field) is deprecated.
       </Callout>
     </Section>
+  </DocPage>
+)
+
+// ================================================================== TableOfContents
+
+export const TableOfContentsPage = () => (
+  <DocPage
+    title='TableOfContents'
+    status='new'
+    lead='"On this page": the sections of a long page - documentation, settings, a long form - as links. The section in view is marked; a click scrolls there and moves the focus.'
+    imports={['TableOfContents', 'useTableOfContents']}
+  >
+    <Section title='Examples'>
+      <E
+        name='TocAuto'
+        title='Collected headings'
+        description='container: the headings h2[id] and h3[id] of the container; the scroll area is found automatically.'
+        layout='free'
+      />
+      <E
+        name='TocLevels'
+        title='Levels'
+        description='the position in selector is the level: h2 = 1, h3 = 2.'
+        layout='free'
+      />
+      <E
+        name='TocCollapse'
+        title='collapseInactive'
+        description='sub entries only for the section in view.'
+        layout='free'
+      />
+      <E name='TocMaxLevel' title='maxLevel' description='only the top level.' layout='free' />
+      <E
+        name='TocItems'
+        title='Fixed entries'
+        description='items: own labels and targets instead of collected headings.'
+        layout='free'
+      />
+      <E
+        name='TocSizes'
+        title='Size and title'
+        description="size='small'; title={null} hides the heading (then give an aria-label)."
+        layout='free'
+      />
+      <E
+        name='TocHook'
+        title='useTableOfContents'
+        description='the entries and the section in view for an own control - here a MenuButton and a Select for narrow layouts.'
+        layout='free'
+      />
+    </Section>
+    <Section title='Props'>
+      <PropsTable
+        rows={[
+          {
+            name: 'container',
+            type: 'RefObject<HTMLElement> | HTMLElement',
+            description:
+              'collects the headings of this element (re-collected when the content changes)',
+          },
+          {
+            name: 'selector',
+            type: 'string',
+            default: "'h2[id], h3[id]'",
+            description: 'headings to collect; the level is the position of the matching part',
+          },
+          {
+            name: 'items',
+            type: 'TocItem[]',
+            description: 'fixed entries { id, label, level? } instead of collected headings',
+          },
+          {
+            name: 'state',
+            type: 'TableOfContentsState',
+            description: 'the result of an own useTableOfContents (one spy for several views)',
+          },
+          {
+            name: 'scrollContainer',
+            type: 'RefObject<HTMLElement> | HTMLElement',
+            description:
+              'the scrolling element (default: nearest scrollable ancestor, else the window)',
+          },
+          {
+            name: 'offset',
+            type: 'number',
+            default: '48',
+            description: 'distance from the top at which a section counts as reached (px)',
+          },
+          {
+            name: 'title',
+            type: 'ReactNode | null',
+            default: "'On this page'",
+            description: 'heading; null hides it',
+          },
+          {
+            name: 'collapseInactive',
+            type: 'boolean',
+            default: 'false',
+            description: 'deeper levels only below the active top-level entry',
+          },
+          { name: 'maxLevel', type: 'number', description: 'deepest level shown' },
+          {
+            name: 'size',
+            type: "'small' | 'medium'",
+            default: "'medium'",
+            description: 'text size',
+          },
+          {
+            name: 'updateHash',
+            type: 'boolean',
+            default: 'false',
+            description: "writes '#id' into the address (not for pages with hash routing)",
+          },
+          { name: 'onNavigate', type: '(id) => void', description: 'after a click on an entry' },
+          {
+            name: 'aria-label',
+            type: 'string',
+            description: 'name of the navigation landmark (default: the title)',
+          },
+        ]}
+      />
+    </Section>
+    <Section title='Accessibility'>
+      <Prose>
+        <ul>
+          <li>
+            A <InlineCode>nav</InlineCode> landmark with a list of links; the section in view has{' '}
+            <InlineCode>aria-current="location"</InlineCode>.
+          </li>
+          <li>
+            Tab moves through the links, Enter scrolls; the focus moves to the heading, so reading
+            continues there.
+          </li>
+          <li>
+            Smooth scrolling only without <InlineCode>prefers-reduced-motion</InlineCode>.
+          </li>
+        </ul>
+      </Prose>
+    </Section>
+    <Guidelines
+      dos={[
+        'Use it for pages longer than about two screens with at least three sections.',
+        'Give every target heading a stable id.',
+        'On narrow screens offer the sections in a menu (useTableOfContents).',
+      ]}
+      donts={[
+        'Do not use it as the main navigation between pages - that is NavMenu.',
+        'Do not list more than two levels; use collapseInactive for long pages.',
+      ]}
+    />
   </DocPage>
 )

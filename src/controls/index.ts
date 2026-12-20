@@ -69,6 +69,8 @@ export { default as Toolbar } from './Toolbar'
 export type { ToolbarItem, ToolbarProps } from './Toolbar'
 export { Divider, EmptyState, Skeleton } from './LayoutBits'
 export type { DividerProps, EmptyStateProps, EmptyStateKind, SkeletonProps } from './LayoutBits'
+export { default as TableOfContents, useTableOfContents, collectTocItems } from './TableOfContents'
+export type { TableOfContentsProps, TableOfContentsState, TocItem, UseTableOfContentsOptions } from './TableOfContents'
 export { default as DataTable } from './DataTable'
 export type { DataTableProps, DataTableSelectionMode, DataTableDensity } from './DataTable'
 export {

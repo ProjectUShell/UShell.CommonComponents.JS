@@ -1,5 +1,18 @@
-import React, { useState } from 'react'
+import React, { createContext, useContext, useRef, useState } from 'react'
 import { cx } from '../../controls/controlStyles'
+import MenuButton from '../../controls/MenuButton'
+import TableOfContents, { useTableOfContents } from '../../controls/TableOfContents'
+
+/** id of a heading: 'Column types' -> 'column-types' */
+export function slug(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+}
+
+/** the id of the enclosing Section (examples get '<section>--<example>' - titles repeat across sections) */
+const SectionContext = createContext<string>('')
 
 /*
  * Building blocks of the documentation pages (developer documentation of ushell-common-components).
@@ -83,34 +96,67 @@ export const DocPage: React.FC<{
   /** component names for the import line */
   imports?: string[]
   children: React.ReactNode
-}> = ({ title, lead, status, imports, children }) => (
-  <article className='mx-auto flex w-full max-w-4xl flex-col gap-8 px-8 py-10'>
-    <header className='flex flex-col gap-3 border-b border-border pb-6'>
-      <div className='flex items-center gap-3'>
-        <h1 className='m-0 text-3xl font-semibold tracking-tight text-fg'>{title}</h1>
-        {status && <StatusBadge status={status}></StatusBadge>}
-      </div>
-      <p className='m-0 max-w-2xl text-base text-fg-muted'>{lead}</p>
-      {imports && imports.length > 0 && (
-        <CodeBlock
-          code={`import { ${imports.join(', ')} } from 'ushell-common-components'`}
-        ></CodeBlock>
+}> = ({ title, lead, status, imports, children }) => {
+  // "On this page": sections (h2) and examples (h3) of the page
+  const content = useRef<HTMLElement>(null)
+  const toc = useTableOfContents({ container: content })
+  const sections = toc.items.filter((i) => i.level == 1)
+  return (
+    <div className='mx-auto flex w-full max-w-6xl gap-10 px-8 py-10'>
+      <article ref={content} className='flex min-w-0 max-w-4xl flex-1 flex-col gap-8'>
+        <header className='flex flex-col gap-3 border-b border-border pb-6'>
+          <div className='flex items-center gap-3'>
+            <h1 className='m-0 text-3xl font-semibold tracking-tight text-fg'>{title}</h1>
+            {status && <StatusBadge status={status}></StatusBadge>}
+            {sections.length > 1 && (
+              // narrow screens: the sections as a menu
+              <div className='ml-auto xl:hidden'>
+                <MenuButton
+                  label='On this page'
+                  size='small'
+                  variant='secondary'
+                  items={sections.map((i) => ({
+                    id: i.id,
+                    label: i.label,
+                    onClick: () => toc.scrollTo(i.id),
+                  }))}
+                />
+              </div>
+            )}
+          </div>
+          <p className='m-0 max-w-2xl text-base text-fg-muted'>{lead}</p>
+          {imports && imports.length > 0 && (
+            <CodeBlock
+              code={`import { ${imports.join(', ')} } from 'ushell-common-components'`}
+            ></CodeBlock>
+          )}
+        </header>
+        {children}
+      </article>
+      {toc.items.length > 1 && (
+        <aside className='sticky top-6 hidden max-h-[calc(100vh-7rem)] w-56 shrink-0 self-start overflow-y-auto xl:block'>
+          <TableOfContents state={toc} collapseInactive size='small' />
+        </aside>
       )}
-    </header>
-    {children}
-  </article>
-)
+    </div>
+  )
+}
 
 export const Section: React.FC<{ title: string; id?: string; children: React.ReactNode }> = ({
   title,
   id,
   children,
-}) => (
-  <section id={id} className='flex flex-col gap-4'>
-    <h2 className='m-0 text-xl font-semibold text-fg'>{title}</h2>
-    {children}
-  </section>
-)
+}) => {
+  const sectionId: string = id ?? slug(title)
+  return (
+    <section className='flex scroll-mt-6 flex-col gap-4'>
+      <h2 id={sectionId} className='m-0 scroll-mt-6 text-xl font-semibold text-fg outline-none'>
+        {title}
+      </h2>
+      <SectionContext.Provider value={sectionId}>{children}</SectionContext.Provider>
+    </section>
+  )
+}
 
 export const Prose: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div className='flex max-w-3xl flex-col gap-3 text-sm leading-relaxed text-fg [&_a]:text-primary-text [&_a]:underline [&_li]:ml-5 [&_li]:list-disc [&_ul]:m-0 [&_ul]:flex [&_ul]:flex-col [&_ul]:gap-1 [&_p]:m-0'>
@@ -128,14 +174,21 @@ export const Example: React.FC<{
   children: React.ReactNode
 }> = ({ title, description, code, layout = 'row', children }) => {
   const [showCode, setShowCode] = useState(false)
+  const sectionId: string = useContext(SectionContext)
   return (
     <div className='flex flex-col gap-2'>
       <div className='flex flex-col gap-0.5'>
-        <h3 className='m-0 text-base font-semibold text-fg'>{title}</h3>
+        <h3
+          id={(sectionId ? sectionId + '--' : '') + slug(title)}
+          className='m-0 scroll-mt-6 text-base font-semibold text-fg outline-none'
+        >
+          {title}
+        </h3>
         {description && <p className='m-0 text-sm text-fg-muted'>{description}</p>}
       </div>
       <div className='overflow-hidden rounded-panel border border-border'>
         <div
+          data-toc-ignore
           className={cx(
             'bg-surface p-6',
             layout == 'row' && 'flex flex-wrap items-center gap-3',

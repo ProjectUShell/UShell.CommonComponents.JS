@@ -479,6 +479,13 @@ const entries: DocEntry[] = [
     render: () => <nav.TreeViewPage />,
   },
   {
+    id: 'table-of-contents',
+    title: 'TableOfContents',
+    section: 'Navigation',
+    status: 'new',
+    render: () => <nav.TableOfContentsPage />,
+  },
+  {
     id: 'tree-view-legacy',
     title: 'TreeView (old API)',
     section: 'Legacy components',

@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useRef, useState } from 'react'
 import {
   Accordion,
   Breadcrumb,
@@ -9,8 +9,13 @@ import {
   NavMenuItem,
   Pagination,
   SearchInput,
+  TableOfContents,
   Tabs,
   TextInput,
+  TocItem,
+  useTableOfContents,
+  MenuButton,
+  Select,
   TreeItem,
   TreeView,
 } from '../../../index'
@@ -966,3 +971,165 @@ export const TreeEmpty = () => (
   </div>
 )
 // #endregion
+
+// ------------------------------------------------------------------ TableOfContents
+
+/** a long scrolling content for the examples (own scroll area) */
+const longContent = (prefix: string, withSubsections: boolean) => (
+  <>
+    {['General', 'Address', 'Contracts', 'Payments', 'Documents', 'History'].map((title) => (
+      <section key={title} className='flex flex-col gap-2 pb-6'>
+        <h2 id={`${prefix}-${title.toLowerCase()}`} className='m-0 text-base font-semibold'>
+          {title}
+        </h2>
+        {(withSubsections ? ['Overview', 'Details'] : ['']).map((sub) => (
+          <div key={sub} className='flex flex-col gap-1'>
+            {sub && (
+              <h3
+                id={`${prefix}-${title.toLowerCase()}-${sub.toLowerCase()}`}
+                className='m-0 text-sm font-semibold'
+              >
+                {title} {sub.toLowerCase()}
+              </h3>
+            )}
+            <p className='m-0 text-sm text-fg-muted'>
+              Content of the section "{title}". The list on the right follows the scroll position; a
+              click scrolls to the section and moves the focus there.
+            </p>
+            <div className='h-24 rounded-control bg-surface-sunken' />
+          </div>
+        ))}
+      </section>
+    ))}
+  </>
+)
+
+// #region TocAuto
+export function TocAuto() {
+  // collects the headings (h2[id], h3[id]) of the container and follows its scroll area
+  const content = useRef<HTMLDivElement>(null)
+  return (
+    <div className='flex h-72 w-full gap-6'>
+      <div ref={content} className='min-w-0 flex-1 overflow-y-auto pr-2'>
+        {longContent('auto', false)}
+      </div>
+      <TableOfContents container={content} className='w-44 shrink-0' />
+    </div>
+  )
+}
+// #endregion TocAuto
+
+// #region TocLevels
+export function TocLevels() {
+  const content = useRef<HTMLDivElement>(null)
+  return (
+    <div className='flex h-72 w-full gap-6'>
+      <div ref={content} className='min-w-0 flex-1 overflow-y-auto pr-2'>
+        {longContent('levels', true)}
+      </div>
+      {/* h2 = level 1, h3 = level 2 (the position in the selector) */}
+      <TableOfContents container={content} className='w-48 shrink-0' />
+    </div>
+  )
+}
+// #endregion TocLevels
+
+// #region TocCollapse
+export function TocCollapse() {
+  const content = useRef<HTMLDivElement>(null)
+  return (
+    <div className='flex h-72 w-full gap-6'>
+      <div ref={content} className='min-w-0 flex-1 overflow-y-auto pr-2'>
+        {longContent('collapse', true)}
+      </div>
+      {/* sub entries only for the section in view - for pages with many examples */}
+      <TableOfContents container={content} collapseInactive className='w-48 shrink-0' />
+    </div>
+  )
+}
+// #endregion TocCollapse
+
+// #region TocMaxLevel
+export function TocMaxLevel() {
+  const content = useRef<HTMLDivElement>(null)
+  return (
+    <div className='flex h-72 w-full gap-6'>
+      <div ref={content} className='min-w-0 flex-1 overflow-y-auto pr-2'>
+        {longContent('max', true)}
+      </div>
+      <TableOfContents container={content} maxLevel={1} className='w-44 shrink-0' />
+    </div>
+  )
+}
+// #endregion TocMaxLevel
+
+// #region TocItems
+export function TocItems() {
+  // fixed entries (e.g. sections of a form that are not headings); the targets need the ids
+  const items: TocItem[] = [
+    { id: 'items-general', label: 'General data' },
+    { id: 'items-address', label: 'Postal address' },
+    { id: 'items-payments', label: 'Payment terms' },
+    { id: 'items-history', label: 'Change history' },
+  ]
+  return (
+    <div className='flex h-72 w-full gap-6'>
+      <div className='min-w-0 flex-1 overflow-y-auto pr-2'>{longContent('items', false)}</div>
+      <TableOfContents items={items} title='Sections' className='w-44 shrink-0' />
+    </div>
+  )
+}
+// #endregion TocItems
+
+// #region TocSizes
+export function TocSizes() {
+  const content = useRef<HTMLDivElement>(null)
+  return (
+    <div className='flex h-72 w-full gap-6'>
+      <div ref={content} className='min-w-0 flex-1 overflow-y-auto pr-2'>
+        {longContent('sizes', false)}
+      </div>
+      <TableOfContents container={content} size='small' className='w-36 shrink-0' />
+      <TableOfContents
+        container={content}
+        title={null}
+        aria-label='Sections'
+        className='w-36 shrink-0'
+      />
+    </div>
+  )
+}
+// #endregion TocSizes
+
+// #region TocHook
+export function TocHook() {
+  // the hook alone: the same entries and scroll spy in a MenuButton and a Select (narrow layouts)
+  const content = useRef<HTMLDivElement>(null)
+  const toc = useTableOfContents({ container: content })
+  return (
+    <div className='flex w-full flex-col gap-3'>
+      <div className='flex items-center gap-3'>
+        <MenuButton
+          label='On this page'
+          size='small'
+          variant='secondary'
+          items={toc.items.map((i) => ({ label: i.label, onClick: () => toc.scrollTo(i.id) }))}
+        />
+        <div className='w-48'>
+          <Select
+            aria-label='Jump to section'
+            size='small'
+            options={toc.items.map((i) => ({ value: i.id, label: String(i.label) }))}
+            value={toc.activeId ?? undefined}
+            onChange={(id) => id && toc.scrollTo(id)}
+          />
+        </div>
+        <span className='text-xs text-fg-muted'>in view: {toc.activeId}</span>
+      </div>
+      <div ref={content} className='h-60 overflow-y-auto pr-2'>
+        {longContent('hook', false)}
+      </div>
+    </div>
+  )
+}
+// #endregion TocHook
