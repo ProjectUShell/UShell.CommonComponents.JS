@@ -29,6 +29,10 @@ export interface TreeViewProps {
   value?: string | null
   defaultValue?: string | null
   onSelect?: (id: string, item: TreeItem) => void
+  /**
+   * double click or Enter on an item ("open", "dive"); with it, Enter activates and Space selects
+   */
+  onActivate?: (id: string, item: TreeItem) => void
   /** checked items (multiple selection); checking a parent checks its loaded descendants */
   checked?: string[]
   defaultChecked?: string[]
@@ -128,6 +132,7 @@ const TreeView: React.FC<TreeViewProps & LegacyTreeViewProps> = (props) => {
     value,
     defaultValue = null,
     onSelect,
+    onActivate,
     checked,
     defaultChecked = [],
     onCheckedChange,
@@ -351,6 +356,14 @@ const TreeView: React.FC<TreeViewProps & LegacyTreeViewProps> = (props) => {
         else focusRow(row.parentId)
         break
       case 'Enter':
+        if (onActivate && !row.item.disabled) {
+          e.preventDefault()
+          select(row)
+          onActivate(row.item.id, row.item)
+          break
+        }
+        select(row)
+        break
       case ' ':
         select(row)
         break
@@ -435,6 +448,15 @@ const TreeView: React.FC<TreeViewProps & LegacyTreeViewProps> = (props) => {
               select(row)
               if (row.isParent && expandTrigger == 'row' && selectionMode != 'multiple') toggle(row)
             }}
+            onDoubleClick={
+              onActivate
+                ? (e) => {
+                    if (item.disabled) return
+                    e.stopPropagation()
+                    onActivate(item.id, item)
+                  }
+                : undefined
+            }
             className={cx(
               'group flex cursor-pointer select-none items-center gap-1.5 rounded-control pr-2 outline-none focus-visible:ushell-focus',
               size == 'small' ? 'min-h-7 py-0.5' : 'min-h-8 py-1',

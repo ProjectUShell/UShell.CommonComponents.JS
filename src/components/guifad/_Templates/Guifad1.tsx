@@ -1,30 +1,56 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
+import { EntitySchema, SchemaRoot } from 'fusefx-modeldescription'
+import { IDataSource } from 'ushell-modulebase'
 import { ObjectGraphNode } from '../ObjectGraphNode'
-import Breadcrumb from '../_Organisms/Breadcrumb'
-import { IDataSource, IDataSourceManagerBase, IWidgetHost } from 'ushell-modulebase'
-import StructureNavigation from '../_Organisms/StructureNavigation'
-import { EntitySchema, RelationSchema } from 'fusefx-modeldescription'
 import EntityTable from '../_Organisms/EntityTable'
 import EntityForm from '../_Organisms/EntityForm'
-import { setParentId } from '../../../data/DataSourceService'
-import PreviewTable from '../_Organisms/PreviewTable'
+import { getParentFilter, getParentKey, setParentId } from '../../../data/DataSourceService'
+import { EntitySchemaService } from '../../../data/EntitySchemaService'
 import ErrorPage from '../../../_Molecules/ErrorScreen'
 import { LayoutDescriptionRoot } from '../../../[Move2LayoutDescription]/LayoutDescriptionRoot'
+import { EntityLayout } from '../../../[Move2LayoutDescription]/EntityLayout'
 import { IDataSourceManagerWidget } from './IDataSourceManagerWidget'
-import StructureNavigation2000 from '../_Organisms/StructureNavigation2000'
-import { Logger } from '../../../[Move2Logging]/Logger'
-import TabControl from '../../../_Organisms/TabControl'
-import SidePanelTabControl from '../_Organisms/SidePanelTabControl'
-import ArrowUturnLeftIcon from '../../../_Icons/ArrowUturnLeftIcon'
-import { EntitySchemaService } from '../../../data/EntitySchemaService'
-import Tooltip from '../../../_Atoms/Tooltip'
-import PencilIcon from '../../../_Icons/PencilIcon'
-import SidePanelSecondary from '../_Organisms/SidePanelSecondary'
-import MultiPanelLayout from '../../../_Organisms/MultiPanelLayout'
-import EntityStructureControl from '../_Organisms/EntityStructureControl'
-import StructureIcon from '../../../_Icons/StructureIcon'
-import ListIcon from '../../../_Icons/ListIcon'
-import { showNotification } from '../../../_Molecules/Notification'
+import SplitPane from '../../../controls/SplitPane'
+import Tabs from '../../../controls/Tabs'
+import IconButton from '../../../controls/IconButton'
+import Button from '../../../controls/Button'
+import { confirmDialog } from '../../../controls/confirmDialog'
+import { showToast } from '../../../controls/Toast'
+import GuifadBreadcrumbs, { GuifadLevel } from '../navigation/GuifadBreadcrumbs'
+import GuifadStructureTree, { ANCHOR_NODE_ID } from '../navigation/GuifadStructureTree'
+import GuifadMiniDetails from '../navigation/GuifadMiniDetails'
+import GuifadSubItemsList from '../navigation/GuifadSubItemsList'
+import GuifadStack, { GuifadStackEntry } from '../navigation/GuifadStack'
+import { GuifadSubEntity, recordLabelOf, subEntitiesOf, typeLabelOf } from '../navigation/guifadModel'
+import {
+  BackIcon,
+  DetailsIcon,
+  SearchListIcon,
+  StackIcon,
+  StructureIcon,
+} from '../navigation/GuifadIcons'
+
+/*
+ * The GuiFAD engine (see the skill reference guifad-spec.md, anatomy 2025):
+ *  - breadcrumbs (type above, record label below; click = ascend, the former navigation state comes back)
+ *  - side panel with the tabs "Structure" (structure tree + mini details / sub-items list) and "Stack"
+ *  - main panel with 🔎 search list / ▥ details
+ * The structure tree only changes the side panel; diving (double click / Enter) changes the level.
+ */
+
+type Mode = 'list' | 'details'
+
+/** the navigation state of a level, kept when diving and restored when ascending */
+interface LevelState {
+  currentRecord: any | null
+  currentMode: Mode
+  sideSelection: string
+  parentFilterActive: boolean
+}
+
+const BLOCKED_REASON = 'Save or discard the changes first.'
+/** neighbors loaded for the stack while the search list is not shown */
+const STACK_SIZE = 100
 
 const Guifad1: React.FC<{
   rootNode: ObjectGraphNode
@@ -35,8 +61,11 @@ const Guifad1: React.FC<{
   persistUow: ((uow: any) => void) | undefined
   formStyleType?: number
   labelPosition?: 'top' | 'left'
+  /** @deprecated ignored (the look follows the theme) */
   classNameContent?: string
+  /** @deprecated ignored (the look follows the theme) */
   classNameAside?: string
+  /** @deprecated ignored (the look follows the theme) */
   classNameAsideBorder?: string
   pageSizes?: number[]
 }> = ({
@@ -48,292 +77,516 @@ const Guifad1: React.FC<{
   persistUow,
   formStyleType,
   labelPosition = 'top',
-  classNameContent = 'bg-content dark:bg-contentDark',
-  classNameAside = 'bg-navigation dark:bg-navigationDark',
-  classNameAsideBorder = 'border-navigationBorder dark:border-navigationBorderDark',
   pageSizes = [10, 20, 50],
 }) => {
-  // states
-  const [nodes, setCurrentNodes] = useState<ObjectGraphNode[]>([rootNode])
+  const [nodes, setNodes] = useState<ObjectGraphNode[]>([rootNode])
   const [currentRecord, setCurrentRecord] = useState<any | null>(null)
-  const [currentRelation, setCurrentRelation] = useState<RelationSchema | null>(null)
-  const [currentMode, setCurrentMode] = useState<'list' | 'details'>('list')
+  const [currentMode, setCurrentMode] = useState<Mode>('list')
   const [isCreation, setIsCreation] = useState(false)
   const [dirty, setDirty] = useState(false)
-  const [sidepanelMode, setSidepanelMode] = useState<'tab' | 'split'>('tab')
-  // only the response of the latest getRecord request may set the current record
-  const recordRequestId = useRef(0)
+  const [history, setHistory] = useState<LevelState[]>([])
+  const [sideTab, setSideTab] = useState<string>('structure')
+  const [sideSelection, setSideSelection] = useState<string>(ANCHOR_NODE_ID)
+  const [parentFilterActive, setParentFilterActive] = useState(true)
+  const [listRecords, setListRecords] = useState<any[]>([])
+  // only the response of the latest request may set the current record
+  const requestId = useRef(0)
 
-  // useEffects
+  // ------------------------------------------------------------------ unit of work (read compatible)
   useEffect(() => {
-    if (!uow) uow = {}
-    uow.nodes?.forEach((n: ObjectGraphNode) => {
+    const unit: any = uow ?? {}
+    unit.nodes?.forEach((n: ObjectGraphNode) => {
       n.dataSource =
         dataSourceManager.tryGetDataSource(n.dataSource.entitySchema!.name) || n.dataSource
     })
-    setCurrentNodes(uow.nodes || [rootNode])
-    setCurrentRecord(uow.currentRecord || rootNode.record)
-    setCurrentRelation(null)
-    setCurrentMode(uow.currentMode ? uow.currentMode : rootNode.record ? 'details' : 'list')
-    setDirty(uow.dirty ? uow.dirty : false)
+    setNodes(unit.nodes || [rootNode])
+    setCurrentRecord(unit.currentRecord || rootNode.record || null)
+    setCurrentMode(unit.currentMode ? unit.currentMode : rootNode.record ? 'details' : 'list')
+    setDirty(unit.dirty ? unit.dirty : false)
+    setHistory(Array.isArray(unit.guifadHistory) ? unit.guifadHistory : [])
+    setSideSelection(unit.guifadSideSelection ?? ANCHOR_NODE_ID)
+    setParentFilterActive(unit.guifadParentFilter ?? true)
+    setSideTab(unit.guifadSideTab ?? 'structure')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rootNode])
 
   useEffect(() => {
     if (!persistUow) return
-    if (!uow) uow = {}
-    uow.nodes = nodes
-    uow.currentRecord = currentRecord
-    uow.currentMode = currentMode
-    uow.dirty = dirty
-    persistUow(uow)
-  }, [nodes, currentRecord, currentMode, dirty])
+    const unit: any = uow ?? {}
+    unit.nodes = nodes
+    unit.currentRecord = currentRecord
+    unit.currentMode = currentMode
+    unit.dirty = dirty
+    unit.guifadHistory = history
+    unit.guifadSideSelection = sideSelection
+    unit.guifadParentFilter = parentFilterActive
+    unit.guifadSideTab = sideTab
+    persistUow(unit)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nodes, currentRecord, currentMode, dirty, history, sideSelection, parentFilterActive, sideTab])
 
-  // guards
-  if (!rootNode.dataSource) {
-    return <ErrorPage messages={['No DataSource']}></ErrorPage>
-  }
+  const node: ObjectGraphNode = nodes[nodes.length - 1]
+  const schemaRoot: SchemaRoot = dataSourceManager.getSchemaRoot()
+  const layouts: EntityLayout[] = layoutDescription?.entityLayouts ?? []
+  const entitySchema: EntitySchema | undefined = node?.dataSource?.entitySchema
+  const layoutOf = (name?: string): EntityLayout | undefined =>
+    layouts.find((l) => l.entityName?.toLocaleLowerCase() == name?.toLocaleLowerCase())
 
+  // the stack: the neighbors of the current entity. Loaded here (the search list may not be shown, e.g.
+  // after diving), replaced by the result set of the search list whenever that one loads.
+  const neighborFilter = useMemo(() => {
+    const parent: ObjectGraphNode | null | undefined = node?.parent
+    if (!parentFilterActive || !parent?.record || !parent.dataSource?.entitySchema || !node.dataSource?.entitySchema) {
+      return null
+    }
+    return getParentFilter(
+      dataSourceManager.getSchemaRoot(),
+      parent.dataSource.entitySchema,
+      node.dataSource.entitySchema,
+      parent.record,
+    )
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [node, parentFilterActive])
+  useEffect(() => {
+    if (!node?.dataSource) return
+    let cancelled = false
+    node.dataSource
+      .getRecords(neighborFilter ?? undefined, { pageNumber: 1, pageSize: STACK_SIZE }, undefined)
+      .then((r) => !cancelled && setListRecords(r?.page ?? []))
+      .catch(() => !cancelled && setListRecords([]))
+    return () => {
+      cancelled = true
+    }
+  }, [node, neighborFilter])
+
+  const subEntities: GuifadSubEntity[] = useMemo(
+    () => (entitySchema ? subEntitiesOf(schemaRoot, entitySchema, layouts) : []),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [entitySchema, schemaRoot, layoutDescription],
+  )
+
+  if (!rootNode.dataSource) return <ErrorPage messages={['No DataSource']}></ErrorPage>
   if (!rootNode.dataSource.entitySchema) {
     return <ErrorPage messages={['No EntitySchema']}></ErrorPage>
   }
+  if (!entitySchema) return <ErrorPage messages={['No EntitySchema']}></ErrorPage>
 
-  const node: ObjectGraphNode = nodes[nodes.length - 1]
+  const blockedReason: string | null = dirty ? BLOCKED_REASON : null
+  const typeLabel: string = typeLabelOf(entitySchema.name, layouts, false, entitySchema)
+  const keyOf = (schema: EntitySchema, record: any): string =>
+    JSON.stringify(EntitySchemaService.getPrimaryKey(schema, record) ?? null)
 
-  function enterRelation(rel: RelationSchema, relatedEntityRef: any) {
-    const ds: IDataSource | null = dataSourceManager.tryGetDataSource(rel.foreignEntityName)
-    if (!ds) {
-      console.error(`No dataSource ${rel.foreignEntityName}`)
-      return
+  // ------------------------------------------------------------------ helpers
+  const childDataSourceOf = (sub: GuifadSubEntity): IDataSource | null =>
+    dataSourceManager.tryGetDataSource(sub.entityName)
+
+  const childFilterOf = (sub: GuifadSubEntity, child: IDataSource) =>
+    currentRecord && child.entitySchema
+      ? getParentFilter(schemaRoot, entitySchema, child.entitySchema, currentRecord)
+      : null
+
+  /** leaves unsaved details only after a confirmation */
+  async function confirmLeave(): Promise<boolean> {
+    if (!dirty) return true
+    const ok: boolean = await confirmDialog({
+      title: 'Discard changes?',
+      message: 'The changes of this record are not saved.',
+      confirmLabel: 'Discard',
+      danger: true,
+    })
+    if (!ok) return false
+    setDirty(false)
+    if (isCreation) {
+      setIsCreation(false)
+      setCurrentRecord(null)
     }
-
-    if (relatedEntityRef) {
-      setCurrentMode('details')
-    } else {
-      setCurrentMode('list')
-    }
-    setCurrentRelation(null)
-
-    const newNode: ObjectGraphNode = {
-      dataSource: ds,
-      parent: { ...node, record: currentRecord },
-      record: relatedEntityRef,
-    }
-    setCurrentNodes((n) => [...n, newNode])
-
-    // the record of the parent must not be shown for the related entity while it is loading
-    const requestId: number = ++recordRequestId.current
-    setCurrentRecord(null)
-    if (relatedEntityRef) {
-      Promise.resolve()
-        .then(() => ds.getRecord(relatedEntityRef.key))
-        .then((r) => {
-          if (requestId !== recordRequestId.current) return // a newer navigation happened
-          setCurrentRecord(r)
-        })
-        .catch((ex: any) => {
-          if (requestId !== recordRequestId.current) return
-          console.error(`Failed to load ${rel.foreignEntityName}`, ex)
-          showNotification(`Loading the record failed: ${ex?.message ?? ex}`, 'Error')
-          setCurrentMode('list')
-        })
-    }
+    return true
   }
 
-  function onSelectedRecordsChange(selectedRecords: any[]) {
-    recordRequestId.current++
-    if (selectedRecords.length == 1) {
-      setCurrentRecord(selectedRecords[0])
-    } else {
-      setCurrentRecord(null)
-      setCurrentRelation(null)
-    }
+  // ------------------------------------------------------------------ main panel
+  async function showList() {
+    if (currentMode == 'list') return
+    if (!(await confirmLeave())) return
+    setCurrentMode('list')
+  }
+  function showDetails(record: any = currentRecord) {
+    if (!record) return
+    if (enterRecord) return enterRecord(record, entitySchema!)
+    setCurrentRecord(record)
+    setCurrentMode('details')
+  }
+
+  function onSelectedRecordsChange(selected: any[]) {
+    // the search list only changes the current entity, never the parents (local scope)
+    requestId.current++
+    setCurrentRecord(selected.length == 1 ? selected[0] : null)
+    setSideSelection(ANCHOR_NODE_ID)
   }
 
   function createRecord(): void {
-    const newRecord: any = node.dataSource.entityFactoryMethod()
+    const record: any = node.dataSource.entityFactoryMethod()
     if (node.parent) {
       setParentId(
-        newRecord,
-        dataSourceManager.getSchemaRoot(),
+        record,
+        schemaRoot,
         node.parent.dataSource.entitySchema!,
         node.dataSource.entitySchema!,
         node.parent.record,
       )
     }
-    setCurrentRecord(newRecord)
+    setCurrentRecord(record)
     setCurrentMode('details')
     setIsCreation(true)
     setDirty(true)
+    setSideSelection(ANCHOR_NODE_ID)
   }
-  return (
-    <div
-      className='UShell_Guifad w-full h-full flex flex-col overflow-hidden text-sm 
-        border-0 border-gray-400'
-    >
-      <header className='flex flex-col bg-breadcrumb dark:bg-breadcrumbDark border-b border-breadcrumbBorder dark:border-breadcrumbBorderDark border-l-0'>
-        <Breadcrumb
-          schemaRoot={dataSourceManager.getSchemaRoot()}
-          nodes={nodes}
-          entityLayouts={layoutDescription?.entityLayouts}
-          onNodeClick={(n: ObjectGraphNode[], r: any) => {
-            recordRequestId.current++ // ignore pending getRecord responses
-            setCurrentRecord(r)
-            setCurrentNodes(n)
-            const newMode = r ? 'details' : 'list'
-            const currentNode: ObjectGraphNode = n[n.length - 1]
-            if (currentNode.record && !currentNode.parent) {
-              // setCurrentRecord(currentNode.record)
-              // setCurrentMode('details')
-            }
-            // setCurrentMode(newMode)
-          }}
-          dirty={dirty}
-        ></Breadcrumb>
-      </header>
-      <div
-        className={`UShell_Guifad_Inner w-full h-full flex overflow-hidden text-sm
-        border-0 border-green-400 bg-navigation dark:bg-navigationDark`}
-      >
-        <MultiPanelLayout
-          leftCollapsable={sidepanelMode == 'split'}
-          rightCollapsable={true}
-          leftCollapsedMode='smallTabs'
-          rightCollapsedMode='smallTabs'
-          mainContent={
-            <div
-              className={`h-full w-full flex flex-col min-w-0 border-0 border-blue-400 ${classNameContent}`}
-            >
-              <div className='p-0 h-full overflow-auto'>
-                {currentMode == 'list' && (
-                  <EntityTable
-                    dataSourceManagerForNavigations={dataSourceManager}
-                    dataSource={node.dataSource}
-                    onRecordEnter={(r: any) => {
-                      if (enterRecord) {
-                        enterRecord(r, node.dataSource.entitySchema!)
-                      } else {
-                        setCurrentRecord(r)
-                        setCurrentMode('details')
-                      }
-                    }}
-                    onSelectedRecordsChange={(selectedRecords) =>
-                      onSelectedRecordsChange(selectedRecords)
-                    }
-                    selectedRecord={currentRecord}
-                    onCreateRecord={createRecord}
-                    parentSchema={node.parent?.dataSource?.entitySchema}
-                    // schemaRoot={dataSourceManager.getSchemaRoot()}
-                    entitySchema={node.dataSource.entitySchema!}
-                    parent={node.parent?.record}
-                    layoutDescription={layoutDescription}
-                    formStyleType={formStyleType}
-                    formLabelPosition={labelPosition}
-                    className='px-2 pb-1'
-                    pageSizes={pageSizes}
-                    toolbarItems={
-                      currentRecord && (
-                        <button
-                          className='rounded-md p-2 text-blue-600 dark:text-blue-600 hover:bg-toolbarHover dark:hover:bg-toolbarHoverDark'
-                          onClick={() => setCurrentMode('details')}
-                        >
-                          <PencilIcon></PencilIcon>
-                        </button>
-                      )
-                    }
-                  ></EntityTable>
-                )}
-                {currentMode == 'details' && (
-                  <EntityForm
-                    dataSourceManager={dataSourceManager}
-                    dataSource={node.dataSource}
-                    entity={currentRecord}
-                    dirty={dirty}
-                    setDirty={(d) => {
-                      if (!d && isCreation) {
-                        setCurrentRecord(null)
-                        setCurrentMode('list')
-                        setIsCreation(false)
-                      }
-                      setDirty(d)
-                    }}
-                    onSaved={(updatedEntity: any) => {
-                      setCurrentRecord(updatedEntity)
-                      setDirty(false)
-                      setIsCreation(false)
-                    }}
-                    entityLayout={layoutDescription.entityLayouts.find(
-                      (el) => el.entityName == node.dataSource.entitySchema?.name,
-                    )}
-                    styleType={formStyleType}
-                    uow={uow}
-                    persistUow={persistUow}
-                    isCreation={isCreation}
-                    labelPosition={labelPosition}
-                    classNameDropdownBg='bg-editor dark:bg-editorDark'
-                    toolbarItems={
-                      <>
-                        <div className='flex gap-2 mr-6 items-center'>
-                          <button
-                            id='UShell_Guifad1_Toolbar_Back'
-                            className='hover:bg-toolbarHover dark:hover:bg-toolbarHoverDark p-2 px-2 rounded-md'
-                            onClick={() => setCurrentMode('list')}
-                          >
-                            <ArrowUturnLeftIcon></ArrowUturnLeftIcon>
-                          </button>
-                          <div>
-                            {EntitySchemaService.getLabel(
-                              dataSourceManager.getSchemaRoot(),
-                              node.dataSource.entitySchema!.name,
-                              currentRecord,
-                            )}
-                          </div>
-                        </div>
-                        <Tooltip targetId='UShell_Guifad1_Toolbar_Back'>
-                          <div className='m-4'>back to list...</div>
-                        </Tooltip>
-                      </>
-                    }
-                  ></EntityForm>
-                )}
-              </div>
-            </div>
-          }
-          initialLeftPanelContent={[
-            {
-              title: 'Structure',
-              content: (
-                <aside
-                  // style={{ minWidth: '300px', maxWidth: '500px', width: '20%' }}
-                  className={`UShell_Guifad_Aside overflow-hidden h-full w-full flex flex-col justify-between border-0
-                   border-navigationBorder dark:border-navigationBorderDark
-                    ${classNameAside}  py-0`}
-                >
-                  <div className='flex flex-col h-full border-0 border-navigationBorder dark:border-navigationBorderDark'>
-                    <EntityStructureControl
-                      dataSourceManager={dataSourceManager}
-                      currentRecord={currentRecord}
-                      dataSource={node.dataSource}
-                      enterRelation={enterRelation}
-                      dirty={dirty}
-                      layoutDescription={layoutDescription}
-                      classNameAsideBorder={classNameAsideBorder}
-                    ></EntityStructureControl>
-                  </div>
-                </aside>
-              ),
-              icon: <StructureIcon size={1.3} strokeWidth={2}></StructureIcon>,
-            },
-          ]}
-          initialRightPanelContent={[
-            {
-              title: 'Stack',
-              content: <div>Stack</div>,
-              icon: <ListIcon size={1.3} strokeWidth={2}></ListIcon>,
-            },
-          ]}
-        ></MultiPanelLayout>
-      </div>
+
+  // ------------------------------------------------------------------ diving / ascending
+  async function dive(sub: GuifadSubEntity, record?: any) {
+    if (blockedReason || !currentRecord) return
+    const child: IDataSource | null = childDataSourceOf(sub)
+    if (!child?.entitySchema) {
+      showToast({ level: 'danger', message: `No data source for ${sub.entityName}` })
+      return
+    }
+    const filter = childFilterOf(sub, child)
+    const snapshot: LevelState = { currentRecord, currentMode, sideSelection, parentFilterActive }
+    setHistory((h) => [...h.slice(0, nodes.length - 1), snapshot])
+    setNodes((n) => [...n, { dataSource: child, parent: { ...node, record: currentRecord }, record: null }])
+    setSideSelection(ANCHOR_NODE_ID)
+    setParentFilterActive(true)
+    setSideTab('structure')
+    setListRecords([])
+    const id: number = ++requestId.current
+    if (record) {
+      setCurrentRecord(record)
+      setCurrentMode('details')
+      return
+    }
+    // dive and show the first child (no child: the empty search list)
+    setCurrentRecord(null)
+    setCurrentMode('list')
+    try {
+      const first: any = (
+        await child.getRecords(filter ?? undefined, { pageNumber: 1, pageSize: 1 }, undefined)
+      )?.page?.[0]
+      if (id != requestId.current) return
+      if (first) {
+        setCurrentRecord(first)
+        setCurrentMode('details')
+      }
+    } catch (e: any) {
+      if (id != requestId.current) return
+      showToast({ level: 'danger', title: 'Loading failed', message: String(e?.message ?? e) })
+    }
+  }
+
+  function ascend(index: number) {
+    if (blockedReason || index >= nodes.length - 1) return
+    requestId.current++
+    const state: LevelState | undefined = history[index]
+    setNodes((n) => n.slice(0, index + 1))
+    setHistory((h) => h.slice(0, index))
+    setCurrentRecord(state?.currentRecord ?? nodes[index + 1]?.parent?.record ?? null)
+    setCurrentMode(state?.currentMode ?? 'details')
+    setSideSelection(state?.sideSelection ?? ANCHOR_NODE_ID)
+    setParentFilterActive(state?.parentFilterActive ?? true)
+    setIsCreation(false)
+    setListRecords([])
+  }
+
+  // ------------------------------------------------------------------ stack
+  const stackEntries: GuifadStackEntry[] = listRecords.map((r) => ({
+    key: keyOf(entitySchema, r),
+    label: recordLabelOf(schemaRoot, entitySchema.name, r),
+    record: r,
+  }))
+  const currentKey: string | null = currentRecord && !isCreation ? keyOf(entitySchema, currentRecord) : null
+
+  /** a stack entry may belong to another parent (parent filter off): the parents follow */
+  async function selectFromStack(entry: GuifadStackEntry) {
+    if (blockedReason) return
+    const id: number = ++requestId.current
+    setCurrentRecord(entry.record)
+    setSideSelection(ANCHOR_NODE_ID)
+    let child: any = entry.record
+    let changed: ObjectGraphNode[] = nodes
+    const parents: { [level: number]: any } = {}
+    for (let i = nodes.length - 1; i > 0; i--) {
+      const parentNode: ObjectGraphNode | null = changed[i].parent
+      if (!parentNode?.dataSource?.entitySchema) break
+      const parentKey: any = getParentKey(
+        schemaRoot,
+        parentNode.dataSource.entitySchema,
+        changed[i].dataSource.entitySchema!,
+        child,
+      )
+      if (parentKey === undefined) break
+      const known: any = EntitySchemaService.getPrimaryKey(parentNode.dataSource.entitySchema, parentNode.record)
+      if (JSON.stringify(known) == JSON.stringify(parentKey)) break
+      try {
+        const parent: any = await parentNode.dataSource.getRecord(parentKey)
+        if (id != requestId.current || !parent) return
+        changed = changed.map((n, k) => (k == i ? { ...n, parent: { ...parentNode, record: parent } } : n))
+        parents[i - 1] = parent
+        child = parent
+      } catch {
+        break
+      }
+    }
+    if (changed !== nodes) {
+      setNodes(changed)
+      setHistory((h) =>
+        h.map((s, level) => (parents[level] ? { ...s, currentRecord: parents[level] } : s)),
+      )
+    }
+  }
+
+  // ------------------------------------------------------------------ breadcrumbs
+  const levels: GuifadLevel[] = nodes.map((n, i) => {
+    const name: string = n.dataSource.entitySchema!.name
+    const record: any = i < nodes.length - 1 ? nodes[i + 1].parent?.record : currentRecord
+    return {
+      typeLabel: typeLabelOf(name, layouts, false, n.dataSource.entitySchema),
+      recordLabel:
+        i == nodes.length - 1 && isCreation ? '(new)' : record ? recordLabelOf(schemaRoot, name, record) : '',
+    }
+  })
+
+  // ------------------------------------------------------------------ side panel
+  const selectedSub: GuifadSubEntity | undefined = subEntities.find((s) => s.id == sideSelection)
+  const anchorLabel: string | null = currentRecord
+    ? isCreation
+      ? ''
+      : recordLabelOf(schemaRoot, entitySchema.name, currentRecord)
+    : null
+  const sideContent = (): React.ReactNode => {
+    if (!currentRecord) return null
+    if (!selectedSub || isCreation) {
+      return (
+        <GuifadMiniDetails
+          key={'mini-' + currentKey}
+          dataSource={node.dataSource}
+          dataSourceManager={dataSourceManager}
+          schemaRoot={schemaRoot}
+          record={currentRecord}
+          layout={layoutOf(entitySchema.name)}
+        />
+      )
+    }
+    const child: IDataSource | null = childDataSourceOf(selectedSub)
+    if (!child?.entitySchema) {
+      return <p className='m-0 px-3 py-2 text-sm text-fg-muted'>No data source for {selectedSub.entityName}.</p>
+    }
+    return (
+      <SubEntityPanel
+        key={selectedSub.id + currentKey}
+        sub={selectedSub}
+        dataSource={child}
+        dataSourceManager={dataSourceManager}
+        schemaRoot={schemaRoot}
+        filter={childFilterOf(selectedSub, child)}
+        layout={layoutOf(selectedSub.entityName)}
+        onDive={(r) => dive(selectedSub, r)}
+      />
+    )
+  }
+
+  const structurePanel = (
+    <div className='flex h-full min-h-0 flex-col'>
+      <GuifadStructureTree
+        typeLabel={typeLabel}
+        anchorLabel={anchorLabel}
+        subEntities={isCreation ? [] : subEntities}
+        selectedId={selectedSub ? selectedSub.id : ANCHOR_NODE_ID}
+        onSelect={setSideSelection}
+        onDive={(s) => dive(s)}
+        diveDisabledReason={blockedReason}
+      />
+      <div className='min-h-0 flex-1 overflow-auto border-t border-border'>{sideContent()}</div>
     </div>
+  )
+
+  const stackPanel = (
+    <div className='h-full overflow-auto'>
+      <GuifadStack
+        entries={stackEntries}
+        currentKey={currentKey}
+        onSelect={selectFromStack}
+        disabledReason={blockedReason}
+        typeLabel={typeLabelOf(entitySchema.name, layouts, true, entitySchema)}
+      />
+    </div>
+  )
+
+  // ------------------------------------------------------------------ render
+  return (
+    <div className='UShell_Guifad flex h-full w-full flex-col overflow-hidden bg-surface text-sm text-fg'>
+      <header className='border-b border-border px-2 py-1'>
+        <GuifadBreadcrumbs
+          levels={levels}
+          onAscend={ascend}
+          disabled={!!blockedReason}
+          disabledReason={blockedReason ?? undefined}
+        />
+      </header>
+      <SplitPane
+        aria-label='Side panel'
+        className='min-h-0 flex-1'
+        defaultSize={300}
+        minSize={200}
+        maxSize={560}
+        collapsible
+        collapsedLabel='Side panel'
+        storageKey='guifad.sidePanel'
+        primaryClassName='bg-surface-sunken'
+      >
+        <aside aria-label='Side panel' className='UShell_Guifad_SidePanel flex h-full min-h-0 flex-col'>
+          <Tabs
+            aria-label='Side panel'
+            size='small'
+            fill
+            className='flex h-full min-h-0 flex-col'
+            panelClassName='min-h-0 flex-1'
+            value={sideTab}
+            onChange={setSideTab}
+            items={[
+              { id: 'structure', label: 'Structure', icon: <StructureIcon />, content: structurePanel },
+              { id: 'stack', label: 'Stack', icon: <StackIcon />, content: stackPanel },
+            ]}
+          />
+        </aside>
+        <main aria-label='Main panel' className='UShell_Guifad_MainPanel flex h-full min-h-0 min-w-0 flex-col'>
+          <div className='flex items-center gap-1 border-b border-border px-2 py-1' role='toolbar' aria-label='View'>
+            <IconButton
+              size='small'
+              variant='subtle'
+              icon={<SearchListIcon />}
+              label='Search list'
+              pressed={currentMode == 'list'}
+              onClick={showList}
+            />
+            <IconButton
+              size='small'
+              variant='subtle'
+              icon={<DetailsIcon />}
+              label='Details'
+              pressed={currentMode == 'details'}
+              disabled={!currentRecord}
+              onClick={() => showDetails()}
+            />
+            <span className='ml-2 truncate text-fg-muted'>
+              {currentMode == 'list'
+                ? typeLabelOf(entitySchema.name, layouts, true, entitySchema)
+                : typeLabel}
+            </span>
+          </div>
+          <div className='min-h-0 flex-1 overflow-auto'>
+            {currentMode == 'list' && (
+              <EntityTable
+                dataSourceManagerForNavigations={dataSourceManager}
+                dataSource={node.dataSource}
+                onRecordEnter={(r: any) => showDetails(r)}
+                onSelectedRecordsChange={onSelectedRecordsChange}
+                selectedRecord={currentRecord}
+                onCreateRecord={createRecord}
+                parentSchema={node.parent?.dataSource?.entitySchema}
+                entitySchema={entitySchema}
+                parent={node.parent?.record}
+                parentFilterActive={parentFilterActive}
+                onParentFilterChange={setParentFilterActive}
+                onRecordsLoaded={setListRecords}
+                layoutDescription={layoutDescription}
+                formStyleType={formStyleType}
+                formLabelPosition={labelPosition}
+                className='px-2 pb-1'
+                pageSizes={pageSizes}
+              ></EntityTable>
+            )}
+            {currentMode == 'details' && (
+              <EntityForm
+                dataSourceManager={dataSourceManager}
+                dataSource={node.dataSource}
+                entity={currentRecord}
+                dirty={dirty}
+                setDirty={(d) => {
+                  if (!d && isCreation) {
+                    setCurrentRecord(null)
+                    setCurrentMode('list')
+                    setIsCreation(false)
+                  }
+                  setDirty(d)
+                }}
+                onSaved={(saved: any) => {
+                  setCurrentRecord(saved)
+                  setDirty(false)
+                  setIsCreation(false)
+                }}
+                entityLayout={layoutOf(entitySchema.name)}
+                uow={uow}
+                persistUow={persistUow}
+                isCreation={isCreation}
+                labelPosition={labelPosition}
+                toolbarItems={
+                  <Button size='small' variant='subtle' icon={<BackIcon />} onClick={showList}>
+                    Back to Search List
+                  </Button>
+                }
+              ></EntityForm>
+            )}
+          </div>
+        </main>
+      </SplitPane>
+    </div>
+  )
+}
+
+/** the side panel content of a sub entity node: 1:N = sub-items list, 1:1 = mini details of the child */
+const SubEntityPanel: React.FC<{
+  sub: GuifadSubEntity
+  dataSource: IDataSource
+  dataSourceManager: IDataSourceManagerWidget
+  schemaRoot: SchemaRoot
+  filter: any
+  layout?: EntityLayout
+  onDive: (record: any) => void
+}> = ({ sub, dataSource, dataSourceManager, schemaRoot, filter, layout, onDive }) => {
+  const [child, setChild] = useState<any | undefined>(undefined)
+  useEffect(() => {
+    if (sub.kind != 'one') return
+    let cancelled = false
+    setChild(undefined)
+    dataSource
+      .getRecords(filter ?? undefined, { pageNumber: 1, pageSize: 1 }, undefined)
+      .then((r) => !cancelled && setChild(r?.page?.[0] ?? null))
+      .catch(() => !cancelled && setChild(null))
+    return () => {
+      cancelled = true
+    }
+  }, [sub, dataSource, filter])
+  if (sub.kind == 'many') {
+    return (
+      <GuifadSubItemsList
+        aria-label={sub.label}
+        dataSource={dataSource}
+        dataSourceManager={dataSourceManager}
+        schemaRoot={schemaRoot}
+        filter={filter}
+        layout={layout}
+        onDive={onDive}
+      />
+    )
+  }
+  if (child === undefined) return <p className='m-0 px-3 py-2 text-sm text-fg-muted'>Loading ...</p>
+  return (
+    <GuifadMiniDetails
+      dataSource={dataSource}
+      dataSourceManager={dataSourceManager}
+      schemaRoot={schemaRoot}
+      record={child}
+      layout={layout}
+      emptyText='No entry exists here yet.'
+    />
   )
 }
 

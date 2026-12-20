@@ -130,6 +130,11 @@ export interface EntityTableProps {
   classNameBgToolbar?: string
   enableCrud?: boolean
   enableParentFilter?: boolean
+  /** controlled parent filter (default: own state, starts on) */
+  parentFilterActive?: boolean
+  onParentFilterChange?: (active: boolean) => void
+  /** the records of the current page whenever they change (e.g. for a navigation stack) */
+  onRecordsLoaded?: (records: any[]) => void
   enableQueryEditor?: boolean
   enableSearch?: boolean
   formStyleType?: number
@@ -170,6 +175,9 @@ export const EntityTable1: React.FC<
   layoutDescription,
   enableCrud = true,
   enableParentFilter = true,
+  parentFilterActive,
+  onParentFilterChange,
+  onRecordsLoaded,
   enableQueryEditor = true,
   formStyleType,
   formLabelPosition = 'top',
@@ -212,7 +220,13 @@ export const EntityTable1: React.FC<
   }
 
   // ---------------------------------------------------------------- parent filter
-  const [useParentFilter, setUseParentFilter] = useState(true)
+  const [ownParentFilter, setOwnParentFilter] = useState(true)
+  const useParentFilter: boolean = parentFilterActive ?? ownParentFilter
+  const setUseParentFilter = (update: (active: boolean) => boolean) => {
+    const next: boolean = update(useParentFilter)
+    if (parentFilterActive === undefined) setOwnParentFilter(next)
+    onParentFilterChange?.(next)
+  }
   const parentSignature: string = getParentSignature(parentSchema, parent)
   const parentFilter: LogicalExpression | null = useMemo(() => {
     if (!useParentFilter || !dataSourceManagerForNavigations || !parentSchema || !parent) return null
@@ -292,11 +306,16 @@ export const EntityTable1: React.FC<
     () => storedFiltersOf(entitySchema),
     [entitySchema],
   )
+  const emittedRecords = useRef<any[] | null>(null)
   const onStateChange = (state: DataSourceTableState) => {
     const previous: DataSourceTableState | null = stateRef.current
     stateRef.current = state
     if (previous && previous.advancedFilters !== state.advancedFilters) {
       storeFilters(entityName, state.advancedFilters)
+    }
+    if (onRecordsLoaded && !state.loading && emittedRecords.current !== state.records) {
+      emittedRecords.current = state.records
+      onRecordsLoaded(state.records as any[])
     }
   }
 

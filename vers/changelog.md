@@ -8,6 +8,10 @@ This files contains a version history including all changes relevant for semanti
 
 ## Upcoming Changes
 
+ - New Feature: guifad after the GuiFAD pattern (anatomy 2025): two-line breadcrumbs (ascending restores the navigation state), side panel with structure tree (⚫ anchor, 🗀 1:N, 🗎 1:1; double click / Enter dives), mini details, sub-items list and navigation stack, main panel with search list / details; same props of `Guifad`, `GuifadFuse`, `GuifadModule`
+ - New Feature: exported guifad parts `GuifadBreadcrumbs`, `GuifadStructureTree`, `GuifadStack`, `GuifadMiniDetails`, `GuifadSubItemsList`, `subEntitiesOf`, `typeLabelOf`, `recordLabelOf`; `getParentFilter`, `getParentKey`, `setParentId`
+ - New Feature: `TreeView` `onActivate` (double click / Enter); `EntityTable` `parentFilterActive` / `onParentFilterChange` / `onRecordsLoaded`
+ - former guifad navigation (`StructureNavigation`, `StructureNavigation2000`, `EntityStructureControl`, `SidePanelTabControl`, `SidePanelSecondary`, guifad `Breadcrumb`) moved to `_deprecated/guifad` (old paths re-export)
  - New Feature: mass edit - `DataSourceTable` `massEdit` / `massEditFields` ("Edit selected"), `MassEditDialog` and `massUpdateRecords`: the same values in several records (fields with setability flag 4), FUSE-fx `MassupdateByKeys` / `Massupdate` when the data source reports `supportsMassupdate` (then also "all records of the filter"), otherwise record by record with progress and failure count
  - New Feature: the FUSE-fx data sources (route and body) implement `massupdateByKeys` and `massupdate`
  - New Feature: `useDataSourceForm` option `isNew` (a given record that is not saved yet); `SchemaFormField.settableOnBatchUpdate`; `toDateTimeInputValue`

@@ -21,6 +21,7 @@ import * as layout from './pages/LayoutPages'
 import * as data from './pages/DataPages'
 import * as binding from './pages/BindingPages'
 import * as massEdit from './pages/MassEditPages'
+import * as guifadPages from './pages/GuifadPages'
 import * as forms from './pages/FormPages'
 import AccordionDoc from '../AccordionDoc'
 import AccordionMenuDoc from '../AccordionMenuDoc'
@@ -417,8 +418,15 @@ const entries: DocEntry[] = [
   },
 
   {
-    id: 'guifad',
+    id: 'guifad-engine',
     title: 'Guifad',
+    section: 'Data (guifad)',
+    status: 'new',
+    render: () => <guifadPages.GuifadPage />,
+  },
+  {
+    id: 'guifad',
+    title: 'Guifad (former examples)',
     section: 'Data (guifad)',
     status: 'legacy',
     render: legacy(<GuifadDoc />),

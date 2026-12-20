@@ -141,3 +141,29 @@ export function setParentId(
     child[relation.foreignNavigationName] = parent
   }
 }
+
+/**
+ * The key of the parent of a child record (from its foreign key fields), as the parent data source
+ * expects it in `getRecord`: the single value, or an object for composite keys. undefined: no relation or
+ * no foreign key value (e.g. a navigation object only).
+ */
+export function getParentKey(
+  schemaRoot: SchemaRoot,
+  parentSchema: EntitySchema,
+  childSchema: EntitySchema,
+  child: any,
+): any {
+  const relation: RelationSchema | null = findChildToParentRelation(
+    schemaRoot,
+    parentSchema,
+    childSchema,
+  )
+  if (!relation || !child) return undefined
+  const mapping = getForeignKeyFieldMapping(parentSchema, childSchema, relation)
+  const values: any[] = mapping.map((m) => getFieldValue(child, m.foreignFieldName))
+  if (values.some((v) => v === null || v === undefined)) return undefined
+  if (mapping.length == 1) return values[0]
+  const key: any = {}
+  mapping.forEach((m, i) => (key[m.parentFieldName ?? m.foreignFieldName] = values[i]))
+  return key
+}
