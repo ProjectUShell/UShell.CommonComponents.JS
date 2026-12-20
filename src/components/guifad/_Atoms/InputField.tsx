@@ -9,11 +9,13 @@ import { Tooltip } from '../../../_Atoms/Tooltip2'
 import DropdownMultiSelect, { DropdownMultiSelectHandle } from '../../../_Atoms/DropdownMultiSelect'
 import type { Option } from '../../../_Atoms/MultiSelect'
 import XMarkIcon from '../../../_Icons/XMarkIcon'
-import RevertIcon from '../../../_Icons/RevertIcon'
 import ArrowUturnLeftIcon from '../../../_Icons/ArrowUturnLeftIcon'
 import { newGuid } from '../../../utils/Guid'
 import { toDateInputValue } from '../../../controls/DateInput'
 import { cx, inputBorderWidthClassName } from '../../../controls/controlStyles'
+import TextInput from '../../../controls/TextInput'
+import TextArea from '../../../controls/TextArea'
+import IconButton from '../../../controls/IconButton'
 
 const enum InputFieldType {
   Input = 0,
@@ -357,61 +359,61 @@ const InputField: React.FC<{
 
     if (inputFieldType === InputFieldType.MultilineText) {
       return (
-        <textarea
+        <TextArea
           ref={setInputFieldRef}
           aria-label={label || 'textarea'}
           rows={4}
           disabled={disabled}
-          className={`${inputStyleClassName} pr-7`}
+          invalid={internalErrors != null}
+          legacyStyleType={styleType}
+          legacyBgClassName={classNameBg}
           value={(isControlled ? value : currentValue) ?? ''}
           placeholder={placeholder}
-          onChange={(e) => {
-            onValueChange(e.target.value, getErrors(e.target.value))
-            setCurrentValue(e.target.value)
+          onChange={(v) => {
+            onValueChange(v, getErrors(v))
+            setCurrentValue(v)
           }}
-        ></textarea>
+        ></TextArea>
       )
     }
 
-    // ToDo_Rep: Unit Input kann vermutlich durch generisches Input Field mit Suffix ersetzt werden
     if (inputFieldType === InputFieldType.Unit) {
       return (
-        // <div className={`before:content-['${unit}'] ` + inputStyleClassName}>
-        // <div className={`before:content-['${unit}']`}>
-        <div data-content={unit} className={`Unit overflow-hidden w-full ` + inputStyleClassName}>
-          <input
-            ref={setInputFieldRef}
-            aria-label={label || 'input'}
-            style={{
-              width: currentValue ? 'calc(100% - 25px)' : 'calc(100% - 20px)',
-              minWidth: minWidth ? `${minWidth}rem` : undefined,
-            }}
-            step={numberStep}
-            disabled={disabled}
-            value={(isControlled ? value : currentValue) ?? ''}
-            onChange={(e) => {
-              // same contract as the plain input: an emptied number field is null
-              const changedValue: any =
-                htmlType === 'number' && e.target.value === '' ? null : e.target.value
-              onValueChange(changedValue, getErrors(e.target.value))
-              setCurrentValue(e.target.value)
-            }}
-            type={htmlType}
-            className='px-1 outline-none bg-transparent overflow-hidden'
-            placeholder={placeholder}
-          ></input>
-        </div>
+        <TextInput
+          ref={setInputFieldRef as any}
+          aria-label={label || 'input'}
+          style={{ minWidth: minWidth ? `${minWidth}rem` : undefined }}
+          step={numberStep}
+          disabled={disabled}
+          invalid={internalErrors != null}
+          legacyStyleType={styleType}
+          legacyBgClassName={classNameBg}
+          value={(isControlled ? value : currentValue) ?? ''}
+          suffix={unit}
+          inputMode={isDecimalType ? 'decimal' : htmlType === 'number' ? 'numeric' : undefined}
+          onChange={(v) => {
+            // same contract as the plain input: an emptied number field is null
+            const changedValue: any = htmlType === 'number' && v === '' ? null : v
+            onValueChange(changedValue, getErrors(v))
+            setCurrentValue(v)
+          }}
+          type={htmlType}
+          placeholder={placeholder}
+        ></TextInput>
       )
     }
 
     return (
-      <input
-        ref={setInputFieldRef}
+      <TextInput
+        ref={setInputFieldRef as any}
         aria-label={label || 'input'}
         style={{ minWidth: minWidth ? `${minWidth}rem` : undefined }}
         step={numberStep}
         disabled={disabled}
-        className={`${inputStyleClassName} ${htmlType === 'text' ? 'pr-14' : ''}`}
+        invalid={internalErrors != null}
+        legacyStyleType={styleType}
+        legacyBgClassName={classNameBg}
+        suffix={clearButton}
         inputMode={isDecimalType ? 'decimal' : htmlType === 'number' ? 'numeric' : 'text'}
         type={inputType === 'int64' ? 'text' : htmlType}
         placeholder={
@@ -460,7 +462,8 @@ const InputField: React.FC<{
           let errors = inputFieldErrors ?? getErrors(e.currentTarget.value)
           setInternalErrors(errors)
         }}
-        onChange={(e) => {
+        onChange={(_v, e) => {
+          if (!e) return
           let changedValue: any = e.target.value
 
           if (htmlType === 'number' && e.target.value === '') {
@@ -486,7 +489,7 @@ const InputField: React.FC<{
               }
             : undefined
         }
-      ></input>
+      ></TextInput>
     )
   }
 
@@ -518,6 +521,20 @@ const InputField: React.FC<{
       )) ||
       (isControlled && value !== resetValue))
 
+  const clearButton: React.ReactNode = showClearButton ? (
+    <IconButton
+      icon={<XMarkIcon></XMarkIcon>}
+      label='Clear input'
+      size='small'
+      variant='subtle'
+      tabIndex={-1}
+      onClick={() => {
+        resetValueTo(null)
+        inputFieldRef?.focus()
+      }}
+    ></IconButton>
+  ) : undefined
+
   const clearText =
     resetValue === null || resetValue === undefined || resetValue === ''
       ? 'Clear'
@@ -526,7 +543,7 @@ const InputField: React.FC<{
   return (
     <div className={`w-full ${false ? 'flex justify-between gap-2 items-baseline ' : ''}`}>
       {showLabel && label && (
-        <label className='block mb-2 text-xs font-medium whitespace-nowrap align-baseline'>
+        <label className='mb-1 block whitespace-nowrap align-baseline text-xs font-medium text-fg-muted'>
           {label}
         </label>
       )}
@@ -534,67 +551,33 @@ const InputField: React.FC<{
         <div className='w-full relative'>
           {renderInnerInput(htmlType)}
           {/* Undo Clear Buttons */}
-          {(showRevertButton || showClearButton) && (
-            <div
-              className={
-                `absolute flex items-center pr-1 h-8 top-1.5` +
-                ` ${
-                  inputType === 'guid'
-                    ? 'right-24'
-                    : htmlType === 'checkbox' || allowedValues
-                      ? 'right-14'
-                      : htmlType === 'text'
-                        ? multiLine
-                          ? 'right-0'
-                          : 'right-3'
-                        : 'right-8'
-                }`
-              }
-            >
-              {showClearButton && (
-                <Tooltip content='Clear'>
-                  <button
-                    type='button'
-                    className='flex items-center justify-center text-gray-600 dark:text-gray-400 hover:bg-contentHover dark:hover:bg-contentHoverDark rounded-md size-6'
-                    onClick={() => {
-                      resetValueTo(null)
-                      inputFieldRef?.focus()
-                    }}
-                    aria-label='Clear input'
-                  >
-                    <XMarkIcon></XMarkIcon>
-                  </button>
-                </Tooltip>
-              )}
-            </div>
-          )}
         </div>
+        {/* controls without an own suffix (multi line text, guid, unit): the clear button beside them */}
+        {showClearButton &&
+          (inputFieldType === InputFieldType.MultilineText ||
+            inputFieldType === InputFieldType.Guid ||
+            inputFieldType === InputFieldType.Unit) && <div className='ml-1'>{clearButton}</div>}
         {showErrorIcon && internalErrors != null && (
-          <Tooltip
-            className='text-red-500 dark:text-red-400'
-            content={internalErrors}
-            interactive={true}
-          >
-            <div tabIndex={0} className='text-red-500 dark:text-red-400 pl-1 w-8 cursor-help'>
+          <Tooltip className='text-danger' content={internalErrors} interactive={true}>
+            <div tabIndex={0} className='w-8 cursor-help pl-1 text-danger'>
               <ExclamationCircleIcon></ExclamationCircleIcon>
             </div>
           </Tooltip>
         )}
         {/* ToDo_Rep: vielleicht irgendwie innerhalb des input fields rendern, ist allerding schwierig wegen tab order */}
         {showRevertButton && (
-          <Tooltip content={clearText}>
-            <button
-              type='button'
-              aria-label={clearText}
-              className='flex items-center ml-2 justify-center text-gray-600 dark:text-gray-400 hover:bg-contentHover dark:hover:bg-contentHoverDark rounded-md size-6'
-              onClick={() => {
-                resetValueTo(resetValue)
-                inputFieldRef?.focus()
-              }}
-            >
-              <ArrowUturnLeftIcon size={1}></ArrowUturnLeftIcon>
-            </button>
-          </Tooltip>
+          <IconButton
+            className='ml-1'
+            icon={<ArrowUturnLeftIcon size={1}></ArrowUturnLeftIcon>}
+            label={clearText}
+            size='small'
+            variant='subtle'
+            showTooltip
+            onClick={() => {
+              resetValueTo(resetValue)
+              inputFieldRef?.focus()
+            }}
+          ></IconButton>
         )}
       </div>
     </div>

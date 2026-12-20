@@ -184,7 +184,12 @@ export function columnsFromSchema<T = any>(
     const fieldLayout: FieldLayout | undefined = entityLayout?.fieldLayouts?.find(
       (fl) => lower(fl.fieldName) == lower(f.name),
     )
-    const type: DataTableColumnType = columnTypeOfField(f.type)
+    let type: DataTableColumnType = columnTypeOfField(f.type)
+    // the field layout may restrict a date time to its date (showTimePortion false) or time portion
+    if (type == 'datetime' && fieldLayout) {
+      if (fieldLayout.showDatePortion === false && fieldLayout.showTimePortion) type = 'time'
+      else if (fieldLayout.showTimePortion === false) type = 'date'
+    }
     const relation: RelationSchema | undefined = lookupRelationOf(schemaRoot, entitySchema, f.name)
     const header: string =
       fieldLayout?.displayLabel ||

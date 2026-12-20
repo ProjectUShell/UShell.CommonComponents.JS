@@ -345,11 +345,36 @@ export const DataSourceTablePage = () => (
             description: 'overrides and extra columns',
           },
           { name: 'filter', type: 'LogicalExpression', description: 'fixed filter (AND)' },
-          { name: 'advancedFilter', type: 'boolean', default: 'false', description: 'a "Filter" button that adds filters built with a FilterBuilder (AND / OR groups, Not); one chip per filter (click: edit), all combined with AND' },
-          { name: 'isParent', type: '(child, parent) => boolean', description: 'shows the records of a page as tree; parents start expanded' },
-          { name: 'showTree', type: 'boolean', default: 'true', description: 'with isParent: false shows the flat list' },
-          { name: 'defaultAdvancedFilters', type: 'LogicalExpression[]', description: 'initial advanced filters, one chip each (the user can change or remove them)' },
-          { name: 'savedFilters', type: 'boolean', default: 'false', description: 'the menu of the filters saved for the entity (SavedFilters)' },
+          {
+            name: 'advancedFilter',
+            type: 'boolean',
+            default: 'false',
+            description:
+              'a "Filter" button that adds filters built with a FilterBuilder (AND / OR groups, Not); one chip per filter (click: edit), all combined with AND',
+          },
+          {
+            name: 'isParent',
+            type: '(child, parent) => boolean',
+            description: 'shows the records of a page as tree; parents start expanded',
+          },
+          {
+            name: 'showTree',
+            type: 'boolean',
+            default: 'true',
+            description: 'with isParent: false shows the flat list',
+          },
+          {
+            name: 'defaultAdvancedFilters',
+            type: 'LogicalExpression[]',
+            description:
+              'initial advanced filters, one chip each (the user can change or remove them)',
+          },
+          {
+            name: 'savedFilters',
+            type: 'boolean',
+            default: 'false',
+            description: 'the menu of the filters saved for the entity (SavedFilters)',
+          },
           {
             name: 'defaultFilters',
             type: '{ [key]: ColumnFilterValue }',
@@ -488,7 +513,8 @@ export const UseDataSourceTablePage = () => (
           {
             name: 'advancedFilters / addAdvancedFilter / updateAdvancedFilter / removeAdvancedFilter / setAdvancedFilters',
             type: 'LogicalExpression[]',
-            description: 'the filters built with a FilterBuilder (one chip each, combined with AND); advancedFilterDescriptions: their texts',
+            description:
+              'the filters built with a FilterBuilder (one chip each, combined with AND); advancedFilterDescriptions: their texts',
           },
           {
             name: 'filterFields / loadLookupOptions',
@@ -827,7 +853,8 @@ export const SavedFiltersPage = () => (
           {
             name: 'onApply',
             type: '(expressions: LogicalExpression[], name) => void',
-            description: 'a saved filter was chosen: its parts (one filter tag each in the former QueryLibrary)',
+            description:
+              'a saved filter was chosen: its parts (one filter tag each in the former QueryLibrary)',
           },
           { name: 'label', type: 'string', default: "'Saved filters'", description: 'button text' },
           { name: 'size', type: 'ControlSize', default: "'small'", description: 'button size' },
@@ -835,5 +862,150 @@ export const SavedFiltersPage = () => (
         ]}
       />
     </Section>
+  </DocPage>
+)
+
+// ================================================================== LookupSelect
+
+export const LookupSelectPage = () => (
+  <DocPage
+    title='LookupSelect'
+    status='new'
+    lead='Select entries of another entity (a lookup / foreign key) from a data source - e.g. a FUSE-fx repository: loads on demand, searches on the server, pages and resolves the labels of selected keys.'
+    imports={['LookupSelect']}
+  >
+    <Section title='Examples'>
+      <Example
+        title='Single selection'
+        description='The entries are the getEntityRefs of the referenced data source (key + label). The label of the selected key is loaded right away, the list only when it opens.'
+        code={region(raw, 'LookupSelectBasic')}
+      >
+        <ex.LookupSelectBasic />
+      </Example>
+      <Example
+        title='Multiple selection'
+        description='multiple with chips; copyPaste selects pasted keys or names, showSelectAll the loaded entries.'
+        code={region(raw, 'LookupSelectMultiple')}
+      >
+        <ex.LookupSelectMultiple />
+      </Example>
+      <Example
+        title='Server search and paging'
+        description='Typing searches on the server (the search fields of the referenced entity); pageSize entries per request, "Load more" fetches the next ones.'
+        code={region(raw, 'LookupSelectPaging')}
+      >
+        <ex.LookupSelectPaging />
+      </Example>
+      <Example
+        title='Fixed filter'
+        description='filter restricts the entries (combined with the search).'
+        code={region(raw, 'LookupSelectFilter')}
+      >
+        <ex.LookupSelectFilter />
+      </Example>
+      <Example
+        title='Create new entries'
+        description='onCreateNew shows "New ..." below the list; return the key of the created entry to select it.'
+        code={region(raw, 'LookupSelectCreateNew')}
+      >
+        <ex.LookupSelectCreateNew />
+      </Example>
+      <Example
+        title='Disabled, read-only, required / invalid'
+        code={region(raw, 'LookupSelectStates')}
+      >
+        <ex.LookupSelectStates />
+      </Example>
+    </Section>
+    <Section title='Props'>
+      <PropsTable
+        rows={[
+          {
+            name: 'dataSource',
+            type: 'IDataSource',
+            description: 'The data source of the referenced entity.',
+          },
+          {
+            name: 'dataSourceManager + entityName',
+            type: 'IDataSourceManagerWidget + string',
+            description: 'Alternative to dataSource.',
+          },
+          {
+            name: 'value / onChange',
+            type: 'key | null / (key, option) => void',
+            description: 'The selected key; multiple: keys[] / (keys, options) => void.',
+          },
+          { name: 'multiple', type: 'boolean', default: 'false', description: 'Several entries.' },
+          {
+            name: 'filter',
+            type: 'LogicalExpression',
+            description: 'Fixed filter for the entries, combined with the search.',
+          },
+          {
+            name: 'pageSize',
+            type: 'number',
+            default: '50',
+            description: 'Entries per request; "Load more" loads the next ones.',
+          },
+          {
+            name: 'sortByLabel',
+            type: 'boolean',
+            default: 'true',
+            description: 'Sorts the loaded entries by label.',
+          },
+          {
+            name: 'searchDelay',
+            type: 'number',
+            default: '250',
+            description: 'Delay of the server search after typing (ms).',
+          },
+          {
+            name: 'onCreateNew / createNewLabel',
+            type: '() => key | Promise<key> | void / string',
+            default: "- / 'New ...'",
+            description: '"New ..." below the list; a returned key is selected.',
+          },
+          {
+            name: 'maxChips / showSelectAll / copyPaste',
+            type: 'number / boolean / boolean',
+            description: 'multiple only, as in Select.',
+          },
+          {
+            name: 'clearable',
+            type: 'boolean',
+            default: '!required',
+            description: 'Clear button.',
+          },
+          {
+            name: 'placeholder, disabled, readOnly, invalid, required, size, autoFocus, renderOption, aria-label, id, className, onBlur',
+            type: '',
+            description: 'As in Select; FormField sets invalid / required / disabled.',
+          },
+        ]}
+      />
+    </Section>
+    <Section title='Data source contract'>
+      <Prose>
+        <p>
+          Uses <InlineCode>getEntityRefs(filter, paging)</InlineCode> of the data source: the
+          entries are its <InlineCode>{'{ key, label }'}</InlineCode> records,{' '}
+          <InlineCode>total</InlineCode> decides about "Load more". The search filter is built from
+          the search fields of the referenced entity (<InlineCode>searchExpressionOf</InlineCode>);
+          labels of selected keys that are not loaded are requested with an{' '}
+          <InlineCode>in</InlineCode> filter on the primary key (entities with one key field).
+        </p>
+      </Prose>
+    </Section>
+    <Guidelines
+      dos={[
+        'Use it for every foreign key field - it scales to large tables.',
+        'Use filter for entries the user must not choose (inactive, other tenant).',
+        'Mark the fields worth searching with filterable = Substring in the model.',
+      ]}
+      donts={[
+        'Do not load all entries into a Select - lookups grow.',
+        'Do not show the raw key: give the referenced entity an identity label.',
+      ]}
+    />
   </DocPage>
 )

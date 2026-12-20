@@ -29,6 +29,10 @@ export interface TextInputProps extends Omit<
   className?: string
   /** class names of the native input element */
   inputClassName?: string
+  /** @deprecated legacy override for the shells of old components: 0 underlined, 1 outlined */
+  legacyStyleType?: number
+  /** @deprecated legacy override for the shells of old components: background classes */
+  legacyBgClassName?: string
 }
 
 /**
@@ -54,6 +58,8 @@ const TextInput = forwardRef<HTMLInputElement, TextInputProps>(function TextInpu
     required,
     disabled,
     readOnly,
+    legacyStyleType,
+    legacyBgClassName,
     ...rest
   },
   ref,
@@ -75,7 +81,14 @@ const TextInput = forwardRef<HTMLInputElement, TextInputProps>(function TextInpu
     <div
       className={withOwnWidth(
         cx(
-          inputFrameClassName({ invalid: a11y.invalid, disabled: a11y.disabled, readOnly, size }),
+          inputFrameClassName({
+            invalid: a11y.invalid,
+            disabled: a11y.disabled,
+            readOnly,
+            size,
+            styleType: legacyStyleType,
+            bgClassName: legacyBgClassName,
+          }),
           className,
         ),
         className,

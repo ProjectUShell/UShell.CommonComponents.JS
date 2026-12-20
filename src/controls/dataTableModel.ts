@@ -226,8 +226,14 @@ export function formatCellValue(
       case 'time': {
         const d: Date | null = toDate(value)
         if (!d) return String(value)
+        // datetime: a time of exactly 00:00 is no information (typical for dates stored as DateTime)
+        const midnight: boolean =
+          d.getHours() == 0 &&
+          d.getMinutes() == 0 &&
+          d.getSeconds() == 0 &&
+          d.getMilliseconds() == 0
         const base: Intl.DateTimeFormatOptions =
-          type == 'date'
+          type == 'date' || (type == 'datetime' && midnight)
             ? { dateStyle: 'medium' }
             : type == 'time'
               ? { timeStyle: 'short' }

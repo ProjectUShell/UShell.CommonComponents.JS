@@ -255,6 +255,13 @@ export const DrawerPage = () => (
       >
         <ex.DrawerLongContent />
       </Example>
+      <Example
+        title='Not dismissible'
+        description='dismissible={false}: no close button, Escape and backdrop do nothing - for input that must be saved or discarded explicitly.'
+        code={region(raw, 'DrawerNotDismissible')}
+      >
+        <ex.DrawerNotDismissible />
+      </Example>
     </Section>
     <Section title='Props'>
       <PropsTable
@@ -274,6 +281,12 @@ export const DrawerPage = () => (
             type: "'small' | 'medium' | 'large'",
             default: "'medium'",
             description: '20 / 30 / 45 rem, at most the viewport.',
+          },
+          {
+            name: 'dismissible',
+            type: 'boolean',
+            default: 'true',
+            description: 'false: no close button, Escape and backdrop do not close.',
           },
           { name: 'closeOnBackdrop', type: 'boolean', default: 'true', description: '' },
           {

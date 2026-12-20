@@ -18,6 +18,7 @@ import {
 } from './controlStyles'
 import { useControlA11y } from './FormField'
 import Spinner from './Spinner'
+import { copyToClipboard, splitValueList } from './clipboard'
 
 export interface SelectOption<T = any> {
   value: T
@@ -95,6 +96,16 @@ export interface MultiSelectProps<T = any> extends SelectBaseProps<T> {
   maxChips?: number
   /** "Select all" / "None" in the list */
   showSelectAll?: boolean
+  /**
+   * lists of values: pasting text with several values (separated by `valueSeparator`, new lines or
+   * tabs - e.g. a column copied from Excel) into the search field selects the matching options (by
+   * value or label); "Copy" in the list copies the selected values
+   */
+  copyPaste?: boolean
+  /** separator for copyPaste (default ',') */
+  valueSeparator?: string
+  /** "Selected only" toggle in the list: shows only the selected options */
+  showSelectedOnlyToggle?: boolean
 }
 
 export type SelectProps<T = any> = SingleSelectProps<T> | MultiSelectProps<T>
@@ -228,6 +239,11 @@ function Select<T = any>(props: SelectProps<T>): React.JSX.Element {
   }
 
   // ---- list state
+  const multiProps: MultiSelectProps<T> | null = multiple ? (props as MultiSelectProps<T>) : null
+  const valueSeparator: string = multiProps?.valueSeparator ?? ','
+  const [selectedOnly, setSelectedOnly] = useState<boolean>(false)
+  /** short status in the list header (paste / copy result), announced by screen readers */
+  const [listInfo, setListInfo] = useState<string>('')
   const [open, setOpenState] = useState(false)
   const [query, setQuery] = useState('')
   const [activeIndex, setActiveIndex] = useState<number>(-1)
@@ -242,16 +258,40 @@ function Select<T = any>(props: SelectProps<T>): React.JSX.Element {
     if (!o) {
       setQuery('')
       onSearchChange?.('')
+      setListInfo('')
     }
+  }
+
+  /** pasted list of values -> select the matching options; false: no list (normal paste) */
+  function pasteValues(text: string): boolean {
+    const parts: string[] = splitValueList(text, valueSeparator)
+    if (parts.length < 2) return false
+    const all: T[] = [...values]
+    let found: number = 0
+    parts.forEach((part) => {
+      const lower: string = part.toLowerCase()
+      const option: SelectOption<T> | undefined =
+        options.find((o) => !o.disabled && String(o.value) == part) ??
+        options.find((o) => !o.disabled && o.label.toLowerCase() == lower)
+      if (!option) return
+      found++
+      if (!all.some((v) => selectValueEquals(v, option.value))) all.push(option.value)
+    })
+    emit(all)
+    setListInfo(`${found} of ${parts.length} pasted values found`)
+    if (!open) setOpen(true)
+    return true
   }
 
   const filtered: SelectOption<T>[] = useMemo(() => {
     const q: string = query.trim().toLowerCase()
-    if (!q || !filterLocally) return options
-    return options.filter(
+    const base: SelectOption<T>[] = selectedOnly && multiple ? selectedOptions : options
+    if (!q || !filterLocally) return base
+    return base.filter(
       (o) => o.label.toLowerCase().includes(q) || (o.description ?? '').toLowerCase().includes(q),
     )
-  }, [options, query, filterLocally])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [options, query, filterLocally, selectedOnly, multiple, JSON.stringify(values)])
 
   // active option: the selected one (or the first enabled) when the list opens / the filter changes
   useEffect(() => {
@@ -500,6 +540,13 @@ function Select<T = any>(props: SelectProps<T>): React.JSX.Element {
           }}
           onBlur={() => onBlur?.()}
           onKeyDown={onKeyDown}
+          onPaste={
+            multiProps?.copyPaste && interactive
+              ? (e) => {
+                  if (pasteValues(e.clipboardData.getData('text'))) e.preventDefault()
+                }
+              : undefined
+          }
         ></input>
         {loading && !open && <Spinner size='small' className='text-fg-muted'></Spinner>}
         {showClear && (
@@ -540,36 +587,78 @@ function Select<T = any>(props: SelectProps<T>): React.JSX.Element {
             className='z-[10000] flex flex-col overflow-hidden rounded-control border border-border bg-surface-raised text-control text-fg shadow-overlay'
             {...getFloatingProps()}
           >
-            {multiple && (props as MultiSelectProps<T>).showSelectAll && (
-              <div className='flex shrink-0 gap-3 border-b border-border px-2 py-1 text-xs'>
-                <button
-                  type='button'
-                  tabIndex={-1}
-                  className='text-primary-text hover:underline'
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => {
-                    const all: T[] = [...values]
-                    filtered.forEach((o) => {
-                      if (!o.disabled && !all.some((v) => selectValueEquals(v, o.value)))
-                        all.push(o.value)
-                    })
-                    emit(all)
-                  }}
-                >
-                  Select all
-                </button>
-                <button
-                  type='button'
-                  tabIndex={-1}
-                  className='text-primary-text hover:underline'
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => emit([])}
-                >
-                  None
-                </button>
-                <span className='ml-auto text-fg-muted'>{values.length} selected</span>
-              </div>
-            )}
+            {multiProps &&
+              (multiProps.showSelectAll ||
+                multiProps.copyPaste ||
+                multiProps.showSelectedOnlyToggle) && (
+                <div className='flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-border px-2 py-1 text-xs'>
+                  {multiProps.showSelectAll && (
+                    <>
+                      <button
+                        type='button'
+                        tabIndex={-1}
+                        className='text-primary-text hover:underline'
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => {
+                          const all: T[] = [...values]
+                          filtered.forEach((o) => {
+                            if (!o.disabled && !all.some((v) => selectValueEquals(v, o.value)))
+                              all.push(o.value)
+                          })
+                          emit(all)
+                        }}
+                      >
+                        Select all
+                      </button>
+                      <button
+                        type='button'
+                        tabIndex={-1}
+                        className='text-primary-text hover:underline'
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => emit([])}
+                      >
+                        None
+                      </button>
+                    </>
+                  )}
+                  {multiProps.showSelectedOnlyToggle && (
+                    <button
+                      type='button'
+                      tabIndex={-1}
+                      aria-pressed={selectedOnly}
+                      className={cx(
+                        'hover:underline',
+                        selectedOnly ? 'font-semibold text-primary-text' : 'text-primary-text',
+                      )}
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => setSelectedOnly((x) => !x)}
+                    >
+                      {selectedOnly ? 'Show all' : 'Selected only'}
+                    </button>
+                  )}
+                  {multiProps.copyPaste && (
+                    <button
+                      type='button'
+                      tabIndex={-1}
+                      disabled={values.length == 0}
+                      title={`Copy the selected values (separated by '${valueSeparator}'); paste a list into the search field to select values`}
+                      className='text-primary-text hover:underline disabled:cursor-not-allowed disabled:opacity-50'
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={async () => {
+                        const ok: boolean = await copyToClipboard(
+                          values.map((v) => String(v)).join(valueSeparator),
+                        )
+                        setListInfo(ok ? `${values.length} values copied` : 'Copying failed')
+                      }}
+                    >
+                      Copy
+                    </button>
+                  )}
+                  <span role='status' aria-live='polite' className='ml-auto text-fg-muted'>
+                    {listInfo || `${values.length} selected`}
+                  </span>
+                </div>
+              )}
             <div
               id={listId}
               role='listbox'

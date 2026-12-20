@@ -20,6 +20,16 @@ export interface ButtonProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonE
   fullWidth?: boolean
   /** html type, default 'button' (not 'submit' as in plain html, to avoid accidental form submits) */
   type?: 'button' | 'submit' | 'reset'
+  /**
+   * renders a link (`<a>`) that looks like a button - for navigation (open a page, download a file),
+   * not for actions. Disabled / loading links are not followable (no href, aria-disabled).
+   */
+  href?: string
+  /** with href: e.g. '_blank' (then rel defaults to 'noopener noreferrer') */
+  target?: string
+  rel?: string
+  /** with href: download the target instead of opening it (optionally with a file name) */
+  download?: boolean | string
 }
 
 const variantClassNames: { [v in ButtonVariant]: string } = {
@@ -37,8 +47,9 @@ const variantClassNames: { [v in ButtonVariant]: string } = {
  * @example
  * <Button variant='primary' onClick={save}>Save</Button>
  * <Button icon={<TrashIcon />} variant='danger'>Delete</Button>
+ * <Button href='/reports/2026.pdf' download>Download report</Button>
  */
-const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
+const Button = forwardRef<HTMLButtonElement | HTMLAnchorElement, ButtonProps>(function Button(
   {
     variant = 'secondary',
     size = 'medium',
@@ -50,6 +61,10 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
     disabled,
     className,
     children,
+    href,
+    target,
+    rel,
+    download,
     ...rest
   },
   ref,
@@ -62,26 +77,50 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
       {icon}
     </span>
   ) : null
-  return (
-    <button
-      ref={ref}
-      type={type}
-      disabled={isDisabled}
-      aria-busy={loading || undefined}
-      className={cx(
-        'inline-flex shrink-0 select-none items-center justify-center gap-1.5 whitespace-nowrap rounded-control font-medium',
-        'transition-colors focus-visible:ushell-focus',
-        controlSizeClassName(size),
-        variantClassNames[variant],
-        isDisabled && 'pointer-events-none opacity-50',
-        fullWidth && 'w-full',
-        className,
-      )}
-      {...rest}
-    >
+  const classNames: string = cx(
+    'inline-flex shrink-0 select-none items-center justify-center gap-1.5 whitespace-nowrap rounded-control font-medium',
+    'no-underline transition-colors focus-visible:ushell-focus',
+    controlSizeClassName(size),
+    variantClassNames[variant],
+    isDisabled && 'pointer-events-none opacity-50',
+    fullWidth && 'w-full',
+    className,
+  )
+  const content = (
+    <>
       {iconPosition == 'start' && iconElement}
       {children}
       {iconPosition == 'end' && iconElement}
+    </>
+  )
+  if (href !== undefined) {
+    return (
+      <a
+        ref={ref as React.Ref<HTMLAnchorElement>}
+        href={isDisabled ? undefined : href}
+        target={target}
+        rel={rel ?? (target == '_blank' ? 'noopener noreferrer' : undefined)}
+        download={download === true ? '' : download || undefined}
+        aria-disabled={isDisabled || undefined}
+        aria-busy={loading || undefined}
+        tabIndex={isDisabled ? -1 : undefined}
+        className={classNames}
+        {...(rest as React.AnchorHTMLAttributes<HTMLAnchorElement>)}
+      >
+        {content}
+      </a>
+    )
+  }
+  return (
+    <button
+      ref={ref as React.Ref<HTMLButtonElement>}
+      type={type}
+      disabled={isDisabled}
+      aria-busy={loading || undefined}
+      className={classNames}
+      {...rest}
+    >
+      {content}
     </button>
   )
 })

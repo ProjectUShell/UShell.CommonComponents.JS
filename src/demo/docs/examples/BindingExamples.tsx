@@ -15,6 +15,8 @@ import {
   lookupOptionsLoader,
   DataTable,
   LocalStoreDataSourceManager,
+  LookupSelect,
+  FormField,
   Select,
   useDataSourceTable,
 } from '../../../index'
@@ -964,3 +966,130 @@ export function DataSourceTableTreeSwitch() {
   )
 }
 // #endregion DataSourceTableTreeSwitch
+
+// #region LookupSelectBasic
+export function LookupSelectBasic() {
+  const dataStore = useDemoDatabase()
+  const [countryId, setCountryId] = useState<unknown>(1)
+  return (
+    <div className='flex w-72 flex-col gap-2'>
+      <FormField label='Country'>
+        <LookupSelect
+          dataSourceManager={dataStore}
+          entityName='Country'
+          value={countryId}
+          onChange={setCountryId}
+        />
+      </FormField>
+      <span className='text-xs text-fg-muted'>value: {JSON.stringify(countryId)}</span>
+    </div>
+  )
+}
+// #endregion
+
+// #region LookupSelectMultiple
+export function LookupSelectMultiple() {
+  const dataStore = useDemoDatabase()
+  const [ids, setIds] = useState<unknown[]>([1, 2])
+  return (
+    <div className='flex w-96 flex-col gap-2'>
+      <FormField label='Countries' description='Paste a list of keys or names to select them.'>
+        <LookupSelect
+          multiple
+          copyPaste
+          showSelectAll
+          dataSource={dataStore.tryGetDataSource('Country')}
+          value={ids}
+          onChange={setIds}
+        />
+      </FormField>
+      <span className='text-xs text-fg-muted'>value: {JSON.stringify(ids)}</span>
+    </div>
+  )
+}
+// #endregion
+
+// #region LookupSelectPaging
+export function LookupSelectPaging() {
+  const dataStore = useDemoDatabase()
+  return (
+    <FormField
+      label='Customer'
+      description='pageSize 5: "Load more" fetches the next entries.'
+      className='w-72'
+    >
+      <LookupSelect dataSourceManager={dataStore} entityName='Customer' pageSize={5} />
+    </FormField>
+  )
+}
+// #endregion
+
+// #region LookupSelectFilter
+export function LookupSelectFilter() {
+  const dataStore = useDemoDatabase()
+  return (
+    <FormField label='Country in the EU (fixed filter: not CH)' className='w-72'>
+      <LookupSelect
+        dataSourceManager={dataStore}
+        entityName='Country'
+        filter={{
+          matchAll: true,
+          negate: false,
+          subTree: [],
+          predicates: [
+            {
+              fieldName: 'IsoCode',
+              operator: 'in',
+              valueSerialized: '["DE","AT","FR","NL"]',
+            },
+          ],
+        }}
+      />
+    </FormField>
+  )
+}
+// #endregion
+
+// #region LookupSelectCreateNew
+export function LookupSelectCreateNew() {
+  const dataStore = useDemoDatabase()
+  const [countryId, setCountryId] = useState<unknown>(null)
+  return (
+    <FormField label='Country' className='w-72'>
+      <LookupSelect
+        dataSourceManager={dataStore}
+        entityName='Country'
+        value={countryId}
+        onChange={setCountryId}
+        createNewLabel='New country ...'
+        onCreateNew={async () => {
+          // e.g. open a form; here: insert a record and return its key to select it
+          const ds = dataStore.tryGetDataSource('Country')!
+          const id: number = 900 + Math.floor(Math.random() * 99)
+          await ds.entityInsertMethod({ id, name: 'New country ' + id, isoCode: 'NC' } as any)
+          return id
+        }}
+      />
+    </FormField>
+  )
+}
+// #endregion
+
+// #region LookupSelectStates
+export function LookupSelectStates() {
+  const dataStore = useDemoDatabase()
+  return (
+    <div className='grid w-full max-w-3xl grid-cols-1 gap-4 sm:grid-cols-3'>
+      <FormField label='Disabled'>
+        <LookupSelect dataSourceManager={dataStore} entityName='Country' value={1} disabled />
+      </FormField>
+      <FormField label='Read-only'>
+        <LookupSelect dataSourceManager={dataStore} entityName='Country' value={4} readOnly />
+      </FormField>
+      <FormField label='Required, invalid' required error='Please choose a country'>
+        <LookupSelect dataSourceManager={dataStore} entityName='Country' value={null} />
+      </FormField>
+    </div>
+  )
+}
+// #endregion

@@ -1041,3 +1041,36 @@ export const ProgressFlow = () => {
   )
 }
 // #endregion
+
+// #region DrawerNotDismissible
+export const DrawerNotDismissible = () => {
+  const [open, setOpen] = useState(false)
+  const [name, setName] = useState('Anna Müller')
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>Edit (not dismissible)</Button>
+      <Drawer
+        open={open}
+        onClose={() => setOpen(false)}
+        dismissible={false}
+        title='Edit person'
+        description='Closes only with Save or Discard - no close button, Escape or backdrop.'
+        footer={
+          <>
+            <Button variant='subtle' onClick={() => setOpen(false)}>
+              Discard
+            </Button>
+            <Button variant='primary' onClick={() => setOpen(false)}>
+              Save
+            </Button>
+          </>
+        }
+      >
+        <FormField label='Name'>
+          <TextInput value={name} onChange={setName} />
+        </FormField>
+      </Drawer>
+    </>
+  )
+}
+// #endregion

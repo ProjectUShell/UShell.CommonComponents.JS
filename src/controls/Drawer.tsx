@@ -18,6 +18,11 @@ export interface DrawerProps {
   placement?: 'left' | 'right'
   /** small 20rem, medium 30rem (default), large 45rem; always at most the viewport width */
   size?: DrawerSize
+  /**
+   * default true. false: no close button, Escape and backdrop do not close - the drawer is closed by
+   * its own actions only (e.g. a form with unsaved input: Save / Discard in the footer)
+   */
+  dismissible?: boolean
   /** default true */
   closeOnBackdrop?: boolean
   initialFocusRef?: React.RefObject<HTMLElement | null>
@@ -48,6 +53,7 @@ const Drawer: React.FC<DrawerProps> = ({
   placement = 'right',
   size = 'medium',
   closeOnBackdrop = true,
+  dismissible = true,
   initialFocusRef,
   className,
   bodyClassName,
@@ -55,7 +61,7 @@ const Drawer: React.FC<DrawerProps> = ({
   const id: string = useId()
   const panelRef = useRef<HTMLDivElement>(null)
   const backdropRef = useRef<HTMLDivElement>(null)
-  useModalLayer({ open, panelRef, onEscape: onClose, initialFocusRef })
+  useModalLayer({ open, panelRef, onEscape: dismissible ? onClose : undefined, initialFocusRef })
 
   if (!open || typeof document == 'undefined') return null
   const titleId: string = id + '-title'
@@ -69,7 +75,7 @@ const Drawer: React.FC<DrawerProps> = ({
         placement == 'right' ? 'justify-end' : 'justify-start',
       )}
       onMouseDown={(e) => {
-        if (e.target === backdropRef.current && closeOnBackdrop) onClose()
+        if (e.target === backdropRef.current && closeOnBackdrop && dismissible) onClose()
       }}
     >
       <div
@@ -99,14 +105,16 @@ const Drawer: React.FC<DrawerProps> = ({
               </p>
             )}
           </div>
-          <button
-            type='button'
-            aria-label='Close'
-            className='-mr-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-control text-fg-muted hover:bg-hover hover:text-fg focus-visible:ushell-focus'
-            onClick={onClose}
-          >
-            <CloseIcon></CloseIcon>
-          </button>
+          {dismissible && (
+            <button
+              type='button'
+              aria-label='Close'
+              className='-mr-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-control text-fg-muted hover:bg-hover hover:text-fg focus-visible:ushell-focus'
+              onClick={onClose}
+            >
+              <CloseIcon></CloseIcon>
+            </button>
+          )}
         </div>
         <div className={cx('min-h-0 grow overflow-auto', bodyClassName ?? 'p-panel')}>
           {children}

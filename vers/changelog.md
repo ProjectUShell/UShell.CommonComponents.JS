@@ -8,6 +8,18 @@ This files contains a version history including all changes relevant for semanti
 
 ## Upcoming Changes
 
+ - New Feature: `LookupSelect` - selects one or several entries of another entity (foreign key) from a data source (`getEntityRefs`): loads when opened, searches on the server, "Load more", resolves the labels of selected keys that are not loaded, fixed `filter`, `onCreateNew` ("New ..." selects the created entry), `copyPaste` / `showSelectAll` in multiple mode
+ - New Feature: `CheckboxGroup` - several choices out of a few visible options (values in option order, horizontal, "Select all" / "None", scrolling, FormField states)
+ - New Feature: `Select` (multiple): `copyPaste` + `valueSeparator` (paste a list of values or labels - e.g. an Excel column - to select them, "Copy" copies the selected values) and `showSelectedOnlyToggle`
+ - New Feature: `Button` with `href` renders a link (`target`, `rel` - `noopener noreferrer` for `_blank` -, `download`; disabled links are not followable)
+ - New Feature: `Switch`: `invalid` and `required` (also from a FormField)
+ - New Feature: `Drawer`: `dismissible={false}` - no close button, Escape and backdrop do not close
+ - New Feature: `TextInput` / `TextArea`: deprecated `legacyStyleType` / `legacyBgClassName` for the shells of old components; `copyToClipboard`, `splitValueList` exported
+ - Breaking Change: `DropdownMultiSelect` is a deprecated shell over `Select` (same props and `handle`, copy / paste of value lists; the hover colors, offsets and `closeOnScroll` are ignored); `MultiSelect` is a deprecated shell over `CheckboxGroup`; `MultiSelectFilter` uses `CheckboxGroup` and `Button`
+ - Breaking Change: `InputField` and `GuidInputField` render `TextInput`, `TextArea`, `Button` and `IconButton` (same props and values; the clear button of number / unit / multi line fields sits beside the field, the hover classes are ignored)
+ - Date time values show no time when it is 00:00 (tables, `formatCellValue`); `columnsFromSchema` follows `showTimePortion` / `showDatePortion` of the field layout (date only / time only)
+ - Docs: pages `CheckboxGroup` and `LookupSelect`; examples for Button links, Switch validation, Drawer not dismissible, Select copy / paste and "Selected only"
+
  - Breaking Change: `EntityTable` (guifad) is built on `DataSourceTable`: same props, but the look and the toolbar are the ones of the design system (commands as icon buttons, export menu, "Filter" with FilterBuilder, saved filters, search field, column chooser); filters are chips (one per filter, as the former filter tags); `classNameBgToolbar` and `tableColors` are ignored; column filters of the generated columns are the FUSE column filters of `DataSourceTable`; the former universal search entries in `filterByEntityName` are dropped (the search field replaces them)
  - Breaking Change: `Table` (guifad, path `components/guifad/_Organisms/Table` kept) is a deprecated shell rendered by `DataTable`: same props, `TableColumn` / `TableColors` / `formatCellValue` stay; selection shows check boxes; `classNameHeader` and `tableColors` are ignored
  - Breaking Change: `LogicalExpressionEditor`, `LogicalExpressionTree`, `RelationEditor`, `FilterTag`, `FilterTagBar`, `QueryLibrary`, `Table2`, `ResizableTable`, `ResizeableTable` moved to `src/_deprecated` as shells on `FilterBuilder` / `SavedFilters` / `DataTable` (same props, the `classNameBg*` props are ignored); the building blocks `components/Table/*` moved to `src/_deprecated/Table` (unused)

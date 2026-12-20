@@ -15,6 +15,10 @@ export interface SwitchProps extends Omit<
   /** label before (default: after) the switch */
   labelPosition?: 'start' | 'end'
   size?: 'small' | 'medium'
+  /** marks the switch as invalid (red border, aria-invalid) - also set by a surrounding FormField with error */
+  invalid?: boolean
+  /** marks the switch as required (aria-required, a '*' after the label) - also set by FormField */
+  required?: boolean
   className?: string
 }
 
@@ -37,11 +41,19 @@ const Switch = forwardRef<HTMLButtonElement, SwitchProps>(function Switch(
     className,
     id,
     disabled,
+    invalid,
+    required,
     ...rest
   },
   ref,
 ) {
-  const a11y = useControlA11y({ id, disabled, 'aria-describedby': rest['aria-describedby'] })
+  const a11y = useControlA11y({
+    id,
+    disabled,
+    invalid,
+    required,
+    'aria-describedby': rest['aria-describedby'],
+  })
   const [own, setOwn] = useState<boolean>(defaultChecked)
   const isOn: boolean = checked ?? own
   const descriptionId: string | undefined = description ? a11y.id + '-swdesc' : undefined
@@ -59,6 +71,11 @@ const Switch = forwardRef<HTMLButtonElement, SwitchProps>(function Switch(
           )}
         >
           {label}
+          {a11y.required && (
+            <span aria-hidden='true' className='ml-0.5 text-danger'>
+              *
+            </span>
+          )}
         </label>
       )}
       {description && (
@@ -77,6 +94,8 @@ const Switch = forwardRef<HTMLButtonElement, SwitchProps>(function Switch(
         role='switch'
         id={a11y.id}
         aria-checked={isOn}
+        aria-invalid={a11y.invalid || undefined}
+        aria-required={a11y.required || undefined}
         disabled={a11y.disabled}
         className={cx(
           'relative mt-0.5 inline-flex shrink-0 items-center rounded-full border p-px transition-colors focus-visible:ushell-focus',
@@ -84,6 +103,7 @@ const Switch = forwardRef<HTMLButtonElement, SwitchProps>(function Switch(
           isOn
             ? 'border-primary bg-primary hover:bg-primary-hover'
             : 'border-border-strong bg-input hover:bg-hover',
+          a11y.invalid && 'border-danger ring-1 ring-danger',
           a11y.disabled && 'cursor-not-allowed opacity-50',
         )}
         onClick={() => {

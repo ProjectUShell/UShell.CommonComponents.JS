@@ -168,6 +168,14 @@ export const SwitchPage = () => (
       >
         <ex.SwitchControlled />
       </Example>
+      <Example
+        title='Invalid and required'
+        description='In a FormField with error / required, or directly with invalid / required.'
+        code={region(raw, 'SwitchValidation')}
+        layout='column'
+      >
+        <ex.SwitchValidation />
+      </Example>
     </Section>
     <Section title='Props'>
       <PropsTable
@@ -199,6 +207,13 @@ export const SwitchPage = () => (
             type: 'boolean',
             default: 'false',
             description: 'Not switchable; taken from a FormField when not set.',
+          },
+          {
+            name: 'invalid / required',
+            type: 'boolean',
+            default: 'false',
+            description:
+              'Red border and aria-invalid / a "*" and aria-required; taken from a FormField when not set.',
           },
           { name: 'id', type: 'string', description: 'Id of the switch button.' },
           { name: 'className', type: 'string', description: 'Classes of the outer element.' },
@@ -369,6 +384,20 @@ export const SelectPage = () => (
         <ex.SelectEmpty />
       </Example>
       <Example
+        title='Lists of values: copy and paste (copyPaste)'
+        description='Pasting several values (separated by valueSeparator, new lines or tabs) selects the matching options by value or label; "Copy" copies the selected values.'
+        code={region(raw, 'SelectCopyPaste')}
+      >
+        <ex.SelectCopyPaste />
+      </Example>
+      <Example
+        title='Selected only (showSelectedOnlyToggle)'
+        description='Shows only the selected options in the list - helpful with long lists.'
+        code={region(raw, 'SelectSelectedOnly')}
+      >
+        <ex.SelectSelectedOnly />
+      </Example>
+      <Example
         title='Multiple selection'
         description='Selected values become chips; Backspace removes the last one; "Select all" works on the filtered list.'
         code={region(raw, 'MultiSelectExample')}
@@ -481,6 +510,18 @@ export const SelectPage = () => (
             description: 'multiple only.',
           },
           {
+            name: 'copyPaste / valueSeparator',
+            type: 'boolean / string',
+            default: "false / ','",
+            description: 'multiple only: paste a list of values, copy the selected ones.',
+          },
+          {
+            name: 'showSelectedOnlyToggle',
+            type: 'boolean',
+            default: 'false',
+            description: 'multiple only: "Selected only" in the list.',
+          },
+          {
             name: 'maxListHeight / minListWidth',
             type: 'number',
             default: '320 / control width',
@@ -552,8 +593,10 @@ export const SelectPage = () => (
         <InlineCode>DropdownSelect</InlineCode> is deprecated and now a shell over Select with the
         same props (<InlineCode>initialOption</InlineCode>, <InlineCode>onOptionSet</InlineCode>,{' '}
         <InlineCode>isControlled</InlineCode>, ...).
-        <InlineCode>DropdownMultiSelect</InlineCode> follows the theme but still has its own
-        implementation.
+        <InlineCode>DropdownMultiSelect</InlineCode> is a shell over Select with{' '}
+        <InlineCode>multiple</InlineCode>, <InlineCode>copyPaste</InlineCode> and{' '}
+        <InlineCode>showSelectedOnlyToggle</InlineCode> (same props and handle);{' '}
+        <InlineCode>MultiSelect</InlineCode> is a shell over CheckboxGroup.
       </p>
     </Callout>
   </DocPage>
@@ -811,5 +854,109 @@ export const PopoverPage = () => (
         ]}
       />
     </Section>
+  </DocPage>
+)
+
+export const CheckboxGroupPage = () => (
+  <DocPage
+    title='CheckboxGroup'
+    status='new'
+    lead='Several choices out of a few visible options - the multi selection counterpart of RadioGroup.'
+    imports={['CheckboxGroup']}
+  >
+    <Section title='Examples'>
+      <Example
+        title='Basic'
+        description='Controlled; the values come in the order of the options. Options may have a description or be disabled.'
+        code={region(raw, 'CheckboxGroupBasic')}
+        layout='column'
+      >
+        <ex.CheckboxGroupBasic />
+      </Example>
+      <Example
+        title='Horizontal'
+        description='orientation="horizontal" for short labels; uncontrolled with defaultValue.'
+        code={region(raw, 'CheckboxGroupHorizontal')}
+      >
+        <ex.CheckboxGroupHorizontal />
+      </Example>
+      <Example
+        title='Select all and scrolling'
+        description='showSelectAll adds "Select all" / "None" and the count; maxHeight lets longer lists scroll.'
+        code={region(raw, 'CheckboxGroupSelectAll')}
+      >
+        <ex.CheckboxGroupSelectAll />
+      </Example>
+      <Example
+        title='Disabled, required / invalid, own label'
+        code={region(raw, 'CheckboxGroupStates')}
+      >
+        <ex.CheckboxGroupStates />
+      </Example>
+    </Section>
+    <Section title='Props'>
+      <PropsTable
+        rows={[
+          {
+            name: 'options',
+            type: '{ value, label, description?, disabled? }[]',
+            description: 'The choices.',
+          },
+          {
+            name: 'value / defaultValue',
+            type: 'T[]',
+            description: 'Checked values (controlled / uncontrolled).',
+          },
+          {
+            name: 'onChange',
+            type: '(values: T[]) => void',
+            description: 'Called with the checked values in the order of the options.',
+          },
+          {
+            name: 'orientation',
+            type: "'vertical' | 'horizontal'",
+            default: "'vertical'",
+            description: 'Direction of the options.',
+          },
+          {
+            name: 'showSelectAll',
+            type: 'boolean',
+            default: 'false',
+            description: '"Select all" / "None" and the count above the options.',
+          },
+          { name: 'maxHeight', type: 'number', description: 'Height in px; the options scroll.' },
+          {
+            name: 'label',
+            type: 'string',
+            description: 'Accessible name of the group if there is no FormField label.',
+          },
+          {
+            name: 'disabled / invalid / required',
+            type: 'boolean',
+            default: 'false',
+            description: 'Taken from a FormField when not set.',
+          },
+          { name: 'id / className', type: 'string', description: 'Id of the group, classes.' },
+        ]}
+      />
+    </Section>
+    <Section title='Accessibility'>
+      <KeyboardTable
+        rows={[
+          ['Tab', 'Moves from option to option (each is a checkbox in a role="group").'],
+          ['Space', 'Toggles the focused option.'],
+        ]}
+      />
+    </Section>
+    <Guidelines
+      dos={[
+        'Use it for up to about seven options that should all be visible.',
+        'Give the group a label (FormField or label prop).',
+      ]}
+      donts={[
+        'Do not use it for long or growing lists - use Select with multiple.',
+        'Do not use it for one yes/no choice - use a Checkbox or Switch.',
+      ]}
+    />
   </DocPage>
 )

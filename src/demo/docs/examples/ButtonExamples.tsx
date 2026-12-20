@@ -573,3 +573,26 @@ export const SplitStates = () => (
   </>
 )
 // #endregion
+
+// #region ButtonLinks
+export const ButtonLinks = () => (
+  <>
+    <Button href='#/button' variant='primary'>
+      Open page
+    </Button>
+    <Button href='https://github.com/ProjectUShell' target='_blank'>
+      External (new tab)
+    </Button>
+    <Button
+      href='data:text/csv;charset=utf-8,Name;Amount%0AAnna;25'
+      download='export.csv'
+      icon={<DownloadIcon />}
+    >
+      Download CSV
+    </Button>
+    <Button href='#/button' variant='subtle' disabled>
+      Disabled link
+    </Button>
+  </>
+)
+// #endregion

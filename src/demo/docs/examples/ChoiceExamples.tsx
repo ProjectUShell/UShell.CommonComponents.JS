@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import {
   Button,
   Checkbox,
+  CheckboxGroup,
   FormField,
   RadioGroup,
   Select,
@@ -681,4 +682,132 @@ export const SelectFooterExample = () => {
     </div>
   )
 }
+// #endregion
+
+// #region SwitchValidation
+export const SwitchValidation = () => {
+  const [accepted, setAccepted] = useState(false)
+  return (
+    <div className='flex flex-col gap-3'>
+      <FormField
+        label='Terms of use'
+        required
+        error={accepted ? undefined : 'Please accept the terms to continue'}
+      >
+        <Switch label='I accept the terms' checked={accepted} onChange={setAccepted} />
+      </FormField>
+      <Switch label='Invalid without FormField' invalid />
+      <Switch label='Required without FormField' required />
+    </div>
+  )
+}
+// #endregion
+
+const pasteCountries: SelectOption<string>[] = [
+  { value: 'DE', label: 'Germany' },
+  { value: 'AT', label: 'Austria' },
+  { value: 'CH', label: 'Switzerland' },
+  { value: 'FR', label: 'France' },
+  { value: 'IT', label: 'Italy' },
+  { value: 'ES', label: 'Spain' },
+  { value: 'NL', label: 'Netherlands' },
+  { value: 'PL', label: 'Poland' },
+]
+
+// #region SelectCopyPaste
+export const SelectCopyPaste = () => {
+  const [values, setValues] = useState<string[]>(['DE'])
+  return (
+    <div className='flex w-full max-w-md flex-col gap-2'>
+      <FormField
+        label='Countries'
+        description='Paste e.g. "AT, FR, Italy" or a column copied from Excel into the search field.'
+      >
+        <Select
+          multiple
+          copyPaste
+          valueSeparator=','
+          options={pasteCountries}
+          value={values}
+          onChange={setValues}
+        />
+      </FormField>
+      <span className='text-xs text-fg-muted'>value: {JSON.stringify(values)}</span>
+    </div>
+  )
+}
+// #endregion
+
+// #region SelectSelectedOnly
+export const SelectSelectedOnly = () => (
+  <FormField label='Countries' className='w-full max-w-md'>
+    <Select
+      multiple
+      showSelectAll
+      showSelectedOnlyToggle
+      options={pasteCountries}
+      defaultValue={['AT', 'NL']}
+    />
+  </FormField>
+)
+// #endregion
+
+const channels = [
+  { value: 'mail', label: 'E-mail' },
+  { value: 'sms', label: 'SMS', description: 'Only for urgent messages' },
+  { value: 'push', label: 'Push notification' },
+  { value: 'letter', label: 'Letter', disabled: true },
+]
+
+// #region CheckboxGroupBasic
+export const CheckboxGroupBasic = () => {
+  const [selected, setSelected] = useState<string[]>(['mail'])
+  return (
+    <div className='flex flex-col gap-2'>
+      <FormField label='Notify me by'>
+        <CheckboxGroup options={channels} value={selected} onChange={setSelected} />
+      </FormField>
+      <span className='text-xs text-fg-muted'>value: {JSON.stringify(selected)}</span>
+    </div>
+  )
+}
+// #endregion
+
+// #region CheckboxGroupHorizontal
+export const CheckboxGroupHorizontal = () => (
+  <FormField label='Weekdays'>
+    <CheckboxGroup
+      orientation='horizontal'
+      defaultValue={[1, 2, 3, 4, 5]}
+      options={['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d, i) => ({
+        value: i + 1,
+        label: d,
+      }))}
+    />
+  </FormField>
+)
+// #endregion
+
+// #region CheckboxGroupSelectAll
+export const CheckboxGroupSelectAll = () => (
+  <FormField label='Countries' className='w-64'>
+    <CheckboxGroup showSelectAll maxHeight={140} options={pasteCountries} defaultValue={['DE']} />
+  </FormField>
+)
+// #endregion
+
+// #region CheckboxGroupStates
+export const CheckboxGroupStates = () => (
+  <div className='grid w-full max-w-2xl grid-cols-1 gap-4 sm:grid-cols-3'>
+    <FormField label='Disabled'>
+      <CheckboxGroup options={channels.slice(0, 2)} defaultValue={['mail']} disabled />
+    </FormField>
+    <FormField label='Required, invalid' required error='Choose at least one channel'>
+      <CheckboxGroup options={channels.slice(0, 2)} defaultValue={[]} />
+    </FormField>
+    <FormField label='No FormField label'>
+      <CheckboxGroup label='Channels' options={channels.slice(0, 2)} />
+    </FormField>
+  </div>
+)
 // #endregion

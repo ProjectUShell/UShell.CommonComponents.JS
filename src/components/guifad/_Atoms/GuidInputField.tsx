@@ -1,7 +1,13 @@
-import React, { useState } from 'react'
-import InputStyle from './InputStyle'
+import React from 'react'
 import { newGuid } from '../../../utils/Guid'
+import TextInput from '../../../controls/TextInput'
+import Button from '../../../controls/Button'
 
+/**
+ * @deprecated building block of the legacy `InputField` (guid fields); new code: `TextInput` (and a
+ * `Button` that calls `newGuid()`). Same props as before, rendered with the design system controls;
+ * explicit `styleType` / `classNameBg` still override the look, the hover classes are ignored.
+ */
 const GuidInputField: React.FC<{
   className?: string
   initialValue: any
@@ -10,20 +16,20 @@ const GuidInputField: React.FC<{
   onValueChange: (newValue: any) => void
   disabled: boolean
   classNameBg?: string
+  /** @deprecated ignored */
   classNameHoverBg?: string
+  /** @deprecated ignored */
   classNameHoverBgDark?: string
   styleType?: number
-  hasErrors: boolean,
+  hasErrors: boolean
   placeholder?: string
 }> = ({
-  initialValue,
+  className,
   currentValue,
   setCurrentValue,
   onValueChange,
   disabled,
   classNameBg,
-  classNameHoverBg,
-  classNameHoverBgDark,
   styleType,
   hasErrors,
   placeholder,
@@ -35,30 +41,25 @@ const GuidInputField: React.FC<{
   }
 
   return (
-    <div className='flex gap-1'>
-      <InputStyle
-        htmlType='text'
-        currentValue={currentValue}
+    <div className={'flex gap-1 ' + (className ?? '')}>
+      <TextInput
+        value={currentValue ?? ''}
         disabled={disabled}
-        initialValue={initialValue}
-        onValueChange={onValueChange}
-        setCurrentValue={setCurrentValue}
-        classNameBg={classNameBg}
-        classNameHoverBg={classNameHoverBg}
-        classNameHoverBgDark={classNameHoverBgDark}
-        styleType={styleType}
-        hasErrors={hasErrors}
+        invalid={hasErrors}
         placeholder={placeholder}
-      ></InputStyle>
+        spellCheck={false}
+        className='font-mono'
+        legacyStyleType={styleType}
+        legacyBgClassName={classNameBg}
+        onChange={(v) => {
+          setCurrentValue(v)
+          onValueChange(v)
+        }}
+      ></TextInput>
       {!disabled && (
-        <button
-          disabled={disabled}
-          className={`bg-toolbar dark:bg-toolbarDark p-1 rounded-md
-            hover:bg-toolbarHover dark:hover:bg-toolbarHoverDark`}
-          onClick={() => generateGuid()}
-        >
+        <Button variant='secondary' onClick={() => generateGuid()}>
           Generate
-        </button>
+        </Button>
       )}
     </div>
   )

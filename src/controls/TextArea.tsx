@@ -16,6 +16,10 @@ export interface TextAreaProps extends Omit<
   maxRows?: number
   className?: string
   textAreaClassName?: string
+  /** @deprecated legacy override for the shells of old components: 0 underlined, 1 outlined */
+  legacyStyleType?: number
+  /** @deprecated legacy override for the shells of old components: background classes */
+  legacyBgClassName?: string
 }
 
 /**
@@ -39,6 +43,8 @@ const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function TextAre
     required,
     disabled,
     readOnly,
+    legacyStyleType,
+    legacyBgClassName,
     ...rest
   },
   ref,
@@ -70,6 +76,8 @@ const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function TextAre
             disabled: a11y.disabled,
             readOnly,
             multiline: true,
+            styleType: legacyStyleType,
+            bgClassName: legacyBgClassName,
           }),
           className,
         ),

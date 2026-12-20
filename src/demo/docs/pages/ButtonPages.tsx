@@ -106,13 +106,13 @@ export const ButtonPage = () => (
       >
         <ex.ButtonActionRow />
       </Example>
-      <Callout title='Links'>
-        <p>
-          Button always renders a <InlineCode>&lt;button&gt;</InlineCode>; it has no{' '}
-          <InlineCode>href</InlineCode> / <InlineCode>as</InlineCode> prop. Use a plain link for
-          navigation and a Button for actions.
-        </p>
-      </Callout>
+      <Example
+        title='As link (href)'
+        description='With href the button renders an <a>: for navigation and downloads, not for actions. target="_blank" gets rel="noopener noreferrer"; a disabled link has no href and is out of the tab order.'
+        code={region(raw, 'ButtonLinks')}
+      >
+        <ex.ButtonLinks />
+      </Example>
     </Section>
     <Section title='Props'>
       <PropsTable
@@ -147,6 +147,11 @@ export const ButtonPage = () => (
             type: 'boolean',
             default: 'false',
             description: 'Dimmed and not clickable.',
+          },
+          {
+            name: 'href / target / rel / download',
+            type: 'string / string / string / boolean | string',
+            description: 'Renders a link that looks like a button (navigation, downloads).',
           },
           {
             name: 'fullWidth',

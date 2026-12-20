@@ -179,6 +179,13 @@ const entries: DocEntry[] = [
     status: 'new',
     render: () => <choices.RadioGroupPage />,
   },
+  {
+    id: 'checkbox-group',
+    title: 'CheckboxGroup',
+    section: 'Forms',
+    status: 'new',
+    render: () => <choices.CheckboxGroupPage />,
+  },
 
   {
     id: 'tooltip',
@@ -307,6 +314,13 @@ const entries: DocEntry[] = [
     section: 'Binding data',
     status: 'new',
     render: () => <binding.DataSourceTablePage />,
+  },
+  {
+    id: 'lookup-select',
+    title: 'LookupSelect',
+    section: 'Binding data',
+    status: 'new',
+    render: () => <binding.LookupSelectPage />,
   },
   {
     id: 'use-data-source-table',

@@ -62,3 +62,9 @@ export {
 export type { SavedFiltersProps, SavedFilterMap } from './SavedFilters'
 export { flatTree } from './flatTree'
 export type { FlatTree } from './flatTree'
+export { default as LookupSelect } from './LookupSelect'
+export type {
+  LookupSelectProps,
+  SingleLookupSelectProps,
+  MultiLookupSelectProps,
+} from './LookupSelect'
