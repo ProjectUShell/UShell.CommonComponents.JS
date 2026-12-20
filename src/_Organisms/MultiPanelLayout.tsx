@@ -1,8 +1,9 @@
 import React, { useState, useRef, useEffect } from 'react'
 import { loadJson, saveJson } from '../_Utilities/SafeStorage'
 import ArrowUpIcon2 from '../_Icons/ArrowUpIcon2'
-import Tooltip from '../_Atoms/Tooltip'
 import Bars3Icon from '../_Icons/Bars3Icon'
+import IconButton from '../controls/IconButton'
+import { cx } from '../controls/controlStyles'
 
 export class PanelItem {
   icon: React.ReactNode
@@ -67,7 +68,7 @@ const MultiPanelLayout: React.FC<{
   initialRightPanelContent,
   mainContent,
   classNameButtons,
-  classNameBorder = 'border-navigationBorder dark:border-navigationBorderDark',
+  classNameBorder = 'border-border',
   classNameSplitter,
   leftCollapsable = true,
   rightCollapsable = true,
@@ -150,6 +151,66 @@ const MultiPanelLayout: React.FC<{
   // useEffect(() => {
   //   setR((x) => x + 1)
   // }, [initialLeftPanelContent, initialRightPanelContent])
+
+  /** keyboard resizing of a splitter (arrows by 16px, Shift 64px) */
+  const handleSplitterKey = (
+    e: React.KeyboardEvent,
+    direction: 'top' | 'left' | 'bottom' | 'right',
+  ) => {
+    const step: number = e.shiftKey ? 64 : 16
+    const horizontal: boolean = direction == 'left' || direction == 'right'
+    const grow: string =
+      direction == 'left'
+        ? 'ArrowRight'
+        : direction == 'right'
+          ? 'ArrowLeft'
+          : direction == 'top'
+            ? 'ArrowDown'
+            : 'ArrowUp'
+    const shrink: string =
+      direction == 'left'
+        ? 'ArrowLeft'
+        : direction == 'right'
+          ? 'ArrowRight'
+          : direction == 'top'
+            ? 'ArrowUp'
+            : 'ArrowDown'
+    if (e.key != grow && e.key != shrink) return
+    e.preventDefault()
+    const ref = {
+      top: topPanelRef,
+      left: leftPanelRef,
+      bottom: bottomPanelRef,
+      right: rightPanelRef,
+    }[direction]
+    // start from the set size (the panel animates, its measured size lags behind quick key presses)
+    const set: string = {
+      top: topPanelHeight,
+      left: leftPanelWidth,
+      bottom: bottomPanelHeight,
+      right: rightPanelWidth,
+    }[direction]
+    const current: number = set.endsWith('px')
+      ? parseFloat(set)
+      : (horizontal ? ref.current?.offsetWidth : ref.current?.offsetHeight) || 0
+    const next: string = Math.max(0, current + (e.key == grow ? step : -step)) + 'px'
+    if (direction == 'top') setTopPanelHeight(next)
+    else if (direction == 'left') setLeftPanelWidth(next)
+    else if (direction == 'bottom') setBottomPanelHeight(next)
+    else setRightPanelWidth(next)
+  }
+
+  /** props of a splitter: mouse and keyboard resizing, announced as separator */
+  const splitterProps = (direction: 'top' | 'left' | 'bottom' | 'right') => ({
+    role: 'separator',
+    tabIndex: 0,
+    'aria-orientation': (direction == 'left' || direction == 'right'
+      ? 'vertical'
+      : 'horizontal') as 'vertical' | 'horizontal',
+    'aria-label': `Resize ${direction} panel`,
+    onMouseDown: (e: React.MouseEvent) => handleMouseDown(e, direction),
+    onKeyDown: (e: React.KeyboardEvent) => handleSplitterKey(e, direction),
+  })
 
   const handleMouseDown = (e: React.MouseEvent, direction: string) => {
     const startX = e.clientX
@@ -330,10 +391,10 @@ const MultiPanelLayout: React.FC<{
         leftPanelContent[clampIndex(leftPanelIndex, leftPanelContent.length)]
       if (!activeItem) return null
       return (
-        <div className='flex flex-col h-full border-0 border-blue-400'>
-          <div className='h-full border-0 border-red-400'>
+        <div className='flex flex-col h-full'>
+          <div className='h-full'>
             <div className='flex flex-col items-center h-full  border-0'>
-              <div className='self-start flex justify-start border-0 pt-2 pb-1 pl-4 uppercase text-xs'>
+              <div className='self-start flex justify-start pt-2 pb-1 pl-4 text-xs font-semibold uppercase tracking-wide text-fg-muted'>
                 {activeItem.title}
               </div>
               {findPanelItem(activeItem)?.content}
@@ -356,37 +417,40 @@ const MultiPanelLayout: React.FC<{
   function getLeftTabs(): React.ReactNode[] {
     if (Array.isArray(leftPanelContent) && leftPanelContent.length == 0) {
       return [
-        <div
+        <button
+          type='button'
+          key='dummy'
           id={'leftPanelTabDummy'}
-          className={`flex items-center cursor-pointer p-1 bg-navigation dark:bg-navigationDark
-            ${'text-slate-500 dark:text-slate-400'} 
-             hover:text-textone hover:dark:text-textonedark
-             `}
+          aria-label={'Toggle left panel'}
+          title={'Toggle left panel'}
+          className='flex items-center rounded-control p-1 text-fg-muted outline-none hover:bg-hover hover:text-fg focus-visible:ushell-focus'
           onClick={() => {
             setLeftPanelVisible(!isLeftPanelVisible)
           }}
         >
           <Bars3Icon></Bars3Icon>
-        </div>,
+        </button>,
       ]
     }
     if (!Array.isArray(leftPanelContent)) return []
     const activeLeftIndex: number = clampIndex(leftPanelIndex, leftPanelContent.length)
     return leftPanelContent.map((item, index) => {
       return (
-        <div
+        <button
+          type='button'
           key={item.title}
           id={'leftPanelTab' + index}
-          className={`flex items-center cursor-pointer p-1 bg-navigation dark:bg-navigationDark
-            ${
-              index == activeLeftIndex
-                ? isLeftPanelVisible
-                  ? 'border-l-2 border-prim4 dark:border-prim8'
-                  : 'pl-1.5'
-                : 'text-slate-500 dark:text-slate-400 pl-1.5'
-            } 
-             hover:text-textone dark:hover:text-textonedark
-             `}
+          aria-label={item.title}
+          title={item.title}
+          aria-pressed={index == activeLeftIndex && isLeftPanelVisible}
+          className={cx(
+            'flex items-center rounded-control p-1 outline-none hover:bg-hover hover:text-fg focus-visible:ushell-focus',
+            index == activeLeftIndex
+              ? isLeftPanelVisible
+                ? 'border-l-2 rounded-none border-primary text-fg'
+                : 'pl-1.5 text-fg'
+              : 'pl-1.5 text-fg-muted',
+          )}
           draggable
           onDragStart={(e) => handleDragStart(e, 'left', index)}
           onDragOver={(e) => e.preventDefault()}
@@ -404,7 +468,7 @@ const MultiPanelLayout: React.FC<{
           }}
         >
           {item.icon}
-        </div>
+        </button>
       )
     })
   }
@@ -427,7 +491,7 @@ const MultiPanelLayout: React.FC<{
               <div key={item.title}>
                 {index == activeRightIndex && (
                   <div className='flex flex-col items-center'>
-                    <div className='self-start flex justify-start border-0 pt-2 pb-1 pl-4 uppercase text-xs'>
+                    <div className='self-start flex justify-start pt-2 pb-1 pl-4 text-xs font-semibold uppercase tracking-wide text-fg-muted'>
                       {item.title}
                     </div>
                     {findPanelItem(item)?.content}
@@ -446,37 +510,40 @@ const MultiPanelLayout: React.FC<{
   function getRightTabs(): React.ReactNode[] {
     if (Array.isArray(rightPanelContent) && rightPanelContent.length == 0) {
       return [
-        <div
+        <button
+          type='button'
+          key='dummy'
           id={'rightPanelTabDummy'}
-          className={`flex items-center cursor-pointer p-1 bg-navigation dark:bg-navigationDark
-            ${'text-slate-500 dark:text-slate-400'} 
-             hover:text-textone hover:dark:text-textonedark
-             `}
+          aria-label={'Toggle right panel'}
+          title={'Toggle right panel'}
+          className='flex items-center rounded-control p-1 text-fg-muted outline-none hover:bg-hover hover:text-fg focus-visible:ushell-focus'
           onClick={() => {
             setRightPanelVisible(!isRightPanelVisible)
           }}
         >
           <Bars3Icon></Bars3Icon>
-        </div>,
+        </button>,
       ]
     }
     if (!Array.isArray(rightPanelContent)) return []
     const activeRightIndex: number = clampIndex(rightPanelIndex, rightPanelContent.length)
     return rightPanelContent.map((item, index) => {
       return (
-        <div
+        <button
+          type='button'
           key={item.title}
           id={'rightPanelTab' + index}
-          className={`flex items-center cursor-pointer p-1 bg-navigation dark:bg-navigationDark
-            ${
-              index == activeRightIndex
-                ? isRightPanelVisible
-                  ? 'border-r-2 border-prim5 dark:border-prim8'
-                  : 'pr-1.5'
-                : 'text-slate-500 dark:text-slate-400 pr-1.5'
-            } 
-             hover:text-textone hover:dark:text-textonedark
-             `}
+          aria-label={item.title}
+          title={item.title}
+          aria-pressed={index == activeRightIndex && isRightPanelVisible}
+          className={cx(
+            'flex items-center rounded-control p-1 outline-none hover:bg-hover hover:text-fg focus-visible:ushell-focus',
+            index == activeRightIndex
+              ? isRightPanelVisible
+                ? 'border-r-2 rounded-none border-primary text-fg'
+                : 'pr-1.5 text-fg'
+              : 'pr-1.5 text-fg-muted',
+          )}
           draggable
           onDragStart={(e) => handleDragStart(e, 'right', index)}
           onDragOver={(e) => e.preventDefault()}
@@ -494,7 +561,7 @@ const MultiPanelLayout: React.FC<{
           }}
         >
           {item.icon}
-        </div>
+        </button>
       )
     })
   }
@@ -518,7 +585,7 @@ const MultiPanelLayout: React.FC<{
   }
 
   return (
-    <div className='relative flex flex-col h-full w-full border-0 border-red-400'>
+    <div className='relative flex flex-col h-full w-full text-fg'>
       {topPanelContent && isTopPanelVisible && (
         <div
           ref={topPanelRef}
@@ -526,31 +593,40 @@ const MultiPanelLayout: React.FC<{
           style={{ height: topPanelHeight }}
         >
           <button
-            className={`absolute top-0 left-1/2 transform -translate-x-1/2 z-40 ${classNameButtons}`}
+            type='button'
+            aria-label='Hide top panel'
+            title='Hide top panel'
+            className={`absolute top-0 left-1/2 transform -translate-x-1/2 z-40 ${classNameButtons ?? ''} flex items-center justify-center rounded-control text-fg-muted outline-none hover:text-fg focus-visible:ushell-focus`}
             onClick={() => setTopPanelVisible(false)}
           >
-            <ArrowUpIcon2 rotate={180}></ArrowUpIcon2>
+            <ArrowUpIcon2 size={0.9} rotate={180}></ArrowUpIcon2>
           </button>
           {topPanelContent}
           <div
             style={{ cursor: 'row-resize' }}
-            className={`absolute bottom-0 left-0 w-full h-2 border-0 border-violet-400 ${classNameSplitter}`}
-            onMouseDown={(e) => handleMouseDown(e, 'top')}
+            className={`absolute bottom-0 left-0 w-full h-2 z-30 outline-none hover:bg-primary/30 focus-visible:bg-primary/40 ${classNameSplitter ?? ''}`}
+            {...splitterProps('top')}
           ></div>
         </div>
       )}
       {topPanelContent && !isTopPanelVisible && (
         <button
-          className={`absolute top-0 left-1/2 transform -translate-x-1/2  p-1 z-40 ${classNameButtons}`}
+          type='button'
+          aria-label='Show top panel'
+          title='Show top panel'
+          className={`absolute top-0 left-1/2 transform -translate-x-1/2 p-1 z-40 ${classNameButtons ?? ''} flex items-center justify-center rounded-control text-fg-muted outline-none hover:text-fg focus-visible:ushell-focus`}
           onClick={() => setTopPanelVisible(true)}
         >
-          <ArrowUpIcon2 rotate={180}></ArrowUpIcon2>
+          <ArrowUpIcon2 size={0.9} rotate={180}></ArrowUpIcon2>
         </button>
       )}
       <div className='flex flex-1 h-full'>
         {leftPanelContent && leftCollapsedMode == 'smallTabs' && (
           <div
-            className={`UShell_MultiPanelLayout_LeftTabBar border-r h-full flex flex-col p-1 py-2
+            role='toolbar'
+            aria-orientation='vertical'
+            aria-label='Left panels'
+            className={`UShell_MultiPanelLayout_LeftTabBar border-r h-full flex flex-col gap-1 p-1 py-2 bg-surface-sunken
             ${classNameBorder}`}
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => handleDrop(e, 'left')}
@@ -562,7 +638,7 @@ const MultiPanelLayout: React.FC<{
           <div
             ref={leftPanelRef}
             className={`p-0 overflow-auto relative  ${isLeftPanelVisible ? classNameBorder : ''} ${
-              isLeftPanelVisible ? 'border-r ' : 'border-0 border-red-400 overflow-hidden '
+              isLeftPanelVisible ? 'border-r ' : ' overflow-hidden '
             } ${!resizing ? 'transition-all' : ''} `}
             style={{
               width: isLeftPanelVisible ? leftPanelWidth : 0,
@@ -574,32 +650,40 @@ const MultiPanelLayout: React.FC<{
             {leftCollapsable &&
               (leftCollapsedMode == 'arrow' || leftCollapsedMode == 'smallBar') && (
                 <button
-                  className={`absolute top-5 right-1 transform -translate-y-1/2 z-40 ${classNameButtons}`}
+                  type='button'
+                  aria-label='Hide left panel'
+                  title='Hide left panel'
+                  className={`absolute top-5 right-1 transform -translate-y-1/2 z-40 ${classNameButtons ?? ''} flex items-center justify-center rounded-control text-fg-muted outline-none hover:text-fg focus-visible:ushell-focus`}
                   onClick={() => setLeftPanelVisible(false)}
                 >
-                  <ArrowUpIcon2 rotate={270}></ArrowUpIcon2>
+                  <ArrowUpIcon2 size={0.9} rotate={270}></ArrowUpIcon2>
                 </button>
               )}
             {getLeftPanelContent()}
             <div
               style={{ cursor: 'col-resize' }}
-              className={`absolute top-0 right-0 w-2 h-full border-0 border-orange-400 ${classNameSplitter}`}
-              onMouseDown={(e) => handleMouseDown(e, 'left')}
+              className={`absolute top-0 right-0 w-2 h-full z-30 outline-none hover:bg-primary/30 focus-visible:bg-primary/40 ${classNameSplitter ?? ''}`}
+              {...splitterProps('left')}
             ></div>
           </div>
         )}
         {leftPanelContent && !isLeftPanelVisible && leftCollapsedMode == 'arrow' && (
           <button
-            className={`absolute top-1/2 left-0 transform -translate-y-1/2  p-1 z-40 ${classNameButtons}`}
+            type='button'
+            aria-label='Show left panel'
+            title='Show left panel'
+            className={`absolute top-1/2 left-0 transform -translate-y-1/2 p-1 z-40 ${classNameButtons ?? ''} flex items-center justify-center rounded-control text-fg-muted outline-none hover:text-fg focus-visible:ushell-focus`}
             onClick={() => setLeftPanelVisible(true)}
           >
-            <ArrowUpIcon2 rotate={90}></ArrowUpIcon2>
+            <ArrowUpIcon2 size={0.9} rotate={90}></ArrowUpIcon2>
           </button>
         )}
         {leftPanelContent && !isLeftPanelVisible && leftCollapsedMode == 'smallBar' && (
           <button
-            className={`static top-0 left-0 h-full w-6 transform  p-0 z-40 border-r ${classNameBorder}
-             bg-navigation dark:bg-navigationDark hover:bg-navigationHover dark:hover:bg-navigationHoverDark`}
+            type='button'
+            aria-label='Show left panel'
+            title='Show left panel'
+            className={`static top-0 left-0 h-full w-6 transform p-0 z-40 border-r ${classNameBorder} bg-surface-sunken hover:bg-hover flex items-center justify-center rounded-control text-fg-muted outline-none hover:text-fg focus-visible:ushell-focus`}
             onClick={() => setLeftPanelVisible(true)}
           >
             <ArrowUpIcon2 size={0.9} rotate={90}></ArrowUpIcon2>
@@ -611,8 +695,8 @@ const MultiPanelLayout: React.FC<{
             <div
               style={{ cursor: 'col-resize' }}
               ref={rightPanelRef}
-              className={`absolute top-0 right-0 w-2 h-full border-0 border-blue-400 ${classNameSplitter}`}
-              onMouseDown={(e) => handleMouseDown(e, 'right')}
+              className={`absolute top-0 right-0 w-2 h-full z-30 outline-none hover:bg-primary/30 focus-visible:bg-primary/40 ${classNameSplitter ?? ''}`}
+              {...splitterProps('right')}
             ></div>
           )}
         </div>
@@ -622,7 +706,7 @@ const MultiPanelLayout: React.FC<{
             <div
               ref={rightPanelRef}
               className={`p-0 overflow-auto relative ${isRightPanelVisible ? classNameBorder : ''} ${
-                isRightPanelVisible ? 'border-l' : 'border-0 border-red-400 overflow-hidden'
+                isRightPanelVisible ? 'border-l' : ' overflow-hidden'
               } ${!resizing ? 'transition-all' : ''} `}
               style={{
                 width: isRightPanelVisible ? rightPanelWidth : 0,
@@ -633,10 +717,13 @@ const MultiPanelLayout: React.FC<{
             >
               {rightCollapsable && rightCollapsedMode == 'arrow' && (
                 <button
-                  className={`absolute top-5 right-1 transform -translate-y-1/2 z-40 ${classNameButtons}`}
+                  type='button'
+                  aria-label='Hide right panel'
+                  title='Hide right panel'
+                  className={`absolute top-5 right-1 transform -translate-y-1/2 z-40 ${classNameButtons ?? ''} flex items-center justify-center rounded-control text-fg-muted outline-none hover:text-fg focus-visible:ushell-focus`}
                   onClick={() => setRightPanelVisible(false)}
                 >
-                  <ArrowUpIcon2 rotate={90}></ArrowUpIcon2>
+                  <ArrowUpIcon2 size={0.9} rotate={90}></ArrowUpIcon2>
                 </button>
               )}
               {getRightPanelContent()}
@@ -646,7 +733,10 @@ const MultiPanelLayout: React.FC<{
           rightCollapsedMode == 'smallTabs' &&
           (!Array.isArray(rightPanelContent) || rightPanelContent.length > 0) && (
             <div
-              className={`UShell_MultiPanelLayout_RightTabBar border-l h-full flex flex-col p-1 py-2
+              role='toolbar'
+              aria-orientation='vertical'
+              aria-label='Right panels'
+              className={`UShell_MultiPanelLayout_RightTabBar border-l h-full flex flex-col gap-1 p-1 py-2 bg-surface-sunken
             ${classNameBorder}`}
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => handleDrop(e, 'right')}
@@ -656,16 +746,21 @@ const MultiPanelLayout: React.FC<{
           )}
         {rightPanelContent && !isRightPanelVisible && rightCollapsedMode == 'arrow' && (
           <button
-            className={`absolute top-1/2 right-0 transform -translate-y-1/2  p-1 z-40 ${classNameButtons}`}
+            type='button'
+            aria-label='Show right panel'
+            title='Show right panel'
+            className={`absolute top-1/2 right-0 transform -translate-y-1/2 p-1 z-40 ${classNameButtons ?? ''} flex items-center justify-center rounded-control text-fg-muted outline-none hover:text-fg focus-visible:ushell-focus`}
             onClick={() => setRightPanelVisible(true)}
           >
-            <ArrowUpIcon2 rotate={270}></ArrowUpIcon2>
+            <ArrowUpIcon2 size={0.9} rotate={270}></ArrowUpIcon2>
           </button>
         )}
         {rightPanelContent && !isRightPanelVisible && rightCollapsedMode == 'smallBar' && (
           <button
-            className={`static top-0 h-full w-6 right-0 transform z-40 border-l ${classNameBorder}
-            bg-navigation dark:bg-navigationDark hover:bg-navigationHover dark:hover:bg-navigationHoverDark`}
+            type='button'
+            aria-label='Show right panel'
+            title='Show right panel'
+            className={`static top-0 h-full w-6 right-0 transform z-40 border-l ${classNameBorder} bg-surface-sunken hover:bg-hover flex items-center justify-center rounded-control text-fg-muted outline-none hover:text-fg focus-visible:ushell-focus`}
             onClick={() => setRightPanelVisible(true)}
           >
             <ArrowUpIcon2 size={0.9} rotate={270}></ArrowUpIcon2>
@@ -679,32 +774,38 @@ const MultiPanelLayout: React.FC<{
           style={{ height: bottomPanelHeight }}
         >
           <button
-            className={`absolute top-0 left-1/2 transform -translate-x-1/2 z-40 ${classNameButtons}`}
+            type='button'
+            aria-label='Hide bottom panel'
+            title='Hide bottom panel'
+            className={`absolute top-0 left-1/2 transform -translate-x-1/2 z-40 ${classNameButtons ?? ''} flex items-center justify-center rounded-control text-fg-muted outline-none hover:text-fg focus-visible:ushell-focus`}
             onClick={() => setBottomPanelVisible(false)}
           >
-            <ArrowUpIcon2 rotate={0}></ArrowUpIcon2>
+            <ArrowUpIcon2 size={0.9} rotate={0}></ArrowUpIcon2>
           </button>
           {bottomPanelContent}
           <div
             style={{ cursor: 'row-resize' }}
-            className={`absolute top-0 left-0 w-full h-2 border-0 border-pink-400 ${classNameSplitter}`}
-            onMouseDown={(e) => handleMouseDown(e, 'bottom')}
+            className={`absolute top-0 left-0 w-full h-2 z-30 outline-none hover:bg-primary/30 focus-visible:bg-primary/40 ${classNameSplitter ?? ''}`}
+            {...splitterProps('bottom')}
           ></div>
         </div>
       )}
       {bottomPanelContent && !isBottomPanelVisible && (
         <button
-          className={`absolute bottom-0 left-1/2 transform -translate-x-1/2  p-1 z-40 ${classNameButtons}`}
+          type='button'
+          aria-label='Show bottom panel'
+          title='Show bottom panel'
+          className={`absolute bottom-0 left-1/2 transform -translate-x-1/2 p-1 z-40 ${classNameButtons ?? ''} flex items-center justify-center rounded-control text-fg-muted outline-none hover:text-fg focus-visible:ushell-focus`}
           onClick={() => setBottomPanelVisible(true)}
         >
-          <ArrowUpIcon2 rotate={0}></ArrowUpIcon2>
+          <ArrowUpIcon2 size={0.9} rotate={0}></ArrowUpIcon2>
         </button>
       )}
       {contextMenu.visible && (
         <div
           ref={contextMenuRef}
           role='menu'
-          className='fixed z-50 text-sm bg-content dark:bg-contentDark border-contentBorder dark:border-contentBorderDark shadow-md p-1 rounded-md'
+          className='fixed z-50 rounded-control border border-border bg-surface-raised p-1 text-sm text-fg shadow-overlay'
           style={{
             top: contextMenu.y,
             left: contextMenu.panel === 'left' ? contextMenu.x : undefined,
@@ -714,7 +815,7 @@ const MultiPanelLayout: React.FC<{
         >
           <button
             role='menuitem'
-            className='block w-full text-left px-2 py-1 hover:bg-contentHover dark:hover:bg-contentHoverDark rounded-sm'
+            className='block w-full rounded-control px-2 py-1 text-left outline-none hover:bg-hover focus-visible:bg-hover'
             onClick={handleMoveToOtherPanel}
           >
             Move to {contextMenu.panel === 'left' ? 'Right' : 'Left'} Panel

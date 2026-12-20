@@ -8,6 +8,9 @@ This files contains a version history including all changes relevant for semanti
 
 ## Upcoming Changes
 
+ - New Feature: layout controls: `Card` (outlined/elevated/filled, icon, actions, footer, media, padding, clickable/selected, collapsible), `Toolbar` (groups, toggles, custom items, end items, keyboard with one tab stop, overflow into a "More" menu by priority), `PageHeader` (breadcrumb, back, status, meta, actions, tabs, sticky), `SplitPane` (horizontal/vertical, px or %, min/max, collapsible, stored size, keyboard) with the `ResizeHandle` building block, `Divider`, `EmptyState` (empty/search/error/noAccess/done), `Skeleton`; documented in `npm run demo`
+ - `MultiPanelLayout`: design tokens instead of the navigation colors and debug borders, panel tabs and collapse arrows are buttons with names, splitters can be resized with the keyboard (arrows, Shift for bigger steps) and are announced as separators; same props
+ - `MenuButton`: `aria-label` and `title` for icon-only triggers
  - `TextInput`: the clear button appears and disappears also without `value`; `TextArea`: `maxRows` also limits uncontrolled auto resize; `DateInput`: Date objects for `month` and `datetime-local` are read in local time (were UTC, month gave an invalid value)
  - developer documentation: every control page shows all variants, sizes, states and options
  - New Feature: navigation controls: `Tabs` (line/pill, badges, closable, actions, keyboard), `NavMenu` (vertical with groups and expandable folders, horizontal with dropdowns, keyboard), `Accordion` (single/multiple, keyboard; accepts the former props), `Breadcrumb` (collapses long paths), `SearchInput` (debounced, Enter, Escape clears), `Pagination` (page list with gaps, page size, range); documented in `npm run demo`

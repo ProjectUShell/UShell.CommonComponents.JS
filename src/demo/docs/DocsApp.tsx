@@ -17,6 +17,7 @@ import * as inputs from './pages/InputPages'
 import * as choices from './pages/ChoicePages'
 import * as feedback from './pages/FeedbackPages'
 import * as nav from './pages/NavigationPages'
+import * as layout from './pages/LayoutPages'
 import AccordionDoc from '../AccordionDoc'
 import AccordionMenuDoc from '../AccordionMenuDoc'
 import DialogDoc from '../DialogDoc'
@@ -250,6 +251,62 @@ const entries: DocEntry[] = [
   },
 
   {
+    id: 'card',
+    title: 'Card',
+    section: 'Layout',
+    status: 'new',
+    render: () => <layout.CardPage />,
+  },
+  {
+    id: 'toolbar',
+    title: 'Toolbar',
+    section: 'Layout',
+    status: 'new',
+    render: () => <layout.ToolbarPage />,
+  },
+  {
+    id: 'page-header',
+    title: 'PageHeader',
+    section: 'Layout',
+    status: 'new',
+    render: () => <layout.PageHeaderPage />,
+  },
+  {
+    id: 'split-pane',
+    title: 'SplitPane',
+    section: 'Layout',
+    status: 'new',
+    render: () => <layout.SplitPanePage />,
+  },
+  {
+    id: 'multi-panel-layout',
+    title: 'MultiPanelLayout',
+    section: 'Layout',
+    status: 'stable',
+    render: () => <layout.MultiPanelLayoutPage />,
+  },
+  {
+    id: 'divider',
+    title: 'Divider',
+    section: 'Layout',
+    status: 'new',
+    render: () => <layout.DividerPage />,
+  },
+  {
+    id: 'empty-state',
+    title: 'EmptyState',
+    section: 'Layout',
+    status: 'new',
+    render: () => <layout.EmptyStatePage />,
+  },
+  {
+    id: 'skeleton',
+    title: 'Skeleton',
+    section: 'Layout',
+    status: 'new',
+    render: () => <layout.SkeletonPage />,
+  },
+  {
     id: 'toast',
     title: 'Toast',
     section: 'Feedback',
@@ -392,8 +449,8 @@ const entries: DocEntry[] = [
     render: legacy(<TreeViewDoc />),
   },
   {
-    id: 'multi-panel-layout',
-    title: 'MultiPanelLayout',
+    id: 'multi-panel-layout-legacy',
+    title: 'MultiPanelLayout (old examples)',
     section: 'Legacy components',
     status: 'legacy',
     render: legacy(<MutliPanelLayoutDoc />),

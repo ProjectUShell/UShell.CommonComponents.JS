@@ -109,6 +109,10 @@ export interface MenuButtonProps {
   /** hides the chevron */
   hideChevron?: boolean
   className?: string
+  /** accessible name - required when the label is only an icon */
+  'aria-label'?: string
+  /** tooltip text of the trigger */
+  title?: string
 }
 
 /**
@@ -129,6 +133,8 @@ const MenuButton: React.FC<MenuButtonProps> = ({
   placement = 'bottom-start',
   hideChevron = false,
   className,
+  'aria-label': ariaLabel,
+  title,
 }) => {
   const [open, setOpen] = useState(false)
   return (
@@ -158,6 +164,8 @@ const MenuButton: React.FC<MenuButtonProps> = ({
         disabled={disabled}
         className={className}
         aria-expanded={open}
+        aria-label={ariaLabel}
+        title={title}
         aria-haspopup={items ? 'menu' : 'dialog'}
       >
         {label}
