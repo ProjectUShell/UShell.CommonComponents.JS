@@ -1,381 +1,267 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { IDataSource } from 'ushell-modulebase'
 import FloppyDiskIcon from '../../../_Icons/FloppyDiskIcon'
 import XMarkIcon from '../../../_Icons/XMarkIcon'
 import BoltIcon from '../../../_Icons/BoltIcon'
-import ErrorPage from '../../../_Molecules/ErrorScreen'
 import { EntityLayout } from '../../../[Move2LayoutDescription]/EntityLayout'
 import { IDataSourceManagerWidget } from '../_Templates/IDataSourceManagerWidget'
-import EntityFormInner from './EntityFormInner'
-import DropdownSelect from '../../../_Atoms/DropdownSelect'
 import { fullfillsSchema } from '../../../utils/ObjectUtils'
-import Modal3 from '../../../_Atoms/Modal3'
+import { EntitySchemaService } from '../../../data/EntitySchemaService'
+import IconButton from '../../../controls/IconButton'
+import Button from '../../../controls/Button'
+import Select from '../../../controls/Select'
+import FormField from '../../../controls/FormField'
+import DataSourceForm from '../../../binding/DataSourceForm'
+import { useDataSourceForm } from '../../../binding/useDataSourceForm'
 
-const EntityForm: React.FC<{
+/*
+ * The record form of guifad - since 2.0 a shell over `DataSourceForm` / `useDataSourceForm` (same props):
+ * fields, sections, lookups and validation come from the new form; the style props (classNameBg,
+ * classNameInput*, classNameDropdown*, styleType, minWidthInput) are ignored, the look follows the theme.
+ */
+
+export interface EntityFormProps {
   dataSource: IDataSource
   dataSourceManager?: IDataSourceManagerWidget
   entity: any
   dirty: boolean
   setDirty?: (d: boolean) => void
+  /** after a successful save, with the saved record (values set by the server included) */
   onSaved: (updatedEntity: any) => void
   onCanceled?: () => void
   entityLayout?: EntityLayout
   labelPosition?: 'top' | 'left'
   toolbar?: 'top' | 'bottom'
   readOnly?: boolean
+  /** @deprecated the look follows the theme */
   classNameBg?: string
+  /** @deprecated the look follows the theme */
   classNameInputBg?: string
+  /** @deprecated the look follows the theme */
   classNameInputHoverBg?: string
+  /** @deprecated the look follows the theme */
   classNameInputHoverBgDark?: string
+  /** @deprecated the look follows the theme */
   classNameDropdownBg?: string
+  /** @deprecated the look follows the theme */
   classNameDropdownHoverBg?: string
+  /** @deprecated the look follows the theme */
   styleType?: number
+  /** unit of work: the edited record is kept there (restored when the form mounts again while dirty) */
   uow?: any
   persistUow?: (uow: any) => void
   isCreation: boolean
+  /** @deprecated the columns follow the width of the form */
   minWidthInput?: number
+  /** own content at the start of the top toolbar */
   toolbarItems?: any
-}> = ({
-  dataSourceManager,
-  dataSource,
-  entity,
-  dirty,
-  setDirty,
-  onSaved: onSaved,
-  onCanceled,
-  entityLayout,
-  labelPosition = 'top',
-  toolbar = 'top',
-  readOnly = false,
-  classNameBg,
-  classNameInputBg,
-  classNameInputHoverBg,
-  classNameInputHoverBgDark,
-  classNameDropdownBg,
-  classNameDropdownHoverBg,
-  styleType,
-  uow,
-  persistUow,
-  isCreation = false,
-  minWidthInput,
-  toolbarItems = <></>,
-}) => {
-  return (
-    <EntityForm1
-      dataSourceManager={dataSourceManager}
-      dataSources={[dataSource]}
-      entity={entity}
-      dirty={dirty}
-      setDirty={setDirty}
-      onSaved={onSaved}
-      onCanceled={onCanceled}
-      entityLayouts={entityLayout ? [entityLayout] : []}
-      labelPosition={labelPosition}
-      toolbar={toolbar}
-      readOnly={readOnly}
-      classNameBg={classNameBg}
-      classNameInputBg={classNameInputBg}
-      classNameInputHoverBg={classNameInputHoverBg}
-      classNameInputHoverBgDark={classNameInputHoverBgDark}
-      classNameDropdownBg={classNameDropdownBg}
-      classNameDropdownHoverBg={classNameDropdownHoverBg}
-      styleType={styleType}
-      uow={uow}
-      persistUow={persistUow}
-      isCreation={isCreation}
-      minWidthInput={minWidthInput}
-      toolbarItems={toolbarItems}
-    ></EntityForm1>
-  )
 }
 
-export const EntityForm1: React.FC<{
+export type EntityForm1Props = Omit<EntityFormProps, 'dataSource' | 'entityLayout'> & {
+  /** several data sources: entities of different types (inheritance) - a new record chooses its type */
   dataSources: IDataSource[]
-  dataSourceManager?: IDataSourceManagerWidget
-  entity: any
-  dirty: boolean
-  setDirty?: (d: boolean) => void
-  onSaved: (updatedEntity: any) => void
-  onCanceled?: () => void
   entityLayouts?: EntityLayout[]
-  labelPosition?: 'top' | 'left'
-  toolbar?: 'top' | 'bottom'
-  readOnly?: boolean
-  classNameBg?: string
-  classNameInputBg?: string
-  classNameInputHoverBg?: string
-  classNameInputHoverBgDark?: string
-  classNameDropdownBg?: string
-  classNameDropdownHoverBg?: string
-  styleType?: number
-  uow?: any
-  persistUow?: (uow: any) => void
-  isCreation: boolean
-  minWidthInput?: number
-  toolbarItems?: any
-}> = ({
+}
+
+const EntityForm: React.FC<EntityFormProps> = ({ dataSource, entityLayout, ...rest }) => (
+  <EntityForm1
+    {...rest}
+    dataSources={[dataSource]}
+    entityLayouts={entityLayout ? [entityLayout] : []}
+  />
+)
+
+export const EntityForm1: React.FC<EntityForm1Props> = ({
   dataSourceManager,
   dataSources,
   entity,
   dirty,
   setDirty,
-  onSaved: onSaved,
+  onSaved,
   onCanceled,
   entityLayouts,
   labelPosition = 'top',
   toolbar = 'top',
   readOnly = false,
-  classNameBg,
-  classNameInputBg,
-  classNameInputHoverBg,
-  classNameInputHoverBgDark,
-  classNameDropdownBg,
-  classNameDropdownHoverBg,
-  styleType,
   uow,
   persistUow,
   isCreation = false,
-  minWidthInput,
   toolbarItems = <></>,
 }) => {
-  // states
-  // a dirty entity that was edited before (e.g. before the widget was re-mounted) is restored from
-  // the unit of work - only on mount, later entity changes come from the props
-  const [currentEntity, setCurrentEntity] = useState<any>(() =>
-    dirty && uow?.editingEntity ? uow.editingEntity : { ...entity },
-  )
-  const [currentDataSource, setCurrentDataSource] = useState<IDataSource>(() =>
-    guessDataSource(dirty && uow?.editingEntity ? uow.editingEntity : entity),
-  )
-  const [currentEntityLayout, setCurrentEntityLayout] = useState<EntityLayout | undefined>(
-    undefined,
-  )
-  const [error, setError] = useState<any>(null)
-  const [dirtyLocal, setDirtyLocal] = useState<boolean>(dirty)
-  const [errors, setErrors] = useState<{ [fieldName: string]: string | null }>({})
-
-  // useEffects
-
-  useEffect(() => setDirtyLocal(dirty), [dirty])
-
-  const isFirstEntityEffect = useRef(true)
-  useEffect(() => {
-    if (isFirstEntityEffect.current) {
-      // the initial state already contains the entity (or the restored one)
-      isFirstEntityEffect.current = false
-      return
-    }
-    setCurrentEntity({ ...entity })
-    // guess from the new entity (currentEntity is still the previous one here)
-    setCurrentDataSource(guessDataSource(entity))
-  }, [entity])
-
-  useEffect(() => {
-    if (!persistUow) return
-    if (!uow) uow = {}
-    uow.editingEntity = currentEntity
-    persistUow(uow)
-  }, [currentEntity])
-
-  useEffect(() => {
-    if (!currentDataSource) return
-    const entityLayout: EntityLayout | undefined = entityLayouts?.find(
-      (el) => el.entityName == currentDataSource.entitySchema?.name,
-    )
-    setCurrentEntityLayout(entityLayout)
-    setErrors({})
-  }, [currentDataSource])
-
-  if (error) {
-    return (
-      <Modal3
-        title='Error'
-        terminate={() => {
-          setError(null)
-        }}
-      >
-        <ErrorPage messages={[error.toString()]}></ErrorPage>
-      </Modal3>
-    )
-  }
-
-  function guessDataSource(e: any): IDataSource {
+  const guessDataSource = (e: any): IDataSource => {
     if (e) {
-      for (let ds of dataSources) {
-        if (fullfillsSchema(e, ds.entitySchema!)) return ds
+      for (const ds of dataSources) {
+        if (ds.entitySchema && fullfillsSchema(e, ds.entitySchema)) return ds
       }
     }
     return dataSources[0]
   }
 
-  function save() {
-    currentDataSource
-      .entityUpdateMethod(currentEntity)
-      .then((newEntry: any) => {
-        if (newEntry) {
-          onSaved(newEntry)
-        }
-        setDirty && setDirty(false)
-        setDirtyLocal(false)
-      })
-      .catch((ex) => {
-        setError(ex)
-        console.error('error in entityUpdateMethod', ex)
-      })
+  // unsaved edits of this record (e.g. before the widget was mounted again) come back from the unit
+  // of work - only on mount and only for the same record (same key, or both new)
+  const keyOf = (e: any): string => {
+    const ds: IDataSource = guessDataSource(e)
+    if (!e || !ds?.entitySchema) return ''
+    const key: any = EntitySchemaService.getPrimaryKey(ds.entitySchema, e)
+    return key === undefined || key === null || key === 0 || key === '' ? '' : JSON.stringify(key)
   }
-
-  function cancel() {
-    setCurrentEntity({ ...entity })
-    setDirty && setDirty(false)
-    setDirtyLocal(false)
-    onCanceled && onCanceled()
-  }
-
-  function updateErrors(newErrors: { [fieldName: string]: string | null }): void {
-    for (let fn in newErrors) {
-      errors[fn] = newErrors[fn]
+  const restored: any =
+    dirty &&
+    uow?.editingEntity &&
+    !!uow.editingIsCreation == isCreation &&
+    keyOf(uow.editingEntity) == keyOf(entity)
+      ? uow.editingEntity
+      : null
+  const [startRecord, setStartRecord] = useState<any>(() => restored ?? { ...(entity ?? {}) })
+  const [currentDataSource, setCurrentDataSource] = useState<IDataSource>(() =>
+    guessDataSource(restored ?? entity),
+  )
+  const firstEntity = useRef(true)
+  useEffect(() => {
+    if (firstEntity.current) {
+      firstEntity.current = false
+      return
     }
-    setErrors({ ...errors })
-  }
+    setStartRecord({ ...(entity ?? {}) })
+    setCurrentDataSource(guessDataSource(entity))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [entity])
 
-  function isValid(): boolean {
-    for (let fn in errors) {
-      if (errors[fn] != null) return false
-    }
-    return true
+  const layout: EntityLayout | undefined = useMemo(
+    () =>
+      entityLayouts?.find(
+        (el) =>
+          el.entityName?.toLocaleLowerCase() ==
+          currentDataSource?.entitySchema?.name?.toLocaleLowerCase(),
+      ),
+    [entityLayouts, currentDataSource],
+  )
+
+  const form = useDataSourceForm(currentDataSource, {
+    dataSourceManager,
+    record: startRecord,
+    isNew: isCreation,
+    layout,
+    readOnly,
+    onSaved: (saved: any) => {
+      setDirty?.(false)
+      onSaved(saved)
+    },
+  })
+
+  // the dirty state of guifad follows the form
+  useEffect(() => {
+    if (form.dirty && !dirty) setDirty?.(true)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [form.dirty])
+
+  // unsaved edits are kept in the unit of work (cleared when saved or discarded)
+  useEffect(() => {
+    if (!persistUow) return
+    const unit: any = uow ?? {}
+    const editing: any = form.dirty ? form.record : null
+    if (!editing && !unit.editingEntity) return
+    unit.editingEntity = editing
+    unit.editingIsCreation = editing ? isCreation : undefined
+    persistUow(unit)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [form.record, form.dirty])
+
+  const cancel = () => {
+    form.reset()
+    setDirty?.(false)
+    onCanceled?.()
   }
+  const canSave: boolean = !readOnly && !form.saving && (form.dirty || dirty || isCreation)
 
   return (
-    <div className='UShell_EntityForm flex flex-col h-full w-full overflow-hidden border-0 border-green-400'>
+    <div
+      className='UShell_EntityForm flex h-full w-full flex-col overflow-hidden'
+      onKeyDown={(e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLocaleLowerCase() == 's') {
+          e.preventDefault()
+          if (canSave) form.save()
+        }
+      }}
+    >
       {toolbar == 'top' && (
         <div
-          className={`UShell_EntityForm_Toolbar bg-toolbar dark:bg-toolbarDark flex justify-start p-1 py-1 rounded-sm 
-            border-b border-toolbarBorder dark:border-toolbarBorderDark my-0`}
+          className='UShell_EntityForm_Toolbar flex items-center gap-1 border-b border-border p-1'
+          role='toolbar'
+          aria-label='Record'
         >
           {toolbarItems}
           {setDirty && dirty && (
-            <button
-              disabled={!dirty}
-              className={`rounded-md p-2
-              ${
-                dirty
-                  ? 'text-red-400 dark:text-red-400 hover:bg-toolbarHover dark:hover:bg-toolbarHoverDark'
-                  : ''
-              }`}
-              onClick={(e) => cancel()}
-            >
-              <XMarkIcon size={1.5}></XMarkIcon>
-            </button>
+            <IconButton
+              icon={<XMarkIcon size={1.25} />}
+              label='Discard changes'
+              variant='subtle'
+              onClick={cancel}
+            />
           )}
-          {setDirty && !dirty && (
-            <button
-              disabled={dirty}
-              className={`rounded-md p-2
-              ${
-                !dirty
-                  ? 'text-blue-400 dark:text-blue-400 hover:bg-toolbarHover dark:hover:bg-toolbarHoverDark'
-                  : ''
-              }`}
-              onClick={(e) => setDirty(true)}
-            >
-              <BoltIcon size={1.5}></BoltIcon>
-            </button>
+          {setDirty && !dirty && !readOnly && (
+            <IconButton
+              icon={<BoltIcon size={1.25} />}
+              label='Edit'
+              variant='subtle'
+              onClick={() => setDirty(true)}
+            />
           )}
-          <button
-            disabled={!isValid() || !(dirty || dirtyLocal)}
-            className={`rounded-md p-2 
-            ${
-              !(!isValid() || !(dirty || dirtyLocal))
-                ? 'text-blue-400 dark:text-blue-400 hover:bg-toolbarHover dark:hover:bg-toolbarHoverDark'
-                : ''
-            }`}
-            onClick={(e) => save()}
-          >
-            <FloppyDiskIcon size={1.5}></FloppyDiskIcon>
-          </button>
+          {!readOnly && (
+            <IconButton
+              icon={<FloppyDiskIcon size={1.25} />}
+              label='Save (Ctrl+S)'
+              variant='subtle'
+              disabled={!canSave}
+              onClick={() => form.save()}
+            />
+          )}
+          {form.dirty && <span className='ml-2 text-xs text-fg-muted'>Unsaved changes</span>}
         </div>
       )}
       {dataSources.length > 1 && (
-        <div className={`w-full py-4 ${false ? 'flex justify-between gap-2 items-baseline ' : ''}`}>
-          <label className='block mb-2 text-xs font-medium whitespace-nowrap align-baseline'>
-            Type
-          </label>
-          <DropdownSelect
-            classNameDropdownBg={classNameDropdownBg}
-            classNameDropdownHoverBg={classNameDropdownHoverBg}
-            disabled={!isCreation}
-            options={dataSources.map((ds) => {
-              return { label: ds.entitySchema!.name, value: ds.entitySchema!.name }
-            })}
-            initialOption={{
-              label: currentDataSource.entitySchema!.name,
-              value: currentDataSource.entitySchema!.name,
-            }}
-            onOptionSet={(o) => {
-              const newDataSource: IDataSource = dataSources.find(
-                (ds) => ds.entitySchema!.name == o?.value,
-              )!
-              const newEntity: any = newDataSource.entityFactoryMethod()
-              setCurrentEntity(newEntity)
-              setCurrentDataSource(dataSources.find((ds) => ds.entitySchema!.name == o?.value)!)
-            }}
-            styleType={styleType}
-            classNameBg={classNameInputBg}
-            classNameHoverBg={classNameInputHoverBg}
-            classNameHoverBgDark={classNameInputHoverBgDark}
-          ></DropdownSelect>
+        <div className='px-3 pt-3'>
+          <FormField label='Type'>
+            <Select
+              disabled={!isCreation}
+              options={dataSources.map((ds) => ({
+                label: ds.entitySchema!.name,
+                value: ds.entitySchema!.name,
+              }))}
+              value={currentDataSource.entitySchema!.name}
+              onChange={(name: string | null) => {
+                const next: IDataSource | undefined = dataSources.find(
+                  (ds) => ds.entitySchema!.name == name,
+                )
+                if (!next) return
+                setStartRecord(next.entityFactoryMethod())
+                setCurrentDataSource(next)
+              }}
+            />
+          </FormField>
         </div>
       )}
-      <EntityFormInner
-        dataSource={currentDataSource}
-        dirty={dirty}
-        entity={currentEntity}
-        onChange={(ce) => setCurrentEntity({ ...ce })}
-        dataSourceManager={dataSourceManager}
-        entityLayout={currentEntityLayout}
-        labelPosition={labelPosition}
-        setDirty={(d) => {
-          setDirty && setDirty(d)
-          setDirtyLocal(d)
-        }}
-        readOnly={readOnly}
-        classNameBg={classNameBg}
-        classNameInputBg={classNameInputBg}
-        classNameInputHoverBg={classNameInputHoverBg}
-        classNameInputHoverBgDark={classNameInputHoverBgDark}
-        classNameDropdownBg={classNameDropdownBg}
-        classNameDropdownHoverBg={classNameDropdownHoverBg}
-        styleType={styleType}
-        uow={uow}
-        persistUow={persistUow || (() => {})}
-        isCreation={isCreation}
-        onValidationChanged={(e) => {
-          updateErrors(e)
-        }}
-        minWidthInput={minWidthInput}
-      ></EntityFormInner>
+      <div className='UShell_EntityForm_Body min-h-0 flex-1 overflow-auto p-3'>
+        <DataSourceForm
+          form={form}
+          dataSource={currentDataSource}
+          dataSourceManager={dataSourceManager}
+          toolbar='none'
+          labelPosition={labelPosition}
+          warnOnUnload={false}
+          aria-label={layout?.displayLabel || currentDataSource?.entitySchema?.name}
+        />
+      </div>
       {toolbar == 'bottom' && (
-        <div
-          className={`UShell_EntityForm_ToolbarBottom flex justify-end gap-2 p-1 px-4 rounded-sm 
-             my-0 `}
-        >
-          <button
-            className={`rounded-sm p-2 hover:bg-contentHover dark:hover:bg-contentHoverDark cursor-pointer`}
-            onClick={(e) => cancel()}
-          >
+        <div className='UShell_EntityForm_ToolbarBottom flex justify-end gap-2 border-t border-border p-2'>
+          <Button variant='subtle' onClick={cancel} disabled={form.saving}>
             Cancel
-          </button>
-
-          <button
-            disabled={!isValid()}
-            className={`rounded-sm p-2 hover:bg-contentHover dark:hover:bg-contentHoverDark cursor-pointer disabled:cursor-default disabled:text-gray-400`}
-            onClick={(e) => {
-              if (!isValid()) return
-              save()
-            }}
-          >
-            Ok
-          </button>
+          </Button>
+          {!readOnly && (
+            <Button variant='primary' onClick={() => form.save()} disabled={!canSave} loading={form.saving}>
+              Ok
+            </Button>
+          )}
         </div>
       )}
     </div>

@@ -29,6 +29,8 @@ export interface UseDataSourceFormOptions<T = any> extends SchemaFieldOptions {
   recordKey?: unknown
   /** a record to edit (a copy is edited; no loading) */
   record?: T | null
+  /** the given `record` is not saved yet (insert instead of update, setability "on creation") */
+  isNew?: boolean
   /** values of a new record (e.g. the key of the parent record) - override the schema defaults */
   defaultValues?: Partial<T> | { [field: string]: unknown }
   /**
@@ -198,6 +200,7 @@ export function useDataSourceForm<T = any>(
     layout,
     recordKey,
     record: givenRecord,
+    isNew: givenIsNew = false,
     defaultValues,
     validate: rules,
     readOnly = false,
@@ -355,7 +358,7 @@ export function useDataSourceForm<T = any>(
       requestId.current++
       setLoading(false)
       setLoadError(null)
-      startClean({ ...(givenRecord as any) }, false)
+      startClean({ ...(givenRecord as any) }, givenIsNew)
     } else if (recordKey !== undefined && recordKey !== null) {
       load(recordKey)
     } else {
@@ -365,7 +368,7 @@ export function useDataSourceForm<T = any>(
       startClean(createNew(), true)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dataSource?.dataSourceUid, keyText, givenRecord, reloadKey])
+  }, [dataSource?.dataSourceUid, keyText, givenRecord, givenIsNew, reloadKey])
 
   // ---------------------------------------------------------------- values
   const getValue = useCallback(

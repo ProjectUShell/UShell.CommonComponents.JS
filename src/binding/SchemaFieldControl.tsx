@@ -24,6 +24,8 @@ export interface SchemaFieldControlProps {
   onCreateLookupRecord?: (field: SchemaFormField) => unknown | Promise<unknown>
   id?: string
   className?: string
+  /** accessible name when there is no FormField label */
+  'aria-label'?: string
 }
 
 const yesNo = [
@@ -67,8 +69,9 @@ const SchemaFieldControl: React.FC<SchemaFieldControlProps> = ({
   onCreateLookupRecord,
   id,
   className,
+  'aria-label': ariaLabel,
 }) => {
-  const common = { id, disabled, onBlur, className }
+  const common = { id, disabled, onBlur, className, 'aria-label': ariaLabel }
 
   switch (field.kind) {
     case 'lookup':
@@ -84,6 +87,7 @@ const SchemaFieldControl: React.FC<SchemaFieldControlProps> = ({
             clearable={!field.required}
             onBlur={onBlur}
             id={id}
+            aria-label={ariaLabel}
             className={className}
             onCreateNew={
               onCreateLookupRecord && field.allowCreate
@@ -111,6 +115,7 @@ const SchemaFieldControl: React.FC<SchemaFieldControlProps> = ({
           disabled={disabled}
           onBlur={onBlur}
           id={id}
+          aria-label={ariaLabel}
           className={className}
         />
       )
@@ -127,6 +132,7 @@ const SchemaFieldControl: React.FC<SchemaFieldControlProps> = ({
             disabled={disabled}
             onBlur={onBlur}
             id={id}
+            aria-label={ariaLabel}
             className={className}
           />
         )
@@ -134,6 +140,7 @@ const SchemaFieldControl: React.FC<SchemaFieldControlProps> = ({
         <div className='min-h-control flex items-center'>
           <Switch
             id={id}
+            aria-label={ariaLabel}
             checked={!!value}
             onChange={(checked) => onChange(checked)}
             disabled={disabled || readOnly}
@@ -214,6 +221,7 @@ const SchemaFieldControl: React.FC<SchemaFieldControlProps> = ({
       return (
         <TextArea
           id={id}
+          aria-label={ariaLabel}
           disabled={disabled}
           onBlur={onBlur}
           className={className}

@@ -173,6 +173,28 @@ export class FuseDataSourceBody implements IDataSource {
       .then((r) => Number(unwrapReturn(r, 'Count') ?? 0))
   }
 
+  /** FUSE-fx `MassupdateByKeys` of the universal repository (needs `supportsMassupdate`) */
+  massupdateByKeys(keys: any[], fields: { [fieldName: string]: any }): Promise<any[]> {
+    return this.dataStore
+      .post(this.url + 'MassupdateByKeys', {
+        entityName: this.entitySchema!.name,
+        keysToUpdate: keys,
+        fields: fields,
+      })
+      .then((r) => unwrapReturn<any[]>(r, 'MassupdateByKeys') ?? [])
+  }
+
+  /** FUSE-fx `Massupdate` of the universal repository */
+  massupdate(filter: LogicalExpression, fields: { [fieldName: string]: any }): Promise<any[]> {
+    return this.dataStore
+      .post(this.url + 'Massupdate', {
+        entityName: this.entitySchema!.name,
+        filter: countFilter(filter),
+        fields: fields,
+      })
+      .then((r) => unwrapReturn<any[]>(r, 'Massupdate') ?? [])
+  }
+
   private capabilities?: Promise<IDataSourceCapabilities>
   /** FUSE-fx `GetCapabilities` of the universal repository (asked once; unknown if the backend fails) */
   getCapabilities(): Promise<IDataSourceCapabilities> {

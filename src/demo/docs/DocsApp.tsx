@@ -20,6 +20,7 @@ import * as nav from './pages/NavigationPages'
 import * as layout from './pages/LayoutPages'
 import * as data from './pages/DataPages'
 import * as binding from './pages/BindingPages'
+import * as massEdit from './pages/MassEditPages'
 import * as forms from './pages/FormPages'
 import AccordionDoc from '../AccordionDoc'
 import AccordionMenuDoc from '../AccordionMenuDoc'
@@ -336,6 +337,13 @@ const entries: DocEntry[] = [
     section: 'Binding data',
     status: 'new',
     render: () => <forms.UseDataSourceFormPage />,
+  },
+  {
+    id: 'mass-edit',
+    title: 'Mass edit',
+    section: 'Binding data',
+    status: 'new',
+    render: () => <massEdit.MassEditPage />,
   },
   {
     id: 'use-data-source-table',

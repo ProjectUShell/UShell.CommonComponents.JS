@@ -2,7 +2,7 @@ import React from 'react'
 import { describe, expect, it } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import TextInput from './TextInput'
-import DateInput from './DateInput'
+import DateInput, { toDateTimeInputValue } from './DateInput'
 
 describe('input regressions (found while documenting)', () => {
   it('TextInput: the clear button follows the text also without value', () => {
@@ -37,5 +37,24 @@ describe('width of control frames', () => {
     const frame = container.firstElementChild as HTMLElement
     expect(frame.className).toContain('w-56')
     expect(frame.className.split(' ')).not.toContain('w-full')
+  })
+})
+
+describe('DateInput datetime-local values from servers', () => {
+  it('accepts .NET strings: 7 fraction digits, seconds, zone', () => {
+    expect(toDateTimeInputValue('2026-12-20T21:23:11.1234567')).toBe('2026-12-20T21:23:11')
+    expect(toDateTimeInputValue('2026-12-20T21:23:00')).toBe('2026-12-20T21:23')
+    expect(toDateTimeInputValue('2026-12-20')).toBe('2026-12-20T00:00')
+    expect(toDateTimeInputValue('2026-12-20T21:23:11.12+01:00')).toBe(
+      toDateTimeInputValue(new Date('2026-12-20T21:23:11.12+01:00')),
+    )
+    expect(toDateTimeInputValue('2026-12-20T21:23:11', 'month')).toBe('2026-12')
+    expect(toDateTimeInputValue('nonsense')).toBeUndefined()
+    expect(toDateTimeInputValue(null)).toBeUndefined()
+  })
+
+  it('shows a value with zone in the input (was empty)', () => {
+    render(<DateInput aria-label='Last logon' type='datetime-local' value='2026-12-20T21:23:11.1234567Z' />)
+    expect((screen.getByLabelText('Last logon') as HTMLInputElement).value).not.toBe('')
   })
 })

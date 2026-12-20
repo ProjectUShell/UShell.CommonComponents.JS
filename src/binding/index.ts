@@ -87,3 +87,5 @@ export type {
   FormFieldKind,
   FormSection,
 } from './schemaFields'
+export { default as MassEditDialog, massUpdateRecords } from './MassEditDialog'
+export type { MassEditDialogProps, MassEditResult } from './MassEditDialog'

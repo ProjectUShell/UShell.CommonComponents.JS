@@ -75,11 +75,7 @@ const DateInput = forwardRef<HTMLInputElement, DateInputProps>(function DateInpu
     'aria-describedby': rest['aria-describedby'],
   })
   const toInput = (v: string | Date | null | undefined): string | undefined =>
-    type == 'date'
-      ? toDateInputValue(v)
-      : v instanceof Date
-        ? localDateTimeValue(v, type)
-        : (v ?? undefined)
+    type == 'date' ? toDateInputValue(v) : toDateTimeInputValue(v, type)
   return (
     <div
       className={withOwnWidth(
@@ -116,6 +112,34 @@ const DateInput = forwardRef<HTMLInputElement, DateInputProps>(function DateInpu
 export default DateInput
 
 /** a Date as value of a month or datetime-local input, read in local time (toISOString would be UTC) */
+/**
+ * Value for an <input type="datetime-local"> ('YYYY-MM-DDTHH:mm[:ss]') or type="month" ('YYYY-MM').
+ * Strings without time zone keep their wall time (also with 7 fraction digits of .NET); strings with
+ * 'Z' or an offset are shown in local time; Date objects are read with the local getters.
+ */
+export function toDateTimeInputValue(
+  value: any,
+  type: 'datetime-local' | 'month' = 'datetime-local',
+): string | undefined {
+  if (value === undefined || value === null || value === '') return undefined
+  if (typeof value == 'string') {
+    const m: RegExpMatchArray | null = value.match(
+      /^(\d{4}-\d{2})(-\d{2})?(?:[T ](\d{2}:\d{2})(:\d{2})?(?:\.\d+)?)?\s*(Z|[+-]\d{2}:?\d{2})?$/i,
+    )
+    if (!m) {
+      const d: Date = new Date(value)
+      return Number.isNaN(d.getTime()) ? undefined : localDateTimeValue(d, type)
+    }
+    if (m[5]) return localDateTimeValue(new Date(value), type)
+    if (type == 'month') return m[1]
+    if (!m[2]) return undefined
+    const seconds: string = m[4] && m[4] != ':00' ? m[4] : ''
+    return `${m[1]}${m[2]}T${m[3] ?? '00:00'}${seconds}`
+  }
+  const d: Date = value instanceof Date ? value : new Date(value)
+  return localDateTimeValue(d, type)
+}
+
 function localDateTimeValue(d: Date, type: string): string | undefined {
   if (isNaN(d.getTime())) return undefined
   const two = (n: number) => String(n).padStart(2, '0')

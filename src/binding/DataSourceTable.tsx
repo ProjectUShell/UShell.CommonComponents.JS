@@ -6,6 +6,8 @@ import SearchInput from '../controls/SearchInput'
 import Button from '../controls/Button'
 import Popover from '../controls/Popover'
 import FilterBuilder from './FilterBuilder'
+import MassEditDialog, { MassEditResult } from './MassEditDialog'
+import { showToast } from '../controls/Toast'
 import SavedFilters from './SavedFilters'
 import { columnFiltersToExpression } from './columnFilters'
 import { cx } from '../controls/controlStyles'
@@ -65,6 +67,14 @@ export interface DataSourceTableProps<T = any>
   isParent?: (child: T, parent: T) => boolean
   /** with `isParent`: false shows the flat list (default true) */
   showTree?: boolean
+  /**
+   * "Edit selected": sets the same values in the selected records (fields with the setability flag
+   * "batch update"); uses the mass update of the backend when it reports `supportsMassupdate`, otherwise
+   * it saves the records one by one. Needs a selection (selectionMode 'multiple'). Default false
+   */
+  massEdit?: boolean
+  /** only these fields can be changed by "Edit selected" */
+  massEditFields?: string[]
 }
 
 /**
@@ -107,6 +117,8 @@ function DataSourceTable<T = any>(props: DataSourceTableProps<T>): React.ReactEl
     columnChooser = true,
     isParent,
     showTree = true,
+    massEdit = false,
+    massEditFields,
     'aria-label': ariaLabel,
     ...tableProps
   } = props
@@ -135,6 +147,14 @@ function DataSourceTable<T = any>(props: DataSourceTableProps<T>): React.ReactEl
 
   // an advanced filter is edited as a draft and applied with "Apply";
   // editing: index of the edited filter, null: a new one
+  // the selected records (for "Edit selected"); the table keeps its own selection state
+  const [selectedRecords, setSelectedRecords] = useState<T[]>([])
+  const [massEditOpen, setMassEditOpen] = useState(false)
+  const onSelectionChange = (ids: DataTableRowId[], records: T[]) => {
+    setSelectedRecords(records)
+    tableProps.onSelectionChange?.(ids, records)
+  }
+
   const [filterOpen, setFilterOpen] = useState(false)
   const [editing, setEditing] = useState<number | null>(null)
   const [draft, setDraft] = useState<{ expression: LogicalExpression | null; incomplete: number }>({
@@ -167,7 +187,7 @@ function DataSourceTable<T = any>(props: DataSourceTableProps<T>): React.ReactEl
 
   const ownToolbar: React.ReactNode = typeof toolbar == 'function' ? toolbar(state) : toolbar
   const chipCount: number = state.activeFilters.length + advancedCount
-  const showTools: boolean = advancedFilter || (savedFilters && !!entityName)
+  const showTools: boolean = advancedFilter || (savedFilters && !!entityName) || massEdit
   const hasToolbar: boolean =
     !!ownToolbar || showSearch || showTools || (showFilterChips && chipCount > 0)
   const entityLabel: string =
@@ -179,6 +199,16 @@ function DataSourceTable<T = any>(props: DataSourceTableProps<T>): React.ReactEl
         <div className='flex min-w-0 flex-wrap items-center gap-2'>
           {/* narrow tables: the own commands keep their width, filter and search wrap below */}
           <div className='min-w-fit flex-1'>{ownToolbar}</div>
+          {massEdit && dataSource && (
+            <Button
+              size='small'
+              variant='secondary'
+              disabled={selectedRecords.length == 0}
+              onClick={() => setMassEditOpen(true)}
+            >
+              Edit selected{selectedRecords.length > 0 ? ` (${selectedRecords.length})` : ''}
+            </Button>
+          )}
           {advancedFilter && (
             <Popover
               open={filterOpen}
@@ -386,7 +416,37 @@ function DataSourceTable<T = any>(props: DataSourceTableProps<T>): React.ReactEl
               setCollapsed(parentIds.filter((id) => !ids.includes(id))),
           }
         : {})}
-      toolbar={bar}
+      onSelectionChange={onSelectionChange}
+      toolbar={
+        <>
+          {bar}
+          {massEdit && dataSource && (
+            <MassEditDialog
+              open={massEditOpen}
+              onClose={() => setMassEditOpen(false)}
+              dataSource={dataSource}
+              records={selectedRecords}
+              dataSourceManager={dataSourceManager}
+              schemaRoot={schemaRoot}
+              layout={layout}
+              fields={massEditFields}
+              capabilities={state.capabilities}
+              filter={state.expression ?? null}
+              total={state.total}
+              entityLabel={entityLabel}
+              entityLabelSingular={dataSource.entitySchema?.name}
+              onDone={(r: MassEditResult) => {
+                showToast({
+                  level: r.failed > 0 ? 'warning' : 'success',
+                  title: `${r.updated} record${r.updated == 1 ? '' : 's'} changed`,
+                  message: r.failed > 0 ? `${r.failed} could not be changed.` : '',
+                })
+                state.reload()
+              }}
+            />
+          )}
+        </>
+      }
     />
   )
 }

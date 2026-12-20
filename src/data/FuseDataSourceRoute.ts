@@ -158,6 +158,26 @@ export class FuseDataSourceRoute implements IDataSource {
       .then((r) => Number(unwrapReturn(r, 'Count') ?? 0))
   }
 
+  /** FUSE-fx `MassupdateByKeys`: the same values in several records (needs `supportsMassupdate`) */
+  massupdateByKeys(keys: any[], fields: { [fieldName: string]: any }): Promise<any[]> {
+    return this.dataStore
+      .post(this.url + `${this.entitySchema!.name}/MassupdateByKeys`, {
+        keysToUpdate: keys,
+        fields: fields,
+      })
+      .then((r) => unwrapReturn<any[]>(r, 'MassupdateByKeys') ?? [])
+  }
+
+  /** FUSE-fx `Massupdate`: the same values in all records matching the filter */
+  massupdate(filter: LogicalExpression, fields: { [fieldName: string]: any }): Promise<any[]> {
+    return this.dataStore
+      .post(this.url + `${this.entitySchema!.name}/Massupdate`, {
+        filter: countFilter(filter),
+        fields: fields,
+      })
+      .then((r) => unwrapReturn<any[]>(r, 'Massupdate') ?? [])
+  }
+
   private capabilities?: Promise<IDataSourceCapabilities>
   /** FUSE-fx `GetCapabilities` (asked once per data source; unknown if the backend fails) */
   getCapabilities(): Promise<IDataSourceCapabilities> {

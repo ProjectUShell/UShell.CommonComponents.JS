@@ -42,6 +42,8 @@ export interface SchemaFormField {
   settableOnCreate: boolean
   /** the value can be changed in an existing record (setability flag 2; keys never) */
   settableOnUpdate: boolean
+  /** the value can be set for several records at once (setability flag 4; keys never) */
+  settableOnBatchUpdate?: boolean
   /** part of the primary key */
   isKey: boolean
   /** filled by the database (identity) - not shown by default */
@@ -264,6 +266,7 @@ export function fieldsFromSchema(
       required: !!f.required || fieldLayout?.required === true,
       settableOnCreate: (flags & 1) != 0,
       settableOnUpdate: (flags & 2) != 0 && !isKey,
+      settableOnBatchUpdate: (flags & 4) != 0 && !isKey,
       isKey,
       dbGenerated: !!f.dbGeneratedIdentity,
       maxLength:

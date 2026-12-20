@@ -8,6 +8,13 @@ This files contains a version history including all changes relevant for semanti
 
 ## Upcoming Changes
 
+ - New Feature: mass edit - `DataSourceTable` `massEdit` / `massEditFields` ("Edit selected"), `MassEditDialog` and `massUpdateRecords`: the same values in several records (fields with setability flag 4), FUSE-fx `MassupdateByKeys` / `Massupdate` when the data source reports `supportsMassupdate` (then also "all records of the filter"), otherwise record by record with progress and failure count
+ - New Feature: the FUSE-fx data sources (route and body) implement `massupdateByKeys` and `massupdate`
+ - New Feature: `useDataSourceForm` option `isNew` (a given record that is not saved yet); `SchemaFormField.settableOnBatchUpdate`; `toDateTimeInputValue`
+ - guifad `EntityForm`, `EntityForm1`, `EntityFormInner` and `EntityFormModal` run on `DataSourceForm` with the same props (sections, lookups, validation, server errors); the style props (classNameBg, classNameInput*, classNameDropdown*, styleType, minWidthInput) are ignored, the look follows the theme
+ - `UForm`, `UForm1`, `EntityFormGroup` and `LookUpSelect` moved to `_deprecated` (the old paths re-export them); `LookUpSelect` is a shell over `LookupSelect`
+ - Fix: a new record in guifad showed the values of the record viewed before (unit of work restored edits of another record); only unsaved edits of the same record are restored now
+ - Fix: `DateInput` with `datetime-local` / `month` showed server values with 7 fraction digits or a time zone as empty
  - New Feature: `DataSourceForm` - a complete form for one record of an `IDataSource` (FUSE-fx repository, local store): fields and sections (layout partitions as cards, tabs, accordion or headings) from schema and layout, 1 / 2 / 3 / auto columns, labels top or left, lookups (`LookupSelect`, optional "New ..."), load by `recordKey` or edit a `record`, new records with schema defaults and `defaultValues`, Save / Create / Discard / Cancel (with prompt), Ctrl+S, validation (schema, layout, own rules) with focus on the first error, server errors at the field (ASP.NET validation problem) or above the form, read only, `renderControl`, `fields` overrides, warning before leaving with unsaved changes
  - New Feature: `useDataSourceForm` (the binding as hook: values, dirty fields, errors, setability, save / reset / newRecord / load / confirmDiscard), `SchemaFieldControl` (the control of a schema field), `fieldsFromSchema`, `sectionsFromLayout`, `validateFieldValue`, `fieldErrorsOf`, `propertyKeyOf`
  - Docs: pages `DataSourceForm` (20 examples on a local demo entity with every field kind) and `useDataSourceForm`
