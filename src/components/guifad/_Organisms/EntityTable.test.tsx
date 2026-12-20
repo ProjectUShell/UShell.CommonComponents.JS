@@ -57,7 +57,7 @@ function lastCall(ds: any): any[] {
 }
 
 function search(text: string) {
-  const input = screen.getByPlaceholderText('search') as HTMLInputElement
+  const input = screen.getByPlaceholderText(/^search/i) as HTMLInputElement
   fireEvent.change(input, { target: { value: text } })
   // the SearchBar (other scope) reacts on Enter in keyDown or keyUp
   fireEvent.keyDown(input, { key: 'Enter' })

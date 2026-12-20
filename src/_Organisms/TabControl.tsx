@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
-import XMark from '../components/shell-layout/_Icons/XMark'
-import { Logger } from '../[Move2Logging]/Logger'
+import Tabs from '../controls/Tabs'
 
 export class TabItem {
   id: string = ''
@@ -43,57 +42,11 @@ export const TabControl1: React.FC<{
   )
 }
 
-const TabHeader: React.FC<{
-  children: any
-  styleType: number
-  isActive: boolean
-  classNameActive: string
-  classNameInactive: string
-  classNameHoverBg: string
-}> = ({ children, styleType, isActive, classNameActive, classNameInactive, classNameHoverBg }) => {
-  if (isActive) {
-    if (styleType == 0) {
-      return (
-        <a
-          className={`inline-block min-w-20 py-3 px-2 rounded-t-lg cursor-pointer select-none whitespace-nowrap
-            font-bold border-b-4 border-blue-400`}
-        >
-          {children}
-        </a>
-      )
-    } else {
-      return (
-        <a
-          className={`inline-block min-w-20 py-2 px-1 rounded-t-lg cursor-pointer select-none whitespace-nowrap 
-          ${classNameActive}`}
-        >
-          <div className='p-1'>{children}</div>
-        </a>
-      )
-    }
-  } else {
-    if (styleType == 0) {
-      return (
-        <a
-          className={`inline-block min-w-20 py-3 px-2 rounded-t-lg cursor-pointer select-none whitespace-nowrap
-            hover:border-b-2 border-menuBorder dark:border-menuBorderDark`}
-        >
-          {children}
-        </a>
-      )
-    } else {
-      return (
-        <a
-          className={`inline-block min-w-20 py-2 px-1 rounded-t-lg cursor-pointer select-none whitespace-nowrap 
-            ${classNameInactive}  `}
-        >
-          <div className={`${classNameHoverBg} rounded-md p-1`}>{children}</div>
-        </a>
-      )
-    }
-  }
-}
-
+/**
+ * @deprecated use `Tabs` (items, value/onChange, onClose, variant). Thin shell with the props of the
+ * former TabControl: styleType 0 = line, otherwise pill; the colour class props are ignored except
+ * `classNameContainerBg`. The active tab is tracked by id (closing an earlier tab keeps it).
+ */
 const TabControl: React.FC<{
   tabItems: TabItem[]
   initialActiveTabIndex: number
@@ -110,9 +63,6 @@ const TabControl: React.FC<{
   onTabClose,
   onTabChange,
   classNameContainerBg,
-  classNameActiveBg,
-  classNameInactiveBg,
-  classNameHoverBg,
   styleType = 0,
 }) => {
   // the active tab is tracked by id: an index would point to the wrong tab after closing an earlier tab
@@ -140,54 +90,31 @@ const TabControl: React.FC<{
   })
 
   return (
-    <div
-      className={`USHell_TabContainer h-full flex flex-col w-full overflow-hidden border-0 border-red-400
-     ${classNameContainerBg || 'bg-menu dark:bg-menuDark'} `}
-    >
-      <ul
-        className={`UShell_TabBar flex flex-wrap text-sm font-medium text-center
-           border-transparent  -mb-px ${classNameInactiveBg || ''}
-          ${styleType == 0 ? 'border-b-0' : ''}`}
-      >
-        {tabItems.map((ti, index) => (
-          <li key={ti.id} className={`me-1 px-2 ${styleType == 0 ? classNameHoverBg : ''}`}>
-            <div
-              onClick={() => {
-                lastActiveIndex.current = index
-                setActiveTabId(ti.id)
-                onTabChange(ti, index)
-              }}
-            >
-              <TabHeader
-                isActive={index == activeTabIndex}
-                styleType={styleType}
-                classNameActive={classNameActiveBg || ''}
-                classNameInactive={classNameInactiveBg || ''}
-                classNameHoverBg={classNameHoverBg || ''}
-              >
-                <p>{ti.title}</p>
-              </TabHeader>
-            </div>
-            {ti.canClose && (
-              <button
-                type='button'
-                aria-label={typeof ti.title === 'string' ? `Close ${ti.title}` : 'Close tab'}
-                className='hover:bg-backgroundtwo dark:hover:bg-backgroundtwodark'
-                onClick={(e) => onTabClose(ti)}
-              >
-                <XMark size={4}></XMark>
-              </button>
-            )}
-          </li>
-        ))}
-        {/* <div className="border-b border-bg6 dark:border-bg3dark w-full"></div> */}
-      </ul>
-      <div className='h-full flex flex-col mt-0 border-0 border-blue-400 overflow-hidden'>
-        {activeTab?.renderMethod && (
-          <React.Fragment key={activeTab.id}>{activeTab.renderMethod()}</React.Fragment>
-        )}
-      </div>
-    </div>
+    <Tabs
+      className={`USHell_TabContainer w-full overflow-hidden ${classNameContainerBg ?? ''}`}
+      fill
+      variant={styleType == 0 ? 'line' : 'pill'}
+      value={activeTab?.id}
+      onChange={(id) => {
+        const index: number = tabItems.findIndex((t) => t.id === id)
+        if (index < 0) return
+        lastActiveIndex.current = index
+        setActiveTabId(id)
+        onTabChange(tabItems[index], index)
+      }}
+      onClose={(id) => {
+        const t: TabItem | undefined = tabItems.find((x) => x.id === id)
+        if (t) onTabClose(t)
+      }}
+      listClassName='UShell_TabBar px-1'
+      panelClassName='flex h-full flex-col overflow-hidden'
+      items={tabItems.map((ti) => ({
+        id: ti.id,
+        label: ti.title,
+        closable: ti.canClose,
+        content: ti.renderMethod ? () => ti.renderMethod!() : undefined,
+      }))}
+    ></Tabs>
   )
 }
 

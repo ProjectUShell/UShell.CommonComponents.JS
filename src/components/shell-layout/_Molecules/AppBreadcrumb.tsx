@@ -1,14 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react'
-import XMarkIcon from '../../../_Icons/XMarkIcon'
 import { findMenuItem, findParentItem, MenuItem } from '../ShellMenu'
 import { ShellMenuState, shellMenuStateChangedEventName } from '../ShellMenuState'
-import ArrowUpIcon from '../../../_Icons/ArrowUpIcon'
-import ChevrodnDownIcon from '../../../_Icons/ChevrodnDownIcon'
-
-interface MenuSearchBarProps {
-  filter: string
-  setFilter: React.Dispatch<React.SetStateAction<string>>
-}
+import Breadcrumb from '../../../controls/Breadcrumb'
 
 class AppBreadcrumbItem {
   label = ''
@@ -57,23 +50,10 @@ const AppBreadcrumb: React.FC<{ shellMenuState: ShellMenuState; menuItems: MenuI
   )
 
   return (
-    <div
-      className='bg-content dark:bg-contentDark p-0 
-        px-4 text-sm w-full flex justify-start items-center content-center 
-        border-b border-menuBorder dark:border-menuBorderDark'
-    >
-      {breadcrumbItems.map((bi, i) => (
-        <div key={bi.id + '0'} className='pr-1 py-1 flex items-center text-sm'>
-          <div className='hover1:bg-contentHover dark:hover1:bg-contentHoverDark hover:cursor-pointer p-1'>
-            {bi.label}
-          </div>
-          {i < breadcrumbItems.length - 1 && (
-            <div key={bi.id + '1'} className='ml-1'>
-              <ChevrodnDownIcon size={0.8} rotate={270} strokeWidth={4}></ChevrodnDownIcon>
-            </div>
-          )}
-        </div>
-      ))}
+    <div className='flex w-full items-center border-b border-border bg-surface px-4 py-1'>
+      <Breadcrumb
+        items={breadcrumbItems.map((bi) => ({ id: bi.id, label: bi.label }))}
+      ></Breadcrumb>
     </div>
   )
 }

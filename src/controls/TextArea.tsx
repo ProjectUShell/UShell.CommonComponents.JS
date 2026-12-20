@@ -92,8 +92,10 @@ const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function TextAre
         onChange={(e) => {
           onChange?.(e.target.value, e)
           if (autoResize && value === undefined) {
-            e.target.style.height = 'auto'
-            e.target.style.height = e.target.scrollHeight + 'px'
+            const el: HTMLTextAreaElement = e.target
+            el.style.height = 'auto'
+            const lineHeight: number = parseFloat(getComputedStyle(el).lineHeight) || 20
+            el.style.height = Math.min(el.scrollHeight, lineHeight * maxRows) + 'px'
           }
         }}
         {...rest}

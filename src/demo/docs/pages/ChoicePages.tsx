@@ -30,6 +30,37 @@ export const CheckboxPage = () => (
       >
         <ex.CheckboxExample />
       </Example>
+      <Example
+        title='States'
+        description='Unchecked, checked, indeterminate - each also disabled.'
+        code={region(raw, 'CheckboxStates')}
+      >
+        <ex.CheckboxStates />
+      </Example>
+      <Example
+        title='Label and description'
+        description='Without visible label (aria-label, e.g. in a table row), with label, with label and description.'
+        code={region(raw, 'CheckboxLabels')}
+        layout='column'
+      >
+        <ex.CheckboxLabels />
+      </Example>
+      <Example
+        title='Invalid and required'
+        description='invalid marks the box red; inside a FormField the error text is linked and the state is set automatically.'
+        code={region(raw, 'CheckboxValidation')}
+        layout='column'
+      >
+        <ex.CheckboxValidation />
+      </Example>
+      <Example
+        title='Controlled and uncontrolled'
+        description='checked + onChange, or defaultChecked when the form reads the value later.'
+        code={region(raw, 'CheckboxControlled')}
+        layout='column'
+      >
+        <ex.CheckboxControlled />
+      </Example>
     </Section>
     <Section title='Props'>
       <PropsTable
@@ -55,9 +86,27 @@ export const CheckboxPage = () => (
             type: 'ReactNode',
             description: 'Text beside the box (clickable) and a smaller line below.',
           },
-          { name: 'invalid / disabled / required', type: 'boolean', description: 'States.' },
+          {
+            name: 'invalid / disabled / required',
+            type: 'boolean',
+            description: 'States; taken from a surrounding FormField when not set.',
+          },
+          {
+            name: 'id',
+            type: 'string',
+            description: 'Id of the input (else FormField / generated).',
+          },
+          { name: 'className', type: 'string', description: 'Classes of the outer element.' },
+          {
+            name: '...',
+            type: 'InputHTMLAttributes',
+            description: 'name, value, aria-label, ...; the ref points to the input.',
+          },
         ]}
       />
+    </Section>
+    <Section title='Accessibility'>
+      <KeyboardTable rows={[['Space', 'Toggles the checkbox (native input).']]} />
     </Section>
     <Section title='Guidelines'>
       <Guidelines
@@ -85,6 +134,40 @@ export const SwitchPage = () => (
       <Example title='States and sizes' code={region(raw, 'SwitchExample')}>
         <ex.SwitchExample />
       </Example>
+      <Example title='On, off, disabled' code={region(raw, 'SwitchStates')}>
+        <ex.SwitchStates />
+      </Example>
+      <Example
+        title='Sizes'
+        description='medium (default) and small for dense lists.'
+        code={region(raw, 'SwitchSizes')}
+      >
+        <ex.SwitchSizes />
+      </Example>
+      <Example
+        title='Label position'
+        description='labelPosition="start" puts the text before the switch, e.g. in settings lists.'
+        code={region(raw, 'SwitchLabelPosition')}
+        layout='column'
+      >
+        <ex.SwitchLabelPosition />
+      </Example>
+      <Example
+        title='Label and description'
+        description='Without visible label (aria-label), with label, with label and description.'
+        code={region(raw, 'SwitchLabels')}
+        layout='column'
+      >
+        <ex.SwitchLabels />
+      </Example>
+      <Example
+        title='Controlled and uncontrolled'
+        description='The change takes effect at once - react to onChange, not to a save button.'
+        code={region(raw, 'SwitchControlled')}
+        layout='column'
+      >
+        <ex.SwitchControlled />
+      </Example>
     </Section>
     <Section title='Props'>
       <PropsTable
@@ -111,6 +194,19 @@ export const SwitchPage = () => (
             description: 'Side of the label.',
           },
           { name: 'size', type: "'small' | 'medium'", default: "'medium'", description: 'Size.' },
+          {
+            name: 'disabled',
+            type: 'boolean',
+            default: 'false',
+            description: 'Not switchable; taken from a FormField when not set.',
+          },
+          { name: 'id', type: 'string', description: 'Id of the switch button.' },
+          { name: 'className', type: 'string', description: 'Classes of the outer element.' },
+          {
+            name: '...',
+            type: 'ButtonHTMLAttributes',
+            description: 'aria-label, name, ...; the ref points to the button (role switch).',
+          },
         ]}
       />
     </Section>
@@ -134,6 +230,34 @@ export const RadioGroupPage = () => (
         layout='column'
       >
         <ex.RadioExample />
+      </Example>
+      <Example
+        title='Orientation'
+        description='vertical (default) for longer labels, horizontal for two to four short ones.'
+        code={region(raw, 'RadioOrientation')}
+      >
+        <ex.RadioOrientation />
+      </Example>
+      <Example
+        title='Disabled'
+        description='A single option, the whole group, or via a disabled FormField.'
+        code={region(raw, 'RadioStates')}
+      >
+        <ex.RadioStates />
+      </Example>
+      <Example
+        title='Required and invalid'
+        description='Error from the FormField or the invalid prop; nothing is selected at the start.'
+        code={region(raw, 'RadioValidation')}
+      >
+        <ex.RadioValidation />
+      </Example>
+      <Example
+        title='Without FormField'
+        description='label gives the group its accessible name, name sets the html name of the radios.'
+        code={region(raw, 'RadioStandalone')}
+      >
+        <ex.RadioStandalone />
       </Example>
     </Section>
     <Section title='Props'>
@@ -161,7 +285,19 @@ export const RadioGroupPage = () => (
             type: 'string',
             description: 'Accessible name if there is no FormField label.',
           },
-          { name: 'disabled / invalid / required', type: 'boolean', description: 'States.' },
+          {
+            name: 'disabled / invalid / required',
+            type: 'boolean',
+            description: 'States of the whole group; taken from a FormField when not set.',
+          },
+          {
+            name: 'name',
+            type: 'string',
+            default: 'generated',
+            description: 'html name of the radios.',
+          },
+          { name: 'id', type: 'string', description: 'Id of the group element.' },
+          { name: 'className', type: 'string', description: 'Classes of the group element.' },
         ]}
       />
     </Section>
@@ -192,11 +328,94 @@ export const SelectPage = () => (
         <ex.SelectExample />
       </Example>
       <Example
+        title='Basic'
+        description='A few options and a placeholder; value is null until something is chosen.'
+        code={region(raw, 'SelectBasic')}
+      >
+        <ex.SelectBasic />
+      </Example>
+      <Example
+        title='Search on and off'
+        description='searchable overrides the automatic rule (search from 8 options on).'
+        code={region(raw, 'SelectSearchable')}
+      >
+        <ex.SelectSearchable />
+      </Example>
+      <Example
+        title='Groups, descriptions, disabled options'
+        description='Options with the same group are listed under a header; disabled options are skipped by the keyboard.'
+        code={region(raw, 'SelectGroups')}
+      >
+        <ex.SelectGroups />
+      </Example>
+      <Example
+        title='Clearable'
+        description='A clear button appears while a value is selected; onChange gets null.'
+        code={region(raw, 'SelectClearable')}
+      >
+        <ex.SelectClearable />
+      </Example>
+      <Example title='Sizes' code={region(raw, 'SelectSizes')}>
+        <ex.SelectSizes />
+      </Example>
+      <Example title='Disabled, read-only, invalid, required' code={region(raw, 'SelectStates')}>
+        <ex.SelectStates />
+      </Example>
+      <Example
+        title='Empty state'
+        description='noOptionsText is shown when there are no options or the search finds nothing.'
+        code={region(raw, 'SelectEmpty')}
+      >
+        <ex.SelectEmpty />
+      </Example>
+      <Example
         title='Multiple selection'
         description='Selected values become chips; Backspace removes the last one; "Select all" works on the filtered list.'
         code={region(raw, 'MultiSelectExample')}
       >
         <ex.MultiSelectExample />
+      </Example>
+      <Example
+        title='Multiple: chips, clear, states'
+        description='maxChips limits the visible chips; clearable, disabled and read-only work as for single selection.'
+        code={region(raw, 'MultiSelectVariants')}
+      >
+        <ex.MultiSelectVariants />
+      </Example>
+      <Example
+        title='Server search and loading'
+        description='filterLocally={false} + onSearchChange: the options come from the server; loading shows a spinner.'
+        code={region(raw, 'SelectServerSearch')}
+      >
+        <ex.SelectServerSearch />
+      </Example>
+      <Example
+        title='Own option rendering'
+        description='renderOption draws each option; selected and active come as state.'
+        code={region(raw, 'SelectRenderOption')}
+      >
+        <ex.SelectRenderOption />
+      </Example>
+      <Example
+        title='List size'
+        description='minListWidth for narrow controls, maxListHeight for long lists.'
+        code={region(raw, 'SelectListSize')}
+      >
+        <ex.SelectListSize />
+      </Example>
+      <Example
+        title='Open on focus and events'
+        description='openOnFocus opens the list when tabbing in; onOpenChange and onBlur report the state.'
+        code={region(raw, 'SelectBehaviour')}
+      >
+        <ex.SelectBehaviour />
+      </Example>
+      <Example
+        title='Object values'
+        description='Values may be objects; they are compared by content, so new objects from the server still match.'
+        code={region(raw, 'SelectObjectValues')}
+      >
+        <ex.SelectObjectValues />
       </Example>
       <Example
         title='Footer'
@@ -281,9 +500,37 @@ export const SelectPage = () => (
             description: 'Opens the list when the control gets the focus.',
           },
           {
-            name: 'size / invalid / disabled / readOnly / required / autoFocus',
-            type: '',
+            name: 'onOpenChange',
+            type: '(open: boolean) => void',
+            description: 'Called when the list opens or closes.',
+          },
+          { name: 'onBlur', type: '() => void', description: 'Called when the input loses focus.' },
+          {
+            name: 'size',
+            type: "'small' | 'medium' | 'large'",
+            default: "'medium'",
             description: 'As TextInput.',
+          },
+          {
+            name: 'invalid / disabled / readOnly / required / autoFocus',
+            type: 'boolean',
+            description: 'As TextInput; readOnly shows the value without list and chevron.',
+          },
+          {
+            name: 'aria-label',
+            type: 'string',
+            description: 'Accessible name if there is no FormField label.',
+          },
+          {
+            name: 'id / className',
+            type: 'string',
+            description: 'Id of the input / classes of the frame (e.g. a width).',
+          },
+          {
+            name: 'legacyStyleType / legacyBgClassName',
+            type: 'number / string',
+            deprecated: true,
+            description: 'Only for the shells of old components (underlined/outlined, background).',
           },
         ]}
       />
@@ -326,6 +573,55 @@ export const TooltipPage = () => (
       >
         <ov.TooltipExample />
       </Example>
+      <Example
+        title='All placements'
+        description='Preferred side; the tooltip flips and shifts at the viewport edge.'
+        code={region(rawOverlay, 'TooltipPlacements')}
+      >
+        <ov.TooltipPlacements />
+      </Example>
+      <Example
+        title='Delay'
+        description='Default 400 ms; keyboard focus shows it at once.'
+        code={region(rawOverlay, 'TooltipDelay')}
+      >
+        <ov.TooltipDelay />
+      </Example>
+      <Example
+        title='Rich content and max width'
+        description='content can be any element; maxWidth limits the width (default min(70vw, 600px)).'
+        code={region(rawOverlay, 'TooltipRichContent')}
+      >
+        <ov.TooltipRichContent />
+      </Example>
+      <Example
+        title='Interactive'
+        description='interactive keeps the tooltip open while the pointer moves onto it, so a link inside can be clicked.'
+        code={region(rawOverlay, 'TooltipInteractive')}
+      >
+        <ov.TooltipInteractive />
+      </Example>
+      <Example
+        title='Explaining a disabled button'
+        description='Disabled buttons get no pointer events - wrap them in a focusable span.'
+        code={region(rawOverlay, 'TooltipDisabledTrigger')}
+      >
+        <ov.TooltipDisabledTrigger />
+      </Example>
+      <Example
+        title='Disabled tooltip'
+        description='disabled turns the tooltip off without changing the tree.'
+        code={region(rawOverlay, 'TooltipToggle')}
+      >
+        <ov.TooltipToggle />
+      </Example>
+      <Example
+        title='Trigger by ref'
+        description='reference attaches the tooltip to an element held by a ref instead of wrapping it.'
+        code={region(rawOverlay, 'TooltipReference')}
+      >
+        <ov.TooltipReference />
+      </Example>
     </Section>
     <Section title='Props'>
       <PropsTable
@@ -363,7 +659,19 @@ export const TooltipPage = () => (
             default: 'false',
             description: 'Stays open while the pointer is on it.',
           },
-          { name: 'maxWidth / disabled / className', type: '', description: 'As usual.' },
+          {
+            name: 'maxWidth',
+            type: 'string | number',
+            default: "'min(70vw, 600px)'",
+            description: 'Maximal width of the tooltip.',
+          },
+          {
+            name: 'disabled',
+            type: 'boolean',
+            default: 'false',
+            description: 'Never shows the tooltip.',
+          },
+          { name: 'className', type: 'string', description: 'Classes of the tooltip panel.' },
           {
             name: 'targetId',
             type: 'string',
@@ -399,6 +707,41 @@ export const PopoverPage = () => (
     <Section title='Examples'>
       <Example title='Filter panel' code={region(rawOverlay, 'PopoverExample')}>
         <ov.PopoverExample />
+      </Example>
+      <Example
+        title='Placements'
+        description='Preferred side; flips and shifts at the viewport edge.'
+        code={region(rawOverlay, 'PopoverPlacements')}
+      >
+        <ov.PopoverPlacements />
+      </Example>
+      <Example
+        title='Controlled'
+        description='open + onOpenChange: open it from elsewhere and close it after saving.'
+        code={region(rawOverlay, 'PopoverControlled')}
+      >
+        <ov.PopoverControlled />
+      </Example>
+      <Example
+        title='Match trigger width'
+        description='matchTriggerWidth makes the panel at least as wide as the trigger.'
+        code={region(rawOverlay, 'PopoverMatchWidth')}
+      >
+        <ov.PopoverMatchWidth />
+      </Example>
+      <Example
+        title='Unstyled'
+        description='unstyled removes padding, border and background for an own panel layout (via className).'
+        code={region(rawOverlay, 'PopoverUnstyled')}
+      >
+        <ov.PopoverUnstyled />
+      </Example>
+      <Example
+        title='Roles and focus'
+        description='focusPanel={false} keeps the focus on the trigger; role="menu" sets menu semantics; dialogs move the focus into the panel.'
+        code={region(rawOverlay, 'PopoverFocus')}
+      >
+        <ov.PopoverFocus />
       </Example>
     </Section>
     <Section title='Props'>
@@ -443,6 +786,28 @@ export const PopoverPage = () => (
             default: 'false',
             description: 'No padding, border and background.',
           },
+          {
+            name: 'focusPanel',
+            type: 'boolean',
+            default: "true for role 'dialog'",
+            description: 'Moves the focus into the panel when it opens.',
+          },
+          {
+            name: 'returnFocus',
+            type: 'boolean',
+            default: 'true',
+            description: 'Returns the focus to the trigger when it closes.',
+          },
+          { name: 'className', type: 'string', description: 'Classes of the panel.' },
+        ]}
+      />
+    </Section>
+    <Section title='Accessibility'>
+      <KeyboardTable
+        rows={[
+          ['Enter / Space', 'On the trigger: opens / closes the panel.'],
+          ['Tab', 'Moves through the panel content.'],
+          ['Esc', 'Closes the panel; the focus returns to the trigger.'],
         ]}
       />
     </Section>

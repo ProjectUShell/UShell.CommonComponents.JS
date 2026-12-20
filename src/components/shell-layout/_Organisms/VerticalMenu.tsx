@@ -1,14 +1,7 @@
 import React, { useState } from 'react'
 import { MenuItem, ShellMenu } from '../ShellMenu'
-import ChevronDown from '../_Icons/ChevronDown'
-import {
-  ShellMenuState,
-  activateItem,
-  getItemState,
-  loadShellMenuStates,
-  toggleFolderCollapse,
-} from '../ShellMenuState'
-import ChevronRightIcon from '../../../_Icons/ChevronRightIcon'
+import { ShellMenuState, activateItem, getItemState, toggleFolderCollapse } from '../ShellMenuState'
+import NavMenu, { NavMenuItem } from '../../../controls/NavMenu'
 
 const VerticalMenu: React.FC<{
   shellMenu: ShellMenu
@@ -47,145 +40,63 @@ const VerticalMenu: React.FC<{
     return result
   }
 
+  const visibleItems: MenuItem[] = getFilteredItems(menuItems)
+
+  function isCollapsed(itemId: string): boolean {
+    return !filterActive && getItemState(shellMenuState, itemId).collapsed
+  }
+
+  /** folders that are open: not collapsed in the shell menu state (or all while filtering) */
+  function expandedIds(items: MenuItem[], result: string[] = []): string[] {
+    for (const mi of items) {
+      if (mi.type == 'Folder' && !isCollapsed(mi.id)) result.push(mi.id)
+      if (mi.children) expandedIds(mi.children, result)
+    }
+    return result
+  }
+
+  const itemsById: { [id: string]: MenuItem } = {}
+  function toNavItems(items: MenuItem[]): NavMenuItem[] {
+    return items.map((mi) => {
+      itemsById[mi.id] = mi
+      return {
+        id: mi.id,
+        label: mi.label,
+        icon: mi.icon,
+        type: mi.type == 'Group' ? 'group' : 'item',
+        selectable: mi.type == 'Command',
+        children: mi.children && mi.children.length > 0 ? toNavItems(mi.children) : undefined,
+      }
+    })
+  }
+  const navItems: NavMenuItem[] = toNavItems(visibleItems)
+  const expanded: string[] = expandedIds(visibleItems)
+
   return (
-    <div className='mx-3'>
-      <VerticalMenuInternal
-        menuItems={getFilteredItems(menuItems)}
-        shellMenu={shellMenu}
-        depth={0}
-        triggerRerender={triggerRerender}
-        shellMenuState={shellMenuState}
-        className={className}
-        menuItemHoverClassName={menuItemHoverClassName}
-        expandAll={filterActive}
-      ></VerticalMenuInternal>
+    <div className={`mx-2 ${className ?? ''}`}>
+      <NavMenu
+        aria-label='Main menu'
+        items={navItems}
+        value={shellMenuState.activeItemId || null}
+        expanded={expanded}
+        onExpandedChange={(next) => {
+          if (filterActive) return // filtering shows everything, the stored state stays unchanged
+          const changed: string[] = [
+            ...expanded.filter((id) => !next.includes(id)),
+            ...next.filter((id) => !expanded.includes(id)),
+          ]
+          Promise.all(changed.map((id) => toggleFolderCollapse(shellMenuState, id))).then(() =>
+            triggerRerender(),
+          )
+        }}
+        onSelect={(id) => {
+          const mi: MenuItem | undefined = itemsById[id]
+          if (mi?.type == 'Command') activateItem(mi, shellMenu, shellMenuState)
+          triggerRerender()
+        }}
+      ></NavMenu>
     </div>
   )
 }
 
-const VerticalMenuInternal: React.FC<{
-  menuItems: MenuItem[]
-  shellMenu: ShellMenu
-  depth: number
-  triggerRerender: () => void
-  shellMenuState: ShellMenuState
-  className?: string
-  menuItemHoverClassName?: string
-  /** while a search filter is set, folders show their (matching) children even when collapsed */
-  expandAll?: boolean
-}> = ({
-  menuItems,
-  shellMenu,
-  depth,
-  triggerRerender,
-  shellMenuState,
-  className,
-  menuItemHoverClassName,
-  expandAll = false,
-}) => {
-  function isCollapsed(itemId: string): boolean {
-    return !expandAll && getItemState(shellMenuState, itemId).collapsed
-  }
-
-  function onToggleFolderCollapse(itemId: string) {
-    toggleFolderCollapse(shellMenuState!, itemId).then((newState: ShellMenuState) => {
-      // setShellMenuState(newState);
-      triggerRerender()
-    })
-  }
-
-  // const depthCssClass = getDepthCssClass(depth)
-
-  return (
-    <ul className={`select-none text-sm ${className ? className : 'bg-menu dark:bg-menuDark'}`}>
-      {menuItems.map((mi: MenuItem) => (
-        <div key={mi.id} style={{}}>
-          <li
-            key={mi.id}
-            data-menu-item-type={mi.type}
-            style={{
-              borderRadius: '0.25rem',
-              paddingTop: '0.50rem',
-              paddingBottom: '0.50rem',
-              paddingLeft: (depth + 1) * 20,
-            }}
-            className={`flex items-center gap-x-4  px-6  ${
-              mi.type !== 'Group'
-                ? (menuItemHoverClassName && menuItemHoverClassName !== ''
-                    ? menuItemHoverClassName
-                    : ' ') + ' cursor-pointer'
-                : ''
-            } ${mi.type == 'Command' ? 'mt-0' : 'mt-4 font-bold'} ${
-              shellMenuState.activeItemId == mi.id
-                ? 'bg-menuSelected dark:bg-menuSelectedDark border-0 border-prim4 dark:border-menuBorderDark'
-                : 'hover:bg-menuHover dark:hover:bg-menuHoverDark'
-            }`}
-            onClick={() => {
-              if (mi.type == 'Folder') {
-                onToggleFolderCollapse(mi.id)
-              }
-              if (mi.type == 'Command') {
-                activateItem(mi, shellMenu, shellMenuState)
-              }
-              triggerRerender()
-            }}
-          >
-            {mi.icon && <span className='text-2xl block float-left'>{mi.icon}</span>}
-            <span
-              className={`flex-1 ${
-                mi.type == 'Command'
-                  ? 'text-sm font-medium text-texttwo dark:text-texttwodark'
-                  : 'font-bold text-base'
-              }`}
-            >
-              {mi.label}
-            </span>
-            {mi.type == 'Folder' && (
-              <ChevronRightIcon size={1.2} strokeWidth={2.5} rotate={isCollapsed(mi.id) ? 0 : 90} />
-            )}
-          </li>
-
-          {mi.type == 'Group' && (
-            <VerticalMenuInternal
-              menuItems={mi.children ?? []}
-              shellMenu={shellMenu}
-              depth={depth + 1}
-              triggerRerender={triggerRerender}
-              shellMenuState={shellMenuState}
-              expandAll={expandAll}
-            ></VerticalMenuInternal>
-          )}
-
-          {mi.type == 'Folder' && !isCollapsed(mi.id) && (
-            <VerticalMenuInternal
-              menuItems={mi.children ?? []}
-              shellMenu={shellMenu}
-              depth={depth + 1}
-              triggerRerender={triggerRerender}
-              shellMenuState={shellMenuState}
-              expandAll={expandAll}
-            ></VerticalMenuInternal>
-          )}
-        </div>
-      ))}
-    </ul>
-  )
-}
-
 export default VerticalMenu
-
-function getDepthCssClass(depth: number) {
-  let depthCssClass = 'ml-0'
-  switch (depth) {
-    case 1:
-      depthCssClass = 'ml-2'
-      break
-    case 2:
-      depthCssClass = 'ml-4'
-      break
-    case 3:
-      depthCssClass = 'ml-8'
-      break
-  }
-  return depthCssClass
-}

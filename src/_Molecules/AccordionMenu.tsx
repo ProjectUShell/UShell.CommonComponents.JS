@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import Accordion from './Accordion'
 import { onlyUnique } from '../utils/ArrayUtils'
-import VerticalMenu from '../components/shell-layout/_Organisms/VerticalMenu'
 
 const AccordionMenu: React.FC<{
   groups: {
@@ -24,11 +23,11 @@ const AccordionMenu: React.FC<{
 }> = ({
   groups,
   onGroupChanged,
-  classNameBgHeader = 'hover:bg-bg8 dark:hover:bg-bg8dark',
-  classNameBgHeaderActive = 'bg-bg8 dark:bg-bg8dark',
-  classNameBgItems = 'bg-content dark:bg-contentDark',
-  classNameBgItemHover = 'hover:bg-contentHover dark:hover:bg-contentHoverDark',
-  classNameBgItemSelected = 'bg-contentHover dark:bg-contentHoverDark',
+  classNameBgHeader,
+  classNameBgHeaderActive,
+  classNameBgItems = 'bg-surface',
+  classNameBgItemHover = 'hover:bg-hover',
+  classNameBgItemSelected = 'bg-primary-subtle text-primary-text font-semibold',
   initialSelectedItemKey = '',
 }) => {
   // initialized directly so the accordion opens the group of the initial item on first render
@@ -70,17 +69,19 @@ const AccordionMenu: React.FC<{
           id: g,
           label: groups[g].label || g,
           content: (
-            <div className='flex flex-col py-1'>
+            <div className='flex flex-col gap-0.5 p-1'>
               {groups[g].items.map((item, i) => (
-                <div
+                <button
+                  type='button'
+                  aria-current={isSelected(item) ? 'page' : undefined}
                   className={`${!isSelected(item) ? classNameBgItemHover : ''} ${
                     isSelected(item) ? classNameBgItemSelected : ''
-                  } cursor-pointer`}
+                  } w-full rounded-control px-3 py-1.5 text-left text-sm text-fg outline-none focus-visible:ushell-focus`}
                   key={i}
                   onClick={() => onItemClick(item)}
                 >
-                  <div className='p-2 '>{item.label}</div>
-                </div>
+                  {item.label}
+                </button>
               ))}
             </div>
           ),

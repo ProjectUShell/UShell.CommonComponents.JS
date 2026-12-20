@@ -16,6 +16,7 @@ import * as buttons from './pages/ButtonPages'
 import * as inputs from './pages/InputPages'
 import * as choices from './pages/ChoicePages'
 import * as feedback from './pages/FeedbackPages'
+import * as nav from './pages/NavigationPages'
 import AccordionDoc from '../AccordionDoc'
 import AccordionMenuDoc from '../AccordionMenuDoc'
 import DialogDoc from '../DialogDoc'
@@ -206,6 +207,49 @@ const entries: DocEntry[] = [
   },
 
   {
+    id: 'tabs',
+    title: 'Tabs',
+    section: 'Navigation',
+    status: 'new',
+    render: () => <nav.TabsPage />,
+  },
+  {
+    id: 'nav-menu',
+    title: 'NavMenu',
+    section: 'Navigation',
+    status: 'new',
+    render: () => <nav.NavMenuPage />,
+  },
+  {
+    id: 'accordion-new',
+    title: 'Accordion',
+    section: 'Navigation',
+    status: 'new',
+    render: () => <nav.AccordionPage />,
+  },
+  {
+    id: 'breadcrumb',
+    title: 'Breadcrumb',
+    section: 'Navigation',
+    status: 'new',
+    render: () => <nav.BreadcrumbPage />,
+  },
+  {
+    id: 'search-input',
+    title: 'SearchInput',
+    section: 'Navigation',
+    status: 'new',
+    render: () => <nav.SearchInputPage />,
+  },
+  {
+    id: 'pagination',
+    title: 'Pagination',
+    section: 'Navigation',
+    status: 'new',
+    render: () => <nav.PaginationPage />,
+  },
+
+  {
     id: 'toast',
     title: 'Toast',
     section: 'Feedback',
@@ -307,21 +351,21 @@ const entries: DocEntry[] = [
   },
   {
     id: 'menu',
-    title: 'Menu',
+    title: 'Menu (deprecated)',
     section: 'Legacy components',
     status: 'legacy',
     render: legacy(<MenuDoc />),
   },
   {
     id: 'tab-control',
-    title: 'TabControl',
+    title: 'TabControl (deprecated)',
     section: 'Legacy components',
     status: 'legacy',
     render: legacy(<TabControlDoc />),
   },
   {
     id: 'accordion',
-    title: 'Accordion',
+    title: 'Accordion (old API)',
     section: 'Legacy components',
     status: 'legacy',
     render: legacy(<AccordionDoc />),
@@ -336,6 +380,13 @@ const entries: DocEntry[] = [
   {
     id: 'tree-view',
     title: 'TreeView',
+    section: 'Navigation',
+    status: 'new',
+    render: () => <nav.TreeViewPage />,
+  },
+  {
+    id: 'tree-view-legacy',
+    title: 'TreeView (old API)',
     section: 'Legacy components',
     status: 'legacy',
     render: legacy(<TreeViewDoc />),

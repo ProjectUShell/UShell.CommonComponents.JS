@@ -1,4 +1,4 @@
-import React, { forwardRef, useRef } from 'react'
+import React, { forwardRef, useRef, useState } from 'react'
 import { useMergeRefs } from '@floating-ui/react'
 import { ControlSize, cx, innerInputClassName, inputFrameClassName } from './controlStyles'
 import { useControlA11y } from './FormField'
@@ -61,8 +61,10 @@ const TextInput = forwardRef<HTMLInputElement, TextInputProps>(function TextInpu
   })
   const innerRef = useRef<HTMLInputElement>(null)
   const mergedRef = useMergeRefs([ref, innerRef])
+  // uncontrolled: track whether the field has text, so the clear button appears and disappears
+  const [hasInnerText, setHasInnerText] = useState<boolean>(!!defaultValue)
   const showClear: boolean =
-    clearable && !a11y.disabled && !readOnly && !!(value ?? innerRef.current?.value)
+    clearable && !a11y.disabled && !readOnly && (value !== undefined ? !!value : hasInnerText)
   return (
     <div
       className={cx(
@@ -91,7 +93,10 @@ const TextInput = forwardRef<HTMLInputElement, TextInputProps>(function TextInpu
         readOnly={readOnly}
         aria-invalid={a11y.invalid || undefined}
         className={cx(innerInputClassName, 'h-full', inputClassName)}
-        onChange={(e) => onChange?.(e.target.value, e)}
+        onChange={(e) => {
+          if (value === undefined) setHasInnerText(e.target.value != '')
+          onChange?.(e.target.value, e)
+        }}
         {...rest}
         aria-describedby={a11y.describedBy}
       ></input>
@@ -102,7 +107,10 @@ const TextInput = forwardRef<HTMLInputElement, TextInputProps>(function TextInpu
           tabIndex={-1}
           className='flex shrink-0 items-center rounded-control p-0.5 text-fg-subtle hover:bg-hover hover:text-fg'
           onClick={() => {
-            if (value === undefined && innerRef.current) innerRef.current.value = ''
+            if (value === undefined && innerRef.current) {
+              innerRef.current.value = ''
+              setHasInnerText(false)
+            }
             onChange?.('')
             innerRef.current?.focus()
           }}

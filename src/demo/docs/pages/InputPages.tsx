@@ -61,6 +61,45 @@ export const FormFieldPage = () => (
       >
         <ex.FormFieldExample />
       </Example>
+      <Example
+        title='Label, description, required'
+        description='Every part is optional; without a label the control needs its own aria-label.'
+        code={region(raw, 'FormFieldParts')}
+        layout='column'
+      >
+        <ex.FormFieldParts />
+      </Example>
+      <Example
+        title='Errors'
+        description='error with a text shows and links the message; error={true} only marks the control.'
+        code={region(raw, 'FormFieldErrors')}
+        layout='column'
+      >
+        <ex.FormFieldErrors />
+      </Example>
+      <Example
+        title='Disabled'
+        description='disabled dims the label and disables the control inside.'
+        code={region(raw, 'FormFieldDisabled')}
+        layout='column'
+      >
+        <ex.FormFieldDisabled />
+      </Example>
+      <Example
+        title='Horizontal form'
+        description='orientation="horizontal" puts the label beside the control (fixed label width).'
+        code={region(raw, 'FormFieldHorizontal')}
+        layout='column'
+      >
+        <ex.FormFieldHorizontal />
+      </Example>
+      <Example
+        title='With every control'
+        description='All U-Shell inputs pick up id, error and disabled state from the FormField.'
+        code={region(raw, 'FormFieldControls')}
+      >
+        <ex.FormFieldControls />
+      </Example>
     </Section>
     <Section title='Props'>
       <PropsTable
@@ -91,6 +130,8 @@ export const FormFieldPage = () => (
             description: 'Label above or beside the control.',
           },
           { name: 'id', type: 'string', description: 'Id of the control (generated otherwise).' },
+          { name: 'className', type: 'string', description: 'Classes of the outer element.' },
+          { name: 'children', type: 'ReactNode', description: 'The control.' },
         ]}
       />
     </Section>
@@ -117,11 +158,61 @@ export const TextInputPage = () => (
     imports={['TextInput']}
   >
     <Section title='Examples'>
-      <Example title='States' code={region(raw, 'TextBasic')}>
+      <Example title='Overview' code={region(raw, 'TextBasic')}>
         <ex.TextBasic />
       </Example>
-      <Example title='Sizes' code={region(raw, 'SizesExample')}>
+      <Example
+        title='Controlled, uncontrolled, placeholder'
+        description='value + onChange, or defaultValue; the placeholder is a hint, not a label.'
+        code={region(raw, 'TextControlled')}
+        layout='column'
+      >
+        <ex.TextControlled />
+      </Example>
+      <Example
+        title='Prefix and suffix'
+        description='Icons or text before / after the input; a click on them focuses the input.'
+        code={region(raw, 'TextPrefixSuffix')}
+      >
+        <ex.TextPrefixSuffix />
+      </Example>
+      <Example
+        title='Clearable'
+        description='A clear button while there is text.'
+        code={region(raw, 'TextClearable')}
+      >
+        <ex.TextClearable />
+      </Example>
+      <Example title='Read-only, disabled, invalid, required' code={region(raw, 'TextStates')}>
+        <ex.TextStates />
+      </Example>
+      <Example
+        title='Input types'
+        description='type is passed to the native input (email, password, tel, url, ...).'
+        code={region(raw, 'TextTypes')}
+      >
+        <ex.TextTypes />
+      </Example>
+      <Example
+        title='Max length'
+        description='Native maxLength, with a counter in the description.'
+        code={region(raw, 'TextMaxLength')}
+      >
+        <ex.TextMaxLength />
+      </Example>
+      <Example
+        title='Sizes'
+        description='small, medium and large match the Button heights.'
+        code={region(raw, 'SizesExample')}
+      >
         <ex.SizesExample />
+      </Example>
+      <Example
+        title='Width'
+        description='The input fills its container; className on the frame sets a fixed width.'
+        code={region(raw, 'TextWidth')}
+      >
+        <ex.TextWidth />
       </Example>
     </Section>
     <Section title='Props'>
@@ -173,6 +264,27 @@ export const TextAreaPage = () => (
       <Example title='Auto resize with counter' code={region(raw, 'TextAreaExample')}>
         <ex.TextAreaExample />
       </Example>
+      <Example
+        title='Rows'
+        description='rows sets the initial height; the user can resize vertically.'
+        code={region(raw, 'TextAreaRows')}
+      >
+        <ex.TextAreaRows />
+      </Example>
+      <Example
+        title='Auto resize with limit'
+        description='autoResize grows up to maxRows, then the content scrolls.'
+        code={region(raw, 'TextAreaAutoResize')}
+      >
+        <ex.TextAreaAutoResize />
+      </Example>
+      <Example
+        title='States'
+        description='Read-only, disabled, invalid with message, uncontrolled.'
+        code={region(raw, 'TextAreaStates')}
+      >
+        <ex.TextAreaStates />
+      </Example>
     </Section>
     <Section title='Props'>
       <PropsTable
@@ -200,6 +312,21 @@ export const TextAreaPage = () => (
             type: 'boolean',
             description: 'As TextInput.',
           },
+          {
+            name: 'className',
+            type: 'string',
+            description: 'Classes of the frame (the visible box).',
+          },
+          {
+            name: 'textAreaClassName',
+            type: 'string',
+            description: 'Classes of the native textarea.',
+          },
+          {
+            name: '...',
+            type: 'TextareaHTMLAttributes',
+            description: 'placeholder, maxLength, ...; the ref points to the textarea.',
+          },
         ]}
       />
     </Section>
@@ -224,6 +351,51 @@ export const NumberInputPage = () => (
     <Section title='Examples'>
       <Example title='Amount, hours, percent' code={region(raw, 'NumberExample')}>
         <ex.NumberExample />
+      </Example>
+      <Example
+        title='Decimals'
+        description='decimals fixes display and rounding; without it the number is shown as entered.'
+        code={region(raw, 'NumberDecimals')}
+      >
+        <ex.NumberDecimals />
+      </Example>
+      <Example
+        title='Unit and prefix'
+        description='Currency or unit after (unit) or before (prefix) the number.'
+        code={region(raw, 'NumberAffixes')}
+      >
+        <ex.NumberAffixes />
+      </Example>
+      <Example
+        title='Limits and steps'
+        description='min / max mark values outside as invalid and stop the arrow keys; step sets the arrow-key step.'
+        code={region(raw, 'NumberLimits')}
+      >
+        <ex.NumberLimits />
+      </Example>
+      <Example
+        title='Locale'
+        description='Separators for display and input follow locale (default: the browser language).'
+        code={region(raw, 'NumberLocale')}
+      >
+        <ex.NumberLocale />
+      </Example>
+      <Example
+        title='Grouping and empty value'
+        description='grouping={false} for numbers that are not amounts; null shows the placeholder.'
+        code={region(raw, 'NumberGrouping')}
+      >
+        <ex.NumberGrouping />
+      </Example>
+      <Example title='States and sizes' code={region(raw, 'NumberStates')}>
+        <ex.NumberStates />
+      </Example>
+      <Example
+        title='Helper functions'
+        description='parseLocaleNumber and formatLocaleNumber are exported for own inputs and tables.'
+        code={region(raw, 'NumberHelpers')}
+      >
+        <ex.NumberHelpers />
       </Example>
     </Section>
     <Section title='Props'>
@@ -273,6 +445,13 @@ export const NumberInputPage = () => (
             description: 'Thousands separators while not editing.',
           },
           ...commonInputProps,
+          { name: 'inputClassName', type: 'string', description: 'Classes of the native input.' },
+          {
+            name: '...',
+            type: 'InputHTMLAttributes',
+            description:
+              'placeholder, onFocus, onBlur, onKeyDown, ...; the ref points to the input (role spinbutton).',
+          },
         ]}
       />
     </Section>
@@ -298,6 +477,41 @@ export const DateInputPage = () => (
       <Example title='Date, month, limits' code={region(raw, 'DateExample')}>
         <ex.DateExample />
       </Example>
+      <Example
+        title='Types'
+        description="date gives 'YYYY-MM-DD', month 'YYYY-MM', datetime-local 'YYYY-MM-DDTHH:mm'."
+        code={region(raw, 'DateTypes')}
+      >
+        <ex.DateTypes />
+      </Example>
+      <Example
+        title='Accepted values'
+        description='Strings, ISO strings with time and Date objects - without a day shift by UTC.'
+        code={region(raw, 'DateValues')}
+      >
+        <ex.DateValues />
+      </Example>
+      <Example
+        title='Date range'
+        description='min and max limit the picker; check the range yourself and show the error in the FormField.'
+        code={region(raw, 'DateLimits')}
+      >
+        <ex.DateLimits />
+      </Example>
+      <Example
+        title='States, sizes, empty value'
+        description='Read-only, disabled, invalid, the three sizes and resetting to null.'
+        code={region(raw, 'DateStates')}
+      >
+        <ex.DateStates />
+      </Example>
+      <Example
+        title='toDateInputValue'
+        description='Converts server values to the input format in local time.'
+        code={region(raw, 'DateHelper')}
+      >
+        <ex.DateHelper />
+      </Example>
     </Section>
     <Section title='Props'>
       <PropsTable
@@ -321,6 +535,12 @@ export const DateInputPage = () => (
           },
           { name: 'min / max', type: 'string', description: 'Limits in the same format.' },
           ...commonInputProps,
+          { name: 'inputClassName', type: 'string', description: 'Classes of the native input.' },
+          {
+            name: '...',
+            type: 'InputHTMLAttributes',
+            description: 'placeholder, aria-label, ...; the ref points to the input.',
+          },
         ]}
       />
     </Section>

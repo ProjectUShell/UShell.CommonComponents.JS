@@ -1,5 +1,13 @@
-import React, { useState } from 'react'
-import { Button, Checkbox, FormField, RadioGroup, Select, Switch } from '../../../index'
+import React, { useEffect, useState } from 'react'
+import {
+  Button,
+  Checkbox,
+  FormField,
+  RadioGroup,
+  Select,
+  SelectOption,
+  Switch,
+} from '../../../index'
 
 // #region CheckboxExample
 export const CheckboxExample = () => {
@@ -31,6 +39,63 @@ export const CheckboxExample = () => {
 }
 // #endregion
 
+// #region CheckboxStates
+export const CheckboxStates = () => (
+  <>
+    <Checkbox label='Unchecked' />
+    <Checkbox label='Checked' defaultChecked />
+    <Checkbox label='Indeterminate' indeterminate />
+    <Checkbox label='Disabled' disabled />
+    <Checkbox label='Disabled checked' checked disabled />
+    <Checkbox label='Disabled indeterminate' indeterminate disabled />
+  </>
+)
+// #endregion
+
+// #region CheckboxLabels
+export const CheckboxLabels = () => (
+  <div className='flex flex-col gap-3'>
+    <Checkbox aria-label='Select row EMP-00042' />
+    <Checkbox label='Send payslip by e-mail' />
+    <Checkbox
+      label='Send payslip by e-mail'
+      description='The employee gets a PDF protected with the date of birth.'
+    />
+  </div>
+)
+// #endregion
+
+// #region CheckboxValidation
+export const CheckboxValidation = () => {
+  const [accepted, setAccepted] = useState(false)
+  return (
+    <div className='flex flex-col gap-4'>
+      <Checkbox label='Invalid' invalid />
+      <FormField error={!accepted && 'Confirm the data protection notice to continue.'} required>
+        <Checkbox
+          label='I have read the data protection notice'
+          checked={accepted}
+          onChange={setAccepted}
+        />
+      </FormField>
+    </div>
+  )
+}
+// #endregion
+
+// #region CheckboxControlled
+export const CheckboxControlled = () => {
+  const [remote, setRemote] = useState(true)
+  return (
+    <div className='flex flex-col gap-3'>
+      <Checkbox label='Controlled: remote work allowed' checked={remote} onChange={setRemote} />
+      <Checkbox label='Uncontrolled: part-time' defaultChecked={false} />
+      <span className='text-sm text-fg-muted'>remote = {String(remote)}</span>
+    </div>
+  )
+}
+// #endregion
+
 // #region SwitchExample
 export const SwitchExample = () => {
   const [notify, setNotify] = useState(true)
@@ -44,6 +109,71 @@ export const SwitchExample = () => {
       />
       <Switch label='Compact' size='small' />
       <Switch label='Not available' disabled />
+    </div>
+  )
+}
+// #endregion
+
+// #region SwitchStates
+export const SwitchStates = () => (
+  <>
+    <Switch label='Off' />
+    <Switch label='On' defaultChecked />
+    <Switch label='Disabled off' disabled />
+    <Switch label='Disabled on' defaultChecked disabled />
+  </>
+)
+// #endregion
+
+// #region SwitchSizes
+export const SwitchSizes = () => (
+  <>
+    <Switch label='Medium' defaultChecked />
+    <Switch label='Small' size='small' defaultChecked />
+    <Switch label='Medium off' />
+    <Switch label='Small off' size='small' />
+  </>
+)
+// #endregion
+
+// #region SwitchLabelPosition
+export const SwitchLabelPosition = () => (
+  <div className='flex w-80 flex-col gap-3'>
+    <Switch label='Label after (default)' defaultChecked />
+    <Switch label='Label before' labelPosition='start' defaultChecked />
+    <Switch
+      label='Settings list'
+      description='labelPosition="start" with a stretched row'
+      labelPosition='start'
+      className='w-full justify-between'
+    />
+  </div>
+)
+// #endregion
+
+// #region SwitchLabels
+export const SwitchLabels = () => (
+  <div className='flex flex-col gap-3'>
+    <Switch aria-label='Approval required' />
+    <Switch label='Approval required' />
+    <Switch
+      label='Approval required'
+      description='Invoices above 5,000 EUR need a second signature.'
+    />
+  </div>
+)
+// #endregion
+
+// #region SwitchControlled
+export const SwitchControlled = () => {
+  const [locked, setLocked] = useState(false)
+  return (
+    <div className='flex flex-col gap-3'>
+      <Switch label='Lock payroll period 04/2024' checked={locked} onChange={setLocked} />
+      <Switch label='Uncontrolled (defaultChecked)' defaultChecked />
+      <span className='text-sm text-fg-muted'>
+        Period is {locked ? 'locked - no more bookings' : 'open'}.
+      </span>
     </div>
   )
 }
@@ -81,6 +211,84 @@ export const RadioExample = () => {
 }
 // #endregion
 
+const contractTypes = [
+  { value: 'permanent', label: 'Permanent' },
+  { value: 'fixed', label: 'Fixed-term' },
+  { value: 'mini', label: 'Mini job' },
+]
+
+// #region RadioOrientation
+export const RadioOrientation = () => (
+  <div className='flex flex-wrap gap-10'>
+    <FormField label='Vertical (default)'>
+      <RadioGroup options={contractTypes} defaultValue='permanent' />
+    </FormField>
+    <FormField label='Horizontal'>
+      <RadioGroup options={contractTypes} defaultValue='permanent' orientation='horizontal' />
+    </FormField>
+  </div>
+)
+// #endregion
+
+// #region RadioStates
+export const RadioStates = () => (
+  <div className='flex flex-wrap gap-10'>
+    <FormField label='Disabled option'>
+      <RadioGroup
+        defaultValue='permanent'
+        options={[...contractTypes.slice(0, 2), { ...contractTypes[2], disabled: true }]}
+      />
+    </FormField>
+    <FormField label='Whole group disabled'>
+      <RadioGroup options={contractTypes} defaultValue='fixed' disabled />
+    </FormField>
+    <FormField label='Disabled by FormField' disabled>
+      <RadioGroup options={contractTypes} defaultValue='mini' />
+    </FormField>
+  </div>
+)
+// #endregion
+
+// #region RadioValidation
+export const RadioValidation = () => {
+  const [type, setType] = useState<string | undefined>(undefined)
+  return (
+    <div className='flex flex-wrap gap-10'>
+      <FormField label='Contract type' required error={!type && 'Choose a contract type.'}>
+        <RadioGroup options={contractTypes} value={type} onChange={setType} />
+      </FormField>
+      <FormField label='invalid prop'>
+        <RadioGroup options={contractTypes} invalid />
+      </FormField>
+    </div>
+  )
+}
+// #endregion
+
+// #region RadioStandalone
+export const RadioStandalone = () => {
+  const [view, setView] = useState('open')
+  return (
+    <div className='flex flex-col gap-2'>
+      <RadioGroup
+        label='Invoice filter'
+        name='invoiceFilter'
+        orientation='horizontal'
+        value={view}
+        onChange={setView}
+        options={[
+          { value: 'open', label: 'Open' },
+          { value: 'overdue', label: 'Overdue' },
+          { value: 'paid', label: 'Paid' },
+          { value: 'all', label: 'All' },
+        ]}
+      />
+      <span className='text-sm text-fg-muted'>Showing: {view}</span>
+    </div>
+  )
+}
+// #endregion
+
 const departments = [
   { value: 'hr', label: 'Human Resources', group: 'Administration' },
   { value: 'fin', label: 'Finance', group: 'Administration' },
@@ -95,6 +303,12 @@ const departments = [
   { value: 'log', label: 'Logistics', group: 'Operations', disabled: true },
   { value: 'sales', label: 'Sales', group: 'Business' },
   { value: 'mkt', label: 'Marketing', group: 'Business' },
+]
+
+const statuses = [
+  { value: 'active', label: 'Active' },
+  { value: 'leave', label: 'On leave' },
+  { value: 'left', label: 'Left' },
 ]
 
 // #region SelectExample
@@ -135,6 +349,138 @@ export const SelectExample = () => {
 }
 // #endregion
 
+// #region SelectBasic
+export const SelectBasic = () => {
+  const [status, setStatus] = useState<string | null>(null)
+  return (
+    <div className='flex w-72 flex-col gap-2'>
+      <FormField label='Employment status'>
+        <Select
+          options={statuses}
+          value={status}
+          onChange={setStatus}
+          placeholder='Choose a status…'
+        />
+      </FormField>
+      <span className='text-sm text-fg-muted'>value = {JSON.stringify(status)}</span>
+    </div>
+  )
+}
+// #endregion
+
+// #region SelectSearchable
+export const SelectSearchable = () => (
+  <div className='grid w-full max-w-2xl grid-cols-1 gap-4 sm:grid-cols-2'>
+    <FormField label='Forced search' description='searchable with only 3 options'>
+      <Select options={statuses} defaultValue='active' searchable />
+    </FormField>
+    <FormField label='No search' description='searchable={false} with 8 options'>
+      <Select options={departments} defaultValue='hr' searchable={false} />
+    </FormField>
+  </div>
+)
+// #endregion
+
+// #region SelectGroups
+export const SelectGroups = () => (
+  <div className='w-80'>
+    <FormField label='Department' description='Groups, a description and a disabled option'>
+      <Select options={departments} defaultValue='pay' />
+    </FormField>
+  </div>
+)
+// #endregion
+
+// #region SelectClearable
+export const SelectClearable = () => {
+  const [center, setCenter] = useState<string | null>('4100')
+  return (
+    <div className='grid w-full max-w-2xl grid-cols-1 gap-4 sm:grid-cols-2'>
+      <FormField label='Cost center (clearable)'>
+        <Select
+          clearable
+          placeholder='No cost center'
+          value={center}
+          onChange={setCenter}
+          options={[
+            { value: '4100', label: '4100 Payroll' },
+            { value: '4200', label: '4200 Accounting' },
+            { value: '5300', label: '5300 IT services' },
+          ]}
+        />
+      </FormField>
+      <FormField label='Cost center (not clearable)'>
+        <Select
+          defaultValue='4100'
+          options={[
+            { value: '4100', label: '4100 Payroll' },
+            { value: '4200', label: '4200 Accounting' },
+          ]}
+        />
+      </FormField>
+    </div>
+  )
+}
+// #endregion
+
+// #region SelectSizes
+export const SelectSizes = () => (
+  <div className='flex w-full max-w-2xl flex-wrap items-center gap-3'>
+    <Select
+      aria-label='Small'
+      size='small'
+      options={statuses}
+      defaultValue='active'
+      className='w-40'
+    />
+    <Select aria-label='Medium' options={statuses} defaultValue='active' className='w-40' />
+    <Select
+      aria-label='Large'
+      size='large'
+      options={statuses}
+      defaultValue='active'
+      className='w-40'
+    />
+  </div>
+)
+// #endregion
+
+// #region SelectStates
+export const SelectStates = () => (
+  <div className='grid w-full max-w-2xl grid-cols-1 gap-4 sm:grid-cols-2'>
+    <FormField label='Disabled'>
+      <Select options={statuses} defaultValue='active' disabled />
+    </FormField>
+    <FormField label='Read-only' description='Shows the value, no list, no chevron'>
+      <Select options={statuses} defaultValue='leave' readOnly />
+    </FormField>
+    <FormField label='Invalid' error='Choose the status of the employee.' required>
+      <Select options={statuses} placeholder='Choose…' />
+    </FormField>
+    <FormField label='Required'>
+      <Select options={statuses} placeholder='Choose…' required />
+    </FormField>
+  </div>
+)
+// #endregion
+
+// #region SelectEmpty
+export const SelectEmpty = () => (
+  <div className='grid w-full max-w-2xl grid-cols-1 gap-4 sm:grid-cols-2'>
+    <FormField label='No options' description='Open it: the list shows noOptionsText'>
+      <Select options={[]} placeholder='No contracts yet' noOptionsText='No contracts found' />
+    </FormField>
+    <FormField label='Search without result' description='Type e.g. "xyz"'>
+      <Select
+        options={departments}
+        placeholder='Search department…'
+        noOptionsText='No department matches'
+      />
+    </FormField>
+  </div>
+)
+// #endregion
+
 // #region MultiSelectExample
 export const MultiSelectExample = () => {
   const [selected, setSelected] = useState<string[]>(['hr', 'pay'])
@@ -149,6 +495,154 @@ export const MultiSelectExample = () => {
           onChange={setSelected}
         />
       </FormField>
+    </div>
+  )
+}
+// #endregion
+
+// #region MultiSelectVariants
+export const MultiSelectVariants = () => (
+  <div className='grid w-full max-w-2xl grid-cols-1 gap-4 sm:grid-cols-2'>
+    <FormField label='maxChips={1}' description='Further values become "+n" (hover for the list)'>
+      <Select multiple maxChips={1} options={departments} defaultValue={['hr', 'fin', 'it']} />
+    </FormField>
+    <FormField label='Clearable, placeholder'>
+      <Select multiple clearable placeholder='All departments' options={departments} />
+    </FormField>
+    <FormField label='Disabled'>
+      <Select multiple disabled options={departments} defaultValue={['hr', 'pay']} />
+    </FormField>
+    <FormField label='Read-only' description='Chips without remove buttons'>
+      <Select multiple readOnly options={departments} defaultValue={['hr', 'pay']} />
+    </FormField>
+  </div>
+)
+// #endregion
+
+const employees = [
+  { value: 42, label: 'Anna Müller', description: 'EMP-00042 · Payroll' },
+  { value: 43, label: 'Jonas Weber', description: 'EMP-00043 · Finance' },
+  { value: 57, label: 'Lea Schmidt', description: 'EMP-00057 · IT' },
+  { value: 61, label: 'Mehmet Yilmaz', description: 'EMP-00061 · Sales' },
+  { value: 75, label: 'Sophie Wagner', description: 'EMP-00075 · Human Resources' },
+]
+
+// #region SelectServerSearch
+export const SelectServerSearch = () => {
+  const [query, setQuery] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [options, setOptions] = useState<SelectOption<number>[]>(employees)
+  const [value, setValue] = useState<number | null>(null)
+  useEffect(() => {
+    // simulates a request to the server
+    setLoading(true)
+    const t = window.setTimeout(() => {
+      const q = query.toLowerCase()
+      setOptions(employees.filter((e) => e.label.toLowerCase().includes(q)))
+      setLoading(false)
+    }, 600)
+    return () => window.clearTimeout(t)
+  }, [query])
+  return (
+    <div className='w-80'>
+      <FormField label='Employee' description='Searched on the "server" while typing'>
+        <Select
+          searchable
+          filterLocally={false}
+          onSearchChange={setQuery}
+          loading={loading}
+          options={options}
+          value={value}
+          onChange={setValue}
+          placeholder='Type a name…'
+        />
+      </FormField>
+    </div>
+  )
+}
+// #endregion
+
+// #region SelectRenderOption
+export const SelectRenderOption = () => (
+  <div className='w-80'>
+    <FormField label='Approver'>
+      <Select
+        options={employees}
+        defaultValue={43}
+        renderOption={(o, { selected }) => (
+          <span className='flex w-full items-center gap-2'>
+            <span className='flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary-subtle text-xs font-semibold text-primary-text'>
+              {o.label
+                .split(' ')
+                .map((p) => p[0])
+                .join('')}
+            </span>
+            <span className='flex min-w-0 flex-1 flex-col'>
+              <span className={selected ? 'font-semibold' : ''}>{o.label}</span>
+              <span className='text-xs text-fg-muted'>{o.description}</span>
+            </span>
+          </span>
+        )}
+      />
+    </FormField>
+  </div>
+)
+// #endregion
+
+// #region SelectListSize
+export const SelectListSize = () => (
+  <div className='flex flex-wrap items-end gap-4'>
+    <FormField label='Narrow control, wide list' description='minListWidth={320}'>
+      <Select className='w-32' minListWidth={320} options={employees} defaultValue={42} />
+    </FormField>
+    <FormField label='Short list' description='maxListHeight={140}'>
+      <Select className='w-56' maxListHeight={140} options={departments} defaultValue='hr' />
+    </FormField>
+  </div>
+)
+// #endregion
+
+// #region SelectBehaviour
+export const SelectBehaviour = () => {
+  const [events, setEvents] = useState<string[]>([])
+  const log = (e: string) => setEvents((l) => [e, ...l].slice(0, 4))
+  return (
+    <div className='flex w-full max-w-2xl flex-wrap items-start gap-4'>
+      <FormField label='Opens on focus' className='w-64'>
+        <Select
+          openOnFocus
+          options={statuses}
+          placeholder='Tab here…'
+          onOpenChange={(o) => log(o ? 'opened' : 'closed')}
+          onBlur={() => log('blur')}
+        />
+      </FormField>
+      <span className='pt-6 text-sm text-fg-muted'>Events: {events.join(', ') || '–'}</span>
+    </div>
+  )
+}
+// #endregion
+
+// #region SelectObjectValues
+export const SelectObjectValues = () => {
+  // values from a server are new objects each time - Select compares them by content
+  const [period, setPeriod] = useState<{ year: number; month: number } | null>({
+    year: 2024,
+    month: 4,
+  })
+  return (
+    <div className='flex w-72 flex-col gap-2'>
+      <FormField label='Payroll period'>
+        <Select
+          value={period}
+          onChange={setPeriod}
+          options={[3, 4, 5].map((m) => ({
+            value: { year: 2024, month: m },
+            label: `${String(m).padStart(2, '0')}/2024`,
+          }))}
+        />
+      </FormField>
+      <span className='text-sm text-fg-muted'>value = {JSON.stringify(period)}</span>
     </div>
   )
 }

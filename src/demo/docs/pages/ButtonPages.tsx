@@ -29,8 +29,26 @@ export const ButtonPage = () => (
       >
         <ex.ButtonVariants />
       </Example>
-      <Example title='With icon' code={region(raw, 'Icons')}>
+      <Example
+        title='With icon'
+        description='An icon makes the action easier to find; it never replaces the text.'
+        code={region(raw, 'Icons')}
+      >
         <ex.ButtonIcons />
+      </Example>
+      <Example
+        title='Icon position'
+        description='iconPosition="end" puts the icon after the text, e.g. for "next" or dropdown-like actions.'
+        code={region(raw, 'IconPositions')}
+      >
+        <ex.ButtonIconPositions />
+      </Example>
+      <Example
+        title='Icon only'
+        description='A Button without text needs an aria-label; for toolbars prefer IconButton, which brings a tooltip.'
+        code={region(raw, 'IconOnly')}
+      >
+        <ex.ButtonIconOnly />
       </Example>
       <Example
         title='Sizes'
@@ -40,12 +58,61 @@ export const ButtonPage = () => (
         <ex.ButtonSizes />
       </Example>
       <Example
+        title='Sizes with icon'
+        description='The icon keeps its size; height and padding change.'
+        code={region(raw, 'SizesWithIcon')}
+      >
+        <ex.ButtonSizesWithIcon />
+      </Example>
+      <Example
+        title='Disabled'
+        description='Every variant can be disabled; it is dimmed and does not react to the pointer.'
+        code={region(raw, 'Disabled')}
+      >
+        <ex.ButtonDisabled />
+      </Example>
+      <Example
         title='Loading'
-        description='While loading the button is disabled, shows a spinner and announces aria-busy.'
+        description='While loading the button is disabled, shows a spinner and announces aria-busy. Click to try.'
         code={region(raw, 'Loading')}
       >
         <ex.ButtonLoading />
       </Example>
+      <Example
+        title='Loading in every variant'
+        description='The spinner replaces the icon and uses the text color of the variant.'
+        code={region(raw, 'LoadingVariants')}
+      >
+        <ex.ButtonLoadingVariants />
+      </Example>
+      <Example
+        title='Full width'
+        description='fullWidth stretches the button to its container, e.g. in narrow panels or on login pages.'
+        code={region(raw, 'FullWidth')}
+      >
+        <ex.ButtonFullWidth />
+      </Example>
+      <Example
+        title='In a form (type)'
+        description='The default type is button; set type="submit" or "reset" explicitly.'
+        code={region(raw, 'FormTypes')}
+      >
+        <ex.ButtonFormTypes />
+      </Example>
+      <Example
+        title='Action row'
+        description='Typical footer: a subtle destructive action on the left, Cancel and the one primary action on the right.'
+        code={region(raw, 'ActionRow')}
+      >
+        <ex.ButtonActionRow />
+      </Example>
+      <Callout title='Links'>
+        <p>
+          Button always renders a <InlineCode>&lt;button&gt;</InlineCode>; it has no{' '}
+          <InlineCode>href</InlineCode> / <InlineCode>as</InlineCode> prop. Use a plain link for
+          navigation and a Button for actions.
+        </p>
+      </Callout>
     </Section>
     <Section title='Props'>
       <PropsTable
@@ -76,6 +143,12 @@ export const ButtonPage = () => (
             description: 'Spinner instead of the icon, disabled, aria-busy.',
           },
           {
+            name: 'disabled',
+            type: 'boolean',
+            default: 'false',
+            description: 'Dimmed and not clickable.',
+          },
+          {
             name: 'fullWidth',
             type: 'boolean',
             default: 'false',
@@ -93,10 +166,15 @@ export const ButtonPage = () => (
             ),
           },
           {
+            name: 'className',
+            type: 'string',
+            description: 'Extra classes (layout only, e.g. a margin).',
+          },
+          {
             name: '...',
             type: 'ButtonHTMLAttributes',
             description:
-              'All other button attributes (onClick, disabled, aria-*, ...); the ref points to the button element.',
+              'All other button attributes (onClick, aria-label, aria-*, ...); the ref points to the button element.',
           },
         ]}
       />
@@ -135,11 +213,53 @@ export const IconButtonPage = () => (
   >
     <Section title='Examples'>
       <Example
-        title='Variants and toggle'
+        title='Toolbar'
         description='subtle is the default. With pressed the button becomes a toggle (aria-pressed).'
         code={region(raw, 'IconButtons')}
       >
         <ex.IconButtons />
+      </Example>
+      <Example
+        title='Variants'
+        description='primary, secondary, subtle (default) and danger.'
+        code={region(raw, 'IconButtonVariants')}
+      >
+        <ex.IconButtonVariants />
+      </Example>
+      <Example
+        title='Sizes'
+        description='small, medium and large - the square follows the control height of the theme.'
+        code={region(raw, 'IconButtonSizes')}
+      >
+        <ex.IconButtonSizes />
+      </Example>
+      <Example
+        title='Toggle'
+        description='pressed marks an on/off state; change the label with the state if it describes the action.'
+        code={region(raw, 'IconButtonToggle')}
+      >
+        <ex.IconButtonToggle />
+      </Example>
+      <Example
+        title='Disabled'
+        description='Disabled icon buttons show no tooltip.'
+        code={region(raw, 'IconButtonDisabled')}
+      >
+        <ex.IconButtonDisabled />
+      </Example>
+      <Example
+        title='Without tooltip'
+        description='showTooltip={false} keeps the label as accessible name only, e.g. when a surrounding Tooltip explains more.'
+        code={region(raw, 'IconButtonNoTooltip')}
+      >
+        <ex.IconButtonNoTooltip />
+      </Example>
+      <Example
+        title='Row actions'
+        description='Small icon buttons in a list; the label names the affected record.'
+        code={region(raw, 'IconButtonRow')}
+      >
+        <ex.IconButtonRow />
       </Example>
     </Section>
     <Section title='Props'>
@@ -172,7 +292,24 @@ export const IconButtonPage = () => (
             name: 'showTooltip',
             type: 'boolean',
             default: 'true',
-            description: 'Shows the label as tooltip.',
+            description: 'Shows the label as tooltip (never while disabled).',
+          },
+          {
+            name: 'disabled',
+            type: 'boolean',
+            default: 'false',
+            description: 'Dimmed, not clickable, no tooltip.',
+          },
+          {
+            name: 'type',
+            type: "'button' | 'submit' | 'reset'",
+            default: "'button'",
+            description: 'HTML type.',
+          },
+          {
+            name: '...',
+            type: 'ButtonHTMLAttributes',
+            description: 'onClick, className, aria-*, ...; the ref points to the button element.',
           },
         ]}
       />
@@ -207,6 +344,51 @@ export const MenuButtonPage = () => (
       >
         <ex.MenuButtons />
       </Example>
+      <Example
+        title='Basic menu'
+        description='Each item calls its onClick; the menu closes and the focus returns to the button.'
+        code={region(raw, 'MenuBasic')}
+      >
+        <ex.MenuBasic />
+      </Example>
+      <Example
+        title='Item kinds'
+        description='Icons, right-aligned hints (shortcuts), disabled items, a separator and a destructive item.'
+        code={region(raw, 'MenuItemKinds')}
+      >
+        <ex.MenuItemKinds />
+      </Example>
+      <Example
+        title='Variants'
+        description='The button takes every Button variant and an optional icon.'
+        code={region(raw, 'MenuVariants')}
+      >
+        <ex.MenuVariants />
+      </Example>
+      <Example title='Sizes' code={region(raw, 'MenuSizes')}>
+        <ex.MenuSizes />
+      </Example>
+      <Example
+        title='Disabled and without chevron'
+        description='disabled blocks the menu; hideChevron removes the arrow, e.g. for an "Actions" button.'
+        code={region(raw, 'MenuStates')}
+      >
+        <ex.MenuStates />
+      </Example>
+      <Example
+        title='Placement'
+        description='Preferred side of the menu; it flips when there is no room.'
+        code={region(raw, 'MenuPlacements')}
+      >
+        <ex.MenuPlacements />
+      </Example>
+      <Example
+        title='Panel content'
+        description='children as a function gets close - here a column chooser that stays open while checking.'
+        code={region(raw, 'MenuPanel')}
+      >
+        <ex.MenuPanel />
+      </Example>
     </Section>
     <Section title='Props'>
       <PropsTable
@@ -223,7 +405,19 @@ export const MenuButtonPage = () => (
             description: 'Panel content instead of items.',
           },
           { name: 'icon', type: 'ReactNode', description: 'Icon of the button.' },
-          { name: 'variant / size / disabled', type: '', description: 'As Button.' },
+          {
+            name: 'variant',
+            type: "'primary' | 'secondary' | 'subtle' | 'danger'",
+            default: "'secondary'",
+            description: 'As Button.',
+          },
+          {
+            name: 'size',
+            type: "'small' | 'medium' | 'large'",
+            default: "'medium'",
+            description: 'As Button.',
+          },
+          { name: 'disabled', type: 'boolean', default: 'false', description: 'As Button.' },
           {
             name: 'placement',
             type: 'Placement',
@@ -236,6 +430,19 @@ export const MenuButtonPage = () => (
             default: 'false',
             description: 'Hides the arrow.',
           },
+          { name: 'className', type: 'string', description: 'Classes of the button.' },
+        ]}
+      />
+      <PropsTable
+        title='MenuItem'
+        rows={[
+          { name: 'label', type: 'ReactNode', description: 'Text of the entry.' },
+          { name: 'onClick', type: '() => void', description: 'Called after the menu closed.' },
+          { name: 'icon', type: 'ReactNode', description: 'Icon before the text.' },
+          { name: 'hint', type: 'ReactNode', description: 'Right-aligned, e.g. a shortcut.' },
+          { name: 'disabled', type: 'boolean', description: 'Not selectable, skipped by arrows.' },
+          { name: 'danger', type: 'boolean', description: 'Destructive (danger color).' },
+          { name: 'separatorBefore', type: 'boolean', description: 'Line above the entry.' },
         ]}
       />
     </Section>
@@ -269,6 +476,30 @@ export const SplitButtonPage = () => (
       <Example title='Main action with variants' code={region(raw, 'Split')}>
         <ex.SplitButtons />
       </Example>
+      <Example
+        title='Main action and menu actions'
+        description='The left part runs onClick, the arrow opens the items (icons, hints, disabled entries as in MenuButton).'
+        code={region(raw, 'SplitActions')}
+      >
+        <ex.SplitActions />
+      </Example>
+      <Example
+        title='Variants'
+        description='All Button variants; for filled variants a thin line separates the two parts.'
+        code={region(raw, 'SplitVariants')}
+      >
+        <ex.SplitVariants />
+      </Example>
+      <Example title='Sizes' code={region(raw, 'SplitSizes')}>
+        <ex.SplitSizes />
+      </Example>
+      <Example
+        title='Disabled, no items, menu label'
+        description='disabled blocks both parts; with an empty items list only the main button is shown; menuLabel names the arrow for screen readers.'
+        code={region(raw, 'SplitStates')}
+      >
+        <ex.SplitStates />
+      </Example>
     </Section>
     <Section title='Props'>
       <PropsTable
@@ -282,7 +513,35 @@ export const SplitButtonPage = () => (
             default: "'More options'",
             description: 'Accessible name of the arrow part.',
           },
-          { name: 'icon / variant / size / disabled', type: '', description: 'As Button.' },
+          { name: 'icon', type: 'ReactNode', description: 'Icon of the main action.' },
+          {
+            name: 'variant',
+            type: "'primary' | 'secondary' | 'subtle' | 'danger'",
+            default: "'secondary'",
+            description: 'As Button.',
+          },
+          {
+            name: 'size',
+            type: "'small' | 'medium' | 'large'",
+            default: "'medium'",
+            description: 'As Button.',
+          },
+          {
+            name: 'disabled',
+            type: 'boolean',
+            default: 'false',
+            description: 'Disables both parts.',
+          },
+          { name: 'className', type: 'string', description: 'Classes of the group.' },
+        ]}
+      />
+    </Section>
+    <Section title='Accessibility'>
+      <KeyboardTable
+        rows={[
+          ['Tab', 'Main action, then the arrow part.'],
+          ['Enter / Space', 'Runs the main action / opens the menu.'],
+          ['↓ / ↑ / Esc', 'In the menu: as MenuButton.'],
         ]}
       />
     </Section>

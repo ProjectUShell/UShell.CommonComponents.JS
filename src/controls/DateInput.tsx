@@ -72,7 +72,7 @@ const DateInput = forwardRef<HTMLInputElement, DateInputProps>(function DateInpu
     type == 'date'
       ? toDateInputValue(v)
       : v instanceof Date
-        ? v.toISOString().slice(0, 16)
+        ? localDateTimeValue(v, type)
         : (v ?? undefined)
   return (
     <div
@@ -105,3 +105,12 @@ const DateInput = forwardRef<HTMLInputElement, DateInputProps>(function DateInpu
 })
 
 export default DateInput
+
+/** a Date as value of a month or datetime-local input, read in local time (toISOString would be UTC) */
+function localDateTimeValue(d: Date, type: string): string | undefined {
+  if (isNaN(d.getTime())) return undefined
+  const two = (n: number) => String(n).padStart(2, '0')
+  const month: string = `${d.getFullYear()}-${two(d.getMonth() + 1)}`
+  if (type == 'month') return month
+  return `${month}-${two(d.getDate())}T${two(d.getHours())}:${two(d.getMinutes())}`
+}

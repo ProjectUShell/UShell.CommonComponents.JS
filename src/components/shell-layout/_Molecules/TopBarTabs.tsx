@@ -16,11 +16,7 @@ const TopBarTabs: React.FC<{ tabItems: TopBarTab[]; initialActiveTabIndex: numbe
       tabItems={tabItems.map((t) => {
         return { label: t.label, canClose: false, id: t.label, tag: t, title: t.label }
       })}
-      // classNameInactiveBg='bg-red-400'
-      classNameActiveBg='px-4'
-      classNameInactiveBg='px-4'
-      classNameContainerBg='bg-topbar dark:bg-topbarDark'
-      classNameHoverBg='hover:bg-topbarHover dark:hover:bg-topbarHoverDark'
+      styleType={1}
     ></TabControl>
   )
 }

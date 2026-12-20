@@ -18,7 +18,6 @@ import ReportChart from './components/report/_Molecules/ReportChart'
 import ReportTable from './components/report/_Molecules/ReportTable'
 import ReportChartEditor from './components/report/_Molecules/ReportChartEditor'
 import TabControl from './_Organisms/TabControl'
-import Accordion from './_Molecules/Accordion'
 import AccordionMenu from './_Molecules/AccordionMenu'
 import UForm from './components/guifad/_Molecules/UForm'
 import UForm1 from './components/guifad/_Molecules/UForm1'
@@ -47,7 +46,6 @@ export { ReportEditor, ReportExplorer, ReportResultViewer, ReportChartEditor }
 export { ReportChart }
 export { ReportTable }
 export { TabControl }
-export { Accordion }
 export { AccordionMenu }
 export { UForm }
 export { UForm1 }
@@ -74,7 +72,7 @@ export { default as SearchBar } from './_Molecules/SearchBar'
 export { TabControl1, TabItem } from './_Organisms/TabControl'
 export { default as Menu, Menu1, MenuItem } from './_Molecules/Menu'
 export type { MenuItemType } from './_Molecules/Menu'
-export { default as TreeView, TreeView1 } from './_Molecules/TreeView'
+export { TreeView1 } from './_Molecules/TreeView'
 export type { TreeNode, TreeNodeRenderData, ExpandTrigger } from './_Molecules/TreeView'
 export { default as MultiPanelLayout, PanelItem } from './_Organisms/MultiPanelLayout'
 export { default as KanbanBoard } from './components/card-board/_Organisms/KanbanBoard'
