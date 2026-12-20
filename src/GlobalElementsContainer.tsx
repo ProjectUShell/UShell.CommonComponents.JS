@@ -118,7 +118,7 @@ const GlobalElementsContainer: React.FC<{ id?: string; el?: React.JSX.Element }>
   return (
     <div className={loadShellSettings().colorMode == ColorMode.Dark ? 'dark' : ''}>
       {Object.keys(elements).map((gek) => (
-        <div key={gek} className='bg-content dark:bg-contentDark dark:text-textonedark'>
+        <div key={gek} className='text-fg'>
           {elements[gek]}
         </div>
       ))}

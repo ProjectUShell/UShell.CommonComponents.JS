@@ -10,7 +10,6 @@ import EntityFormGroup, {
   getPartitionFkRelations,
 } from '../_Molecules/EntityFormGroup'
 import { IDataSourceManagerWidget } from '../_Templates/IDataSourceManagerWidget'
-import Modal2 from '../../../_Atoms/Modal2Old'
 import Modal3 from '../../../_Atoms/Modal3'
 
 const int64Types: string[] = ['int64', 'uint64', 'long', 'ulong']

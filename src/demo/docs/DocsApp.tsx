@@ -15,6 +15,7 @@ import * as foundation from './pages/FoundationPages'
 import * as buttons from './pages/ButtonPages'
 import * as inputs from './pages/InputPages'
 import * as choices from './pages/ChoicePages'
+import * as feedback from './pages/FeedbackPages'
 import AccordionDoc from '../AccordionDoc'
 import AccordionMenuDoc from '../AccordionMenuDoc'
 import DialogDoc from '../DialogDoc'
@@ -189,6 +190,42 @@ const entries: DocEntry[] = [
     status: 'new',
     render: () => <choices.PopoverPage />,
   },
+  {
+    id: 'dialog-new',
+    title: 'Dialog',
+    section: 'Overlays',
+    status: 'new',
+    render: () => <feedback.DialogPage />,
+  },
+  {
+    id: 'drawer',
+    title: 'Drawer',
+    section: 'Overlays',
+    status: 'new',
+    render: () => <feedback.DrawerPage />,
+  },
+
+  {
+    id: 'toast',
+    title: 'Toast',
+    section: 'Feedback',
+    status: 'new',
+    render: () => <feedback.ToastPage />,
+  },
+  {
+    id: 'alert',
+    title: 'Alert',
+    section: 'Feedback',
+    status: 'new',
+    render: () => <feedback.AlertPage />,
+  },
+  {
+    id: 'progress-bar',
+    title: 'ProgressBar',
+    section: 'Feedback',
+    status: 'new',
+    render: () => <feedback.ProgressBarPage />,
+  },
 
   {
     id: 'guifad',
@@ -249,21 +286,21 @@ const entries: DocEntry[] = [
 
   {
     id: 'dialog',
-    title: 'Dialog',
+    title: 'Dialog (old API)',
     section: 'Legacy components',
     status: 'legacy',
     render: legacy(<DialogDoc />),
   },
   {
     id: 'modal',
-    title: 'Modal',
+    title: 'Modal (deprecated)',
     section: 'Legacy components',
     status: 'legacy',
     render: legacy(<ModalDoc />),
   },
   {
     id: 'notification',
-    title: 'Notification',
+    title: 'showNotification (deprecated)',
     section: 'Legacy components',
     status: 'legacy',
     render: legacy(<NotificationDoc />),

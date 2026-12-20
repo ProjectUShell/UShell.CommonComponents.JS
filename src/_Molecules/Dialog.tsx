@@ -1,57 +1,18 @@
 import React from 'react'
-import Modal2 from '../_Atoms/Modal2Old'
-import ReactDOM from 'react-dom'
-import {
-  addGlobalElement,
-  addGlobalElement2,
-  removeGlobalElement,
-} from '../GlobalElementsContainer'
-import Modal3 from '../_Atoms/Modal3'
+import { addGlobalElement2, removeGlobalElement } from '../GlobalElementsContainer'
+import Dialog from '../controls/Dialog'
+import type { DialogResult } from '../controls/Dialog'
 import { newGuid } from '../utils/Guid'
 
-export type DialogResult = 'Ok' | 'Cancel'
+export type { DialogResult }
 
-const Dialog: React.FC<{
-  top?: string
-  bottom?: string
-  left?: string
-  right?: string
-  height?: string
-  width?: string
-  title: string
-  buttons: DialogResult[]
-  onResult: (result: DialogResult) => void
-  children: any
-}> = ({ top, bottom, left, right, height, width, title, buttons, onResult, children }) => {
-  return (
-    <Modal3
-      title={title}
-      top={top}
-      bottom={bottom}
-      left={left}
-      right={right}
-      height={height}
-      width={width}
-    >
-      <div className='flex flex-col justify-between h-full w-full border-0 border-red-400 '>
-        <div className='content-center items-center h-full border-0 p-3'>{children}</div>
-        <div className='flex gap-1 justify-end border-t dark:border-menuBorderDark py-1 px-3'>
-          {buttons.map((b, i) => (
-            <button
-              type='button'
-              className='p-2 rounded-md hover:bg-contentHover dark:hover:bg-contentHoverDark cursor-pointer'
-              key={i}
-              onClick={() => onResult(b)}
-            >
-              {b}
-            </button>
-          ))}
-        </div>
-      </div>
-    </Modal3>
-  )
-}
+/*
+ * Legacy dialog API. The component itself is the new `Dialog` (controls/Dialog), which still accepts
+ * the former props `buttons` / `onResult` and the positions. Escape now answers 'Cancel' when the
+ * dialog has a Cancel button. For new code: `<Dialog footer=...>` or `confirmDialog()`.
+ */
 
+/** @deprecated render `<Dialog open onClose footer>` instead */
 export function showDialog(
   title: string,
   buttons: DialogResult[],
@@ -69,6 +30,7 @@ export function showDialog(
       buttons={buttons}
       onResult={onClose}
       title={title}
+      closeOnBackdrop={false}
       top={top}
       bottom={bottom}
       left={left}
@@ -81,6 +43,7 @@ export function showDialog(
   )
 }
 
+/** @deprecated use `confirmDialog({ title, message, confirmLabel })` (returns a Promise) */
 export function showDialog2(
   title: string,
   buttons: DialogResult[],
@@ -103,6 +66,7 @@ export function showDialog2(
         onResult(r)
       }}
       title={title}
+      closeOnBackdrop={false}
       top={top}
       bottom={bottom}
       left={left}
@@ -115,4 +79,5 @@ export function showDialog2(
   )
 }
 
+/** @deprecated the same component as `Dialog` from the package index */
 export default Dialog

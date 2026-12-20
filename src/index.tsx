@@ -79,11 +79,22 @@ export type { TreeNode, TreeNodeRenderData, ExpandTrigger } from './_Molecules/T
 export { default as MultiPanelLayout, PanelItem } from './_Organisms/MultiPanelLayout'
 export { default as KanbanBoard } from './components/card-board/_Organisms/KanbanBoard'
 // overlays & feedback
+/** @deprecated use Dialog (same component family, new props: open, onClose, footer, size) */
 export { default as Modal } from './_Atoms/Modal3'
-export { default as Dialog, showDialog, showDialog2 } from './_Molecules/Dialog'
-export type { DialogResult } from './_Molecules/Dialog'
-export { showNotification, showNotification1 } from './_Molecules/Notification'
+/** @deprecated legacy dialog helpers - use <Dialog> or confirmDialog() */
+export { showDialog, showDialog2 } from './_Molecules/Dialog'
+/** @deprecated use showToast */
+export {
+  default as Notification,
+  showNotification,
+  showNotification1,
+} from './_Molecules/Notification'
 export type { NotificationLevel } from './_Molecules/Notification'
+/** @deprecated use Dialog */
+export { default as ModalOld } from './_deprecated/ModalOld'
+/** @deprecated use Dialog */
+export { default as Modal2Old } from './_deprecated/Modal2Old'
+export { AnchoredToast } from './_Atoms/AnchoredToast'
 export { default as LoadingScreen } from './_Molecules/LoadingScreen'
 export { default as ErrorScreen } from './_Molecules/ErrorScreen'
 // data

@@ -89,6 +89,17 @@
   --spacing-panel: var(--us-panel-p);
   --text-control: var(--us-text-control);
 
+  /* indeterminate ProgressBar */
+  --animate-progress-indeterminate: ushell-progress-indeterminate 1.4s ease-in-out infinite;
+  @keyframes ushell-progress-indeterminate {
+    0% {
+      transform: translateX(-100%);
+    }
+    100% {
+      transform: translateX(250%);
+    }
+  }
+
   /* ===================== 4. legacy tokens (kept for compatibility) ===================== */
   --color-content: var(--usl-surface);
   --color-contentSelected: var(--usl-selected);

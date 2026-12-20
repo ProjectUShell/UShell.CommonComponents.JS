@@ -64,7 +64,6 @@
   "dependencies": {
     "@floating-ui/react": "^0.27.20",
     "@tanstack/react-query": "^5.108.9",
-    "@tippyjs/react": "^4.2.6",
     "fusefx-modeldescription": "^2.0.22",
     "fusefx-repositorycontract": "^3.0.2",
     "react-apexcharts": "^1.9.0",

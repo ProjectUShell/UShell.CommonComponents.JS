@@ -24,7 +24,7 @@ describe('Notification (C-60)', () => {
       expect(screen.getByRole('status').className).not.toMatch(/\bfixed\b/)
 
       act(() => {
-        vi.advanceTimersByTime(3100)
+        vi.advanceTimersByTime(8100)
       })
       expect(document.querySelector('.UShell_NotificationStack')).toBeNull()
     } finally {

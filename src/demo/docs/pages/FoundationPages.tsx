@@ -433,6 +433,34 @@ export const MigrationPage = () => (
           description: 'Same props, @floating-ui instead of tippy.js.',
         },
         {
+          name: 'Modal (Modal3), ModalOld, Modal2Old',
+          type: '→ Dialog',
+          description:
+            'Same props; terminate → onClose. Still not closed by a click on the backdrop.',
+        },
+        {
+          name: 'Dialog (buttons / onResult), showDialog',
+          type: '→ Dialog with footer',
+          description:
+            'Old props still accepted; Escape answers Cancel if there is a Cancel button.',
+        },
+        {
+          name: 'showDialog2',
+          type: '→ confirmDialog()',
+          description: 'Returns a Promise<boolean> instead of a callback.',
+        },
+        {
+          name: "showNotification(text, 'Success' | 'Warn' | 'Error' | 'Info')",
+          type: '→ showToast({ message, level })',
+          description: 'Same stack; levels success / warning / danger / info.',
+        },
+        {
+          name: 'AnchoredToast',
+          type: 'unchanged API',
+          description:
+            '@floating-ui instead of tippy.js (@tippyjs/react is no longer a dependency).',
+        },
+        {
           name: 'InputField & co.',
           type: 'styled by the look',
           description:

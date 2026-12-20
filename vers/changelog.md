@@ -8,6 +8,10 @@ This files contains a version history including all changes relevant for semanti
 
 ## Upcoming Changes
 
+ - New Feature: overlay and feedback controls: `Dialog` (sizes, footer, focus trap, Escape, scroll lock; lists and menus inside keep working), `Drawer`, `confirmDialog()` (Promise<boolean>), `showToast` / `dismissToast` (levels, title, action, pause on hover), `Alert`, `ProgressBar` (determinate and indeterminate), `StatusIcon`; documented in `npm run demo`
+ - `Modal` (Modal3), `ModalOld`, `Modal2Old`, `showDialog`, `showDialog2`, `showNotification`, `showNotification1` and `Notification` are deprecated shells over the new controls with their former props; `Dialog` still accepts `buttons`/`onResult` (Escape answers 'Cancel' when there is a Cancel button); legacy modals still do not close on a backdrop click. ModalOld and Modal2Old moved to `_deprecated` and are exported from the index
+ - Toasts stay 4 s (errors 8 s, previously 3 s), pause while hovered and have a close button
+ - `AnchoredToast` positioned with @floating-ui; `@tippyjs/react` removed from the dependencies
  - New Feature: design system controls built only from the design tokens (follow look, primary color, density, dark mode; keyboard and ARIA): `Button`, `IconButton`, `MenuButton`, `SplitButton`, `Popover`, `Tooltip`, `FormField`, `TextInput`, `TextArea`, `NumberInput` (locale formatting, units, min/max/step), `DateInput`, `Checkbox`, `Switch`, `RadioGroup`, `Select` (single/multiple, search, groups, chips, select all, footer), `Spinner`
  - New Feature: developer documentation (`npm run demo`, static build `npm run demo:build`): pages per component with description, live examples with source code, props tables, guidelines, keyboard support; theme bar for look, primary color, density and dark mode; theming, design tokens and migration pages
  - `DropdownSelect`, `DropdownButton`, `MultiButton`, `Tooltip` and `Tooltip2` are deprecated: thin shells with the same props over `Select`, `Popover`/`MenuButton`, `SplitButton` and `Tooltip` (DropdownSelect search now matches anywhere in the label)

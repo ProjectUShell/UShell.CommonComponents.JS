@@ -1,5 +1,13 @@
-import React, { useEffect, useRef } from 'react'
-import Tippy from '@tippyjs/react/headless'
+import React, { cloneElement, isValidElement, useEffect, useRef } from 'react'
+import {
+  autoUpdate,
+  flip,
+  FloatingPortal,
+  offset,
+  shift,
+  useFloating,
+  useMergeRefs,
+} from '@floating-ui/react'
 
 type Placement =
   | 'top'
@@ -25,6 +33,10 @@ type AnchoredToastProps = {
   children: React.ReactElement
 }
 
+/**
+ * Short message next to an element ("Copied"), hidden again after `autoHideMs`.
+ * Positioned with @floating-ui (formerly tippy.js); same props.
+ */
 export function AnchoredToast({
   show,
   message,
@@ -40,43 +52,36 @@ export function AnchoredToast({
 
   useEffect(() => {
     if (!show) return
-
     const timer = window.setTimeout(() => onHideRef.current(), autoHideMs)
-
-    return () => {
-      window.clearTimeout(timer)
-    }
+    return () => window.clearTimeout(timer)
   }, [show, autoHideMs])
 
+  const { refs, floatingStyles } = useFloating({
+    open: show,
+    placement,
+    whileElementsMounted: autoUpdate,
+    middleware: [offset(gapPx), flip({ padding: 8 }), shift({ padding: 8 })],
+  })
+  const childRef = isValidElement(children) ? (children as any).ref : undefined
+  const mergedRef = useMergeRefs([refs.setReference, childRef])
+
   return (
-    <Tippy
-      visible={show}
-      offset={[0, gapPx]}
-      placement={placement}
-      arrow={false}
-      interactive={false}
-      appendTo={() => document.body}
-      zIndex={9999}
-      duration={[120, 120]}
-      render={(attrs) => (
-        <div
-          role='status'
-          className={[
-            // Toast-Style mit Tailwind
-            'pointer-events-none select-none',
-            'font-normal p-2 text-sm rounded shadow-md border',
-            'text-gray-900 bg-white border-gray-200',
-            'dark:text-gray-100 dark:bg-gray-800 dark:border-gray-700',
-            // kleine Animation (optional, rein CSS)
-            'backdrop-blur',
-          ].join(' ')}
-          {...attrs}
-        >
-          {message}
-        </div>
+    <>
+      {isValidElement(children)
+        ? cloneElement(children as React.ReactElement<any>, { ref: mergedRef })
+        : children}
+      {show && (
+        <FloatingPortal>
+          <div
+            ref={refs.setFloating}
+            style={floatingStyles}
+            role='status'
+            className='pointer-events-none z-[11000] rounded-control border border-border bg-surface-raised px-2 py-1 text-sm font-normal text-fg shadow-overlay select-none'
+          >
+            {message}
+          </div>
+        </FloatingPortal>
       )}
-    >
-      {children}
-    </Tippy>
+    </>
   )
 }

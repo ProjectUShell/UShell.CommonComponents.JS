@@ -9,7 +9,6 @@ import { IDataSourceManagerWidget } from '../_Templates/IDataSourceManagerWidget
 import EntityFormInner from './EntityFormInner'
 import DropdownSelect from '../../../_Atoms/DropdownSelect'
 import { fullfillsSchema } from '../../../utils/ObjectUtils'
-import Modal2 from '../../../_Atoms/Modal2Old'
 import Modal3 from '../../../_Atoms/Modal3'
 
 const EntityForm: React.FC<{
