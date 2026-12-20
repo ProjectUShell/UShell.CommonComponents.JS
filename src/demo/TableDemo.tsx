@@ -3,7 +3,7 @@ import Table, { TableColumn } from '../components/guifad/_Organisms/Table'
 import MultiSelectFilter from '../_Molecules/MultiSelectFilter'
 import { getSelectedValues } from '../utils/LogicUtils'
 import { SortingField, PagingParams } from 'fusefx-repositorycontract'
-import ResizableTable from '../components/guifad/_Organisms/ResizableTable'
+import ResizableTable from '../_deprecated/ResizableTable'
 
 const columns: TableColumn[] = [
   { label: 'Id', fieldName: 'id', fieldType: 'number', key: 'id' },

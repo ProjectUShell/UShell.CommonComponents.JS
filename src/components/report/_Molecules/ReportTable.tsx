@@ -2,7 +2,8 @@ import React, { useMemo, useState } from 'react'
 import { IReportService } from '../IReportService'
 import { useQuery } from '@tanstack/react-query'
 import { LogicalExpression, PagingParams, SortingField } from 'fusefx-repositorycontract'
-import Table, { TableColumn } from '../../guifad/_Organisms/Table'
+import DataTable from '../../../controls/DataTable'
+import { DataTableColumn } from '../../../controls/dataTableModel'
 import { ReportDefinition } from '../ReportDefinition'
 import { EntitySchema } from 'fusefx-modeldescription'
 import { getTimeSpanString } from '../ReportUtils'
@@ -29,30 +30,27 @@ const ReportTable: React.FC<{
   })
 
   const columns = useMemo(() => {
-    const c: TableColumn[] = []
+    const c: DataTableColumn[] = []
     if (!data?.page) return []
     if (data.page?.length == 0) {
       // sorted copies: the report definition must not be changed
       ;[...(report.groupBy || [])].sort().forEach((g) => {
-        c.push({ fieldName: g, fieldType: 'string', key: g, label: g, sortable: true })
+        c.push({ key: g, header: g, sortable: true })
       })
       ;[...(report.reportValues || [])].sort().forEach((v) => {
-        c.push({ fieldName: v, fieldType: 'string', key: v, label: v, sortable: false })
+        c.push({ key: v, header: v, sortable: false })
       })
     } else {
       const dataRef: any = data.page[0]
       Object.keys(dataRef).forEach((k: string) => {
+        const isDuration: boolean = k.toLocaleLowerCase().includes('duration')
+        const sample: any = dataRef[k]
         c.push({
-          fieldName: k,
-          fieldType: 'string',
           key: k,
-          label: k,
+          header: k,
           sortable: true,
-          onRenderCell: k.toLocaleLowerCase().includes('duration')
-            ? (cellValue, record) => {
-                return <div>{getTimeSpanString(cellValue as number)}</div>
-              }
-            : undefined,
+          type: !isDuration && typeof sample == 'number' ? 'number' : 'text',
+          render: isDuration ? (cellValue) => getTimeSpanString(cellValue as number) : undefined,
         })
       })
     }
@@ -64,7 +62,7 @@ const ReportTable: React.FC<{
   }
 
   if (isLoading) {
-    return <div>Loading</div>
+    return <DataTable aria-label='Report' columns={[]} records={[]} loading />
   }
 
   if (!data) {
@@ -72,18 +70,25 @@ const ReportTable: React.FC<{
   }
 
   return (
-    <div className='border-0 border-blue-500 h-full'>
-      <Table
+    <div className='h-full'>
+      <DataTable
+        aria-label={'Report'}
         columns={columns}
         records={data.page || []}
-        onSortingParamsChange={(sp, csp) => {
-          setSortingParams([csp])
+        getRowId={(_: any, i: number) => i}
+        manualSorting
+        multiSort={false}
+        sorting={sortingParams.map((sp) => ({ key: sp.fieldName, descending: !!sp.descending }))}
+        onSortingChange={(s) => {
+          setSortingParams(s.slice(-1).map((x) => ({ fieldName: x.key, descending: x.descending })))
+          setPagingParams((pp) => ({ ...pp, pageNumber: 1 }))
         }}
-        initialSortingParams={sortingParams}
-        pagingParams={pagingParams}
-        onPagingParamsChange={(pp) => setPagingParams(pp)}
-        totalCount={data.totalCount}
-      ></Table>
+        paging={{ page: pagingParams.pageNumber, pageSize: pagingParams.pageSize }}
+        onPagingChange={(p) => setPagingParams({ pageNumber: p.page, pageSize: p.pageSize })}
+        total={data.totalCount}
+        pageSizeOptions={[20, 50, 100, 200]}
+        stickyHeader
+      />
     </div>
   )
 }

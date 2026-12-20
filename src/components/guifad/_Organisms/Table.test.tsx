@@ -12,7 +12,7 @@ function rowOf(text: string): HTMLElement {
 }
 
 function isSelected(text: string): boolean {
-  return rowOf(text).className.includes('bg-prim1')
+  return rowOf(text).getAttribute('aria-selected') == 'true'
 }
 
 describe('Table (C-34 / C-47)', () => {

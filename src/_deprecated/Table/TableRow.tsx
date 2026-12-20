@@ -1,8 +1,9 @@
+/** @deprecated building block of the former guifad Table (now rendered by `DataTable`); not used anymore, kept for compatibility. */
 import React from 'react'
 import PlusCircleIcon from '../../_Icons/PlusCircleIcon'
 import MinusCircleIcon from '../../_Icons/MinusCircleIcon'
 import ChevronRightIcon from '../../_Icons/ChevronRightIcon'
-import { TableColumn, TableColors, ExpandableProps } from '../guifad/_Organisms/Table'
+import { TableColumn, TableColors, ExpandableProps } from '../../components/guifad/_Organisms/Table'
 import { lowerFirstLetter } from '../../utils/StringUtils'
 
 interface TableRowProps {

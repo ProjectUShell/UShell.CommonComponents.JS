@@ -1,14 +1,14 @@
 import React, { useEffect, useState } from 'react'
 import { IDataSource } from 'ushell-modulebase'
-import Table, { TableColumn } from './Table'
+import DataTable from '../../../controls/DataTable'
+import { DataTableColumn } from '../../../controls/dataTableModel'
 import { EntitySchema, SchemaRoot } from 'fusefx-modeldescription'
 import { LogicalExpression } from 'fusefx-repositorycontract'
 import { getParentFilter } from '../../../data/DataSourceService'
 
-const previewColumns: TableColumn[] = [
-  { label: 'Label', fieldName: 'label', fieldType: 'text', key: 'label', maxCellLength: 40 },
-]
+const previewColumns: DataTableColumn[] = [{ key: 'label', header: 'Label', maxWidth: 320 }]
 
+/** the first records of a relation (entity refs) - double click / Enter opens one */
 const PreviewTable: React.FC<{
   dataSource: IDataSource | null
   parentSchema: EntitySchema
@@ -62,17 +62,20 @@ const PreviewTable: React.FC<{
   }
 
   return (
-    <div className='h-full w-full max-w-full pr-1 ml-0 -mt-1 border-0 border-red-400'>
-      <Table
+    <div className='h-full w-full max-w-full'>
+      <DataTable
+        aria-label={dataSource.entitySchema?.namePlural || dataSource.entitySchema?.name || 'Preview'}
         columns={previewColumns}
         records={records}
-        onRecordEnter={onRecordEnter}
-        className='overflow-auto pl-1'
-        classNameHeader='bg-bg1 dark:bg-bg3dark border dark:border-bg3dark'
-        pagingParams={{ pageSize: 10, pageNumber: 1 }}
-        totalCount={10}
-        rowHeight={1}
-      ></Table>
+        getRowId={(r: any, i: number) => (r?.key !== undefined ? JSON.stringify(r.key) : i)}
+        onRowOpen={onRecordEnter}
+        pagination={false}
+        sortable={false}
+        density='compact'
+        bordered={false}
+        columnChooser={false}
+        emptyTitle='No records'
+      />
     </div>
   )
 }

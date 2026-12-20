@@ -1,6 +1,7 @@
+/** @deprecated building block of the former guifad Table (now rendered by `DataTable`); not used anymore, kept for compatibility. */
 import React from 'react'
 
-import { TableColumn, TableColors, ExpandableProps } from '../guifad/_Organisms/Table'
+import { TableColumn, TableColors, ExpandableProps } from '../../components/guifad/_Organisms/Table'
 import TableRow from './TableRow'
 
 interface TableBodyProps {

@@ -1,61 +1,39 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { IDataSource } from 'ushell-modulebase'
-import Table, { TableColors, TableColumn, formatCellValue } from './Table'
-import PlusCircleIcon from '../../../_Icons/PlusCircleIcon'
-import TrashIcon from '../../../_Icons/TrashIcon'
-import {
-  QueryClient,
-  QueryClientContext,
-  QueryClientProvider,
-  useQuery,
-} from '@tanstack/react-query'
-import { EntitySchema, RelationSchema } from 'fusefx-modeldescription'
-import { LogicalExpression, PagingParams, SortingField } from 'fusefx-repositorycontract'
+import { EntitySchema } from 'fusefx-modeldescription'
+import { LogicalExpression, SortingField } from 'fusefx-repositorycontract'
+import { TableColors, TableColumn, densityOfRowHeight, formatCellValue, legacyColumnsToDataTable } from './Table'
 import { getParentFilter } from '../../../data/DataSourceService'
-import FunnelIcon from '../../../_Icons/FunnelIcon'
-import DropdownButton from '../../../_Atoms/DropdownButton'
-import LogicalExpressionEditor from '../_Molecules/LogicalExpressionEditor'
-import FilterTagBar from '../_Molecules/FilterTagBar'
 import { EntitySchemaService } from '../../../data/EntitySchemaService'
-import ArrowUturnUpd from '../../../_Icons/ArrowUturnUpd'
-import Tooltip from '../../../_Atoms/Tooltip'
-import ErrorPage from '../../../_Molecules/ErrorScreen'
-import LoadingScreen from '../../../_Molecules/LoadingScreen'
-import SearchBar from '../../../_Molecules/SearchBar'
-import AdjustmentsHorizontalIcon from '../../../_Icons/AdjustmentsHorizontalIcon'
-import QueryLibrary from './QueryLibrary'
 import { IDataSourceManagerWidget } from '../_Templates/IDataSourceManagerWidget'
 import EntityFormModal from './EntityFormModal'
 import { LayoutDescriptionRoot } from '../../../[Move2LayoutDescription]/LayoutDescriptionRoot'
 import { EntityLayout } from '../../../[Move2LayoutDescription]/EntityLayout'
-import { FieldLayout } from '../../../[Move2LayoutDescription]/FieldLayout'
-import { renderCustomAvailableValuesFilter } from '../../../_Molecules/AvailableValuesFilter'
-import ListBulletIcon from '../../../_Icons/ListBulletIcon'
-import ListTreeIcon from '../../../_Icons/ListTreeIcon'
-import ArchiveBoxArrowDown from '../../../_Icons/ArchiveBoxArrowDown'
-import {
-  exportTableToCsv,
-  exportTableToTsv,
-  exportToCsv,
-  exportToTsv,
-  saveFile,
-} from '../../../utils/IoUtils'
-import Menu, { Menu1 } from '../../../_Molecules/Menu'
-import { showDialog2 } from '../../../_Molecules/Dialog'
-import { showNotification } from '../../../_Molecules/Notification'
-import DocumentDuplicate from '../../../_Icons/DocumentDuplicateIcon'
-import DocumentDuplicateIcon from '../../../_Icons/DocumentDuplicateIcon'
-import { beautifyPascalCase, getValue } from '../../../utils/StringUtils'
-import { buildIsInFilter } from '../../../utils/LogicUtils'
-import ColumnSelector from '../_Molecules/ColumnSelector'
+import { exportTableToCsv, exportTableToTsv, exportToCsv, exportToTsv, saveFile } from '../../../utils/IoUtils'
+import { confirmDialog } from '../../../controls/confirmDialog'
+import { showToast } from '../../../controls/Toast'
+import IconButton from '../../../controls/IconButton'
+import MenuButton from '../../../controls/MenuButton'
+import DataSourceTable from '../../../binding/DataSourceTable'
+import { DataSourceTableState } from '../../../binding/useDataSourceTable'
+import { SchemaColumn } from '../../../binding/schemaColumns'
+import { combineExpressions } from '../../../binding/columnFilters'
+import { DataTableRowId } from '../../../controls/dataTableModel'
 
-function loadFilter(): {
-  [entityName: string]: LogicalExpression[]
-} {
+/**
+ * The table of guifad: `DataSourceTable` (FUSE binding, column filters, AND / OR filters as chips,
+ * saved filters, search, column chooser) plus the record commands of guifad (new, copy, delete,
+ * export), the parent filter and the record form. The props are the ones of the former EntityTable.
+ */
+
+// ---------------------------------------------------------------- the filters of the former table
+const FILTER_STORAGE_KEY = 'filterByEntityName'
+
+function loadStoredFilters(): { [entityName: string]: LogicalExpression[] } {
   try {
-    const filterJson: string | null = localStorage.getItem('filterByEntityName')
-    if (!filterJson) return {}
-    const result: any = JSON.parse(filterJson)
+    const json: string | null = localStorage.getItem(FILTER_STORAGE_KEY)
+    if (!json) return {}
+    const result: any = JSON.parse(json)
     return result && typeof result == 'object' && !Array.isArray(result) ? result : {}
   } catch (error) {
     console.warn('Invalid filterByEntityName in localStorage', error)
@@ -63,15 +41,37 @@ function loadFilter(): {
   }
 }
 
-/** true, if the expression was created by the universal search (see getUniversalSearchExpression) */
+/** true, if the expression was created by the former universal search (it is the search field now) */
 function isUniversalSearchExpression(e: LogicalExpression, entitySchema: EntitySchema): boolean {
   if (!e || e.matchAll !== false || (e.subTree && e.subTree.length > 0)) return false
   if (!e.predicates || e.predicates.length == 0) return false
-  const reference: LogicalExpression | null = EntitySchemaService.getUniversalSearchExpression(
-    entitySchema,
-    e.predicates[0].valueSerialized,
-  )
-  return !!reference && JSON.stringify(reference.predicates) == JSON.stringify(e.predicates)
+  try {
+    const reference: LogicalExpression | null = EntitySchemaService.getUniversalSearchExpression(
+      entitySchema,
+      e.predicates[0].valueSerialized,
+    )
+    return !!reference && JSON.stringify(reference.predicates) == JSON.stringify(e.predicates)
+  } catch {
+    return false
+  }
+}
+
+function storedFiltersOf(entitySchema: EntitySchema): LogicalExpression[] {
+  const list: any = loadStoredFilters()[entitySchema.name]
+  return Array.isArray(list)
+    ? list.filter((e: any) => e && typeof e == 'object' && !isUniversalSearchExpression(e, entitySchema))
+    : []
+}
+
+function storeFilters(entityName: string, filters: LogicalExpression[]): void {
+  try {
+    const all = loadStoredFilters()
+    if (filters.length == 0) delete all[entityName]
+    else all[entityName] = filters
+    localStorage.setItem(FILTER_STORAGE_KEY, JSON.stringify(all))
+  } catch {
+    // storage full or blocked: the filters are not remembered
+  }
 }
 
 function getParentSignature(parentSchema: EntitySchema | undefined, parent: any): string {
@@ -84,7 +84,37 @@ function getParentSignature(parentSchema: EntitySchema | undefined, parent: any)
   }
 }
 
-const EntityTable: React.FC<{
+function findEntityLayout(
+  layoutDescription: LayoutDescriptionRoot | undefined,
+  entityName: string,
+): EntityLayout | undefined {
+  return layoutDescription?.entityLayouts?.find((el) => el.entityName == entityName)
+}
+
+/** the text of a cell for the table export */
+function cellText(column: SchemaColumn, value: any, lookupLabel?: string): string {
+  if (value === undefined || value === null) return ''
+  if (lookupLabel !== undefined) return lookupLabel
+  const choice = column.choices?.find((c) => c.value === value || String(c.value) == String(value))
+  if (choice) return choice.label
+  const text: any = formatCellValue(value, column.fieldSchema?.type)
+  return typeof text == 'string' ? text : String(text)
+}
+
+// ---------------------------------------------------------------- icons
+const icon = (d: string) => (
+  <svg viewBox='0 0 16 16' className='h-4 w-4' fill='none' stroke='currentColor' strokeWidth='1.5' aria-hidden='true'>
+    <path d={d} strokeLinecap='round' strokeLinejoin='round' />
+  </svg>
+)
+const PlusIcon = () => icon('M8 3v10M3 8h10')
+const CopyIcon = () => icon('M5.5 5.5h7v7h-7zM3.5 10.5v-7h7')
+const DeleteIcon = () => icon('M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.7 8.5h5.6l.7-8.5')
+const ExportIcon = () => icon('M8 2.5v7M5 6.5l3 3 3-3M3 11v2.5h10V11')
+const ParentIcon = () => icon('M6 10L3 7l3-3M3 7h6.5a3.5 3.5 0 010 7H8')
+const TreeIcon = () => icon('M3 3.5h4M5 3.5v8.5h4M5 8h4M10 8h3M10 12h3')
+
+export interface EntityTableProps {
   dataSourceManagerForNavigations?: IDataSourceManagerWidget
   dataSource: IDataSource
   parentSchema?: EntitySchema | undefined
@@ -96,6 +126,7 @@ const EntityTable: React.FC<{
   onSelectedRecordsChange?: (selectedRecords: any[]) => void
   selectedRecord?: any | null
   onCreateRecord?: () => void
+  /** @deprecated ignored (the look decides) */
   classNameBgToolbar?: string
   enableCrud?: boolean
   enableParentFilter?: boolean
@@ -108,1048 +139,376 @@ const EntityTable: React.FC<{
   reloadTriggerObject?: any
   isParent?: (c: any, p: any) => boolean
   onRecordsChanged?: () => void
+  /** @deprecated ignored (the look decides) */
   tableColors?: TableColors
   minWidthInput?: number
   pageSizes?: number[]
   toolbarItems?: any
-}> = ({
-  dataSourceManagerForNavigations,
-  dataSource,
-  entitySchema,
-  parentSchema,
-  parent,
-  className,
-  onRecordEnter,
-  onSelectedRecordsChange,
-  selectedRecord,
-  onCreateRecord,
-  layoutDescription,
-  classNameBgToolbar,
-  enableCrud = true,
-  enableParentFilter = true,
-  enableQueryEditor = true,
-  formStyleType,
-  formLabelPosition = 'top',
-  enableSearch = true,
-  rowHeight = 1,
-  customColumns = [],
-  reloadTriggerObject,
-  isParent,
-  onRecordsChanged,
-  tableColors,
-  minWidthInput,
-  pageSizes = [10, 20, 50],
-  toolbarItems,
-}) => {
-  return (
-    <EntityTable1
-      dataSourceManagerForNavigations={dataSourceManagerForNavigations}
-      dataSource={dataSource}
-      dataSourcesForm={null}
-      entitySchema={entitySchema}
-      parentSchema={parentSchema}
-      parent={parent}
-      className={className}
-      onRecordEnter={onRecordEnter}
-      onSelectedRecordsChange={onSelectedRecordsChange}
-      selectedRecord={selectedRecord}
-      onCreateRecord={onCreateRecord}
-      layoutDescription={layoutDescription}
-      classNameBgToolbar={classNameBgToolbar}
-      enableCrud={enableCrud}
-      enableParentFilter={enableParentFilter}
-      enableQueryEditor={enableQueryEditor}
-      formStyleType={formStyleType}
-      formLabelPosition={formLabelPosition}
-      enableSearch={enableSearch}
-      customColumns={customColumns}
-      reloadTriggerObject={reloadTriggerObject}
-      rowHeight={rowHeight}
-      isParent={isParent}
-      onRecordsChanged={onRecordsChanged}
-      tableColors={tableColors}
-      minWidthInput={minWidthInput}
-      pageSizes={pageSizes}
-      toolbarItems={toolbarItems}
-    ></EntityTable1>
-  )
 }
-export const EntityTable1: React.FC<{
-  dataSourceManagerForNavigations?: IDataSourceManagerWidget
-  dataSource: IDataSource
-  dataSourcesForm: IDataSource[] | null
-  parentSchema?: EntitySchema | undefined
-  parent?: any
-  layoutDescription?: LayoutDescriptionRoot
-  entitySchema?: EntitySchema
-  className?: string
-  onRecordEnter?: (r: any) => void
-  onSelectedRecordsChange?: (selectedRecords: any[]) => void
-  selectedRecord?: any | null
-  onCreateRecord?: () => void
-  classNameBgToolbar?: string
-  enableCrud?: boolean
-  enableParentFilter?: boolean
-  enableQueryEditor?: boolean
-  enableSearch?: boolean
-  formStyleType?: number
-  formLabelPosition?: 'left' | 'top'
-  rowHeight?: number
-  customColumns?: TableColumn[]
-  reloadTriggerObject?: any
-  isParent?: (c: any, p: any) => boolean
-  onRecordsChanged?: () => void
-  tableColors?: TableColors
-  minWidthInput?: number
-  pageSizes?: number[]
-  toolbarItems?: any
-}> = ({
-  dataSourceManagerForNavigations,
-  dataSource,
-  dataSourcesForm,
-  entitySchema,
-  parentSchema,
-  parent,
-  className,
-  onRecordEnter,
-  onSelectedRecordsChange,
-  selectedRecord,
-  onCreateRecord,
-  layoutDescription,
-  classNameBgToolbar,
-  enableCrud = true,
-  enableParentFilter = true,
-  enableQueryEditor = true,
-  formStyleType,
-  formLabelPosition = 'top',
-  enableSearch = true,
-  rowHeight = 1,
-  customColumns = [],
-  reloadTriggerObject,
-  isParent,
-  onRecordsChanged,
-  tableColors,
-  minWidthInput,
-  pageSizes = [10, 20, 50],
-  toolbarItems,
-}) => {
-  // F-20: the second branch used to drop layoutDescription and classNameBgToolbar; one element for both
-  const table = (
-    <EntityTableInternal
-      dataSourceManagerForNavigations={dataSourceManagerForNavigations}
-      dataSource={dataSource}
-      dataSourcesForm={dataSourcesForm}
-      parentSchema={parentSchema}
-      parent={parent}
-      className={className}
-      onRecordEnter={onRecordEnter}
-      onSelectedRecordsChange={onSelectedRecordsChange}
-      selectedRecord={selectedRecord}
-      onCreateRecord={onCreateRecord}
-      layoutDescription={layoutDescription}
-      classNameBgToolbar={classNameBgToolbar}
-      enableCrud={enableCrud}
-      formStyleType={formStyleType}
-      formLabelPosition={formLabelPosition}
-      enableParentFilter={enableParentFilter}
-      enableQueryEditor={enableQueryEditor}
-      enableSearch={enableSearch}
-      rowHeight={rowHeight}
-      customColumns={customColumns}
-      reloadTriggerObject={reloadTriggerObject}
-      isParent={isParent}
-      onRecordsChanged={onRecordsChanged}
-      tableColors={tableColors}
-      minWidthInput={minWidthInput}
-      pageSizes={pageSizes}
-      toolbarItems={toolbarItems}
-    ></EntityTableInternal>
-  )
-  // one QueryClient per table instance (a new client on every render dropped the query cache)
-  const [ownQueryClient] = useState(() => new QueryClient())
-  const qcc: any = QueryClientContext
-  if (!qcc._currentValue) {
-    return <QueryClientProvider client={ownQueryClient}>{table}</QueryClientProvider>
-  }
-  return table
-}
-const EntityTableInternal: React.FC<{
-  dataSourceManagerForNavigations?: IDataSourceManagerWidget
-  dataSource: IDataSource
-  dataSourcesForm: IDataSource[] | null
-  parentSchema?: EntitySchema | undefined
-  parent?: any
-  layoutDescription?: LayoutDescriptionRoot
-  className?: string
-  onRecordEnter?: (r: any) => void
-  onSelectedRecordsChange?: (selectedRecords: any[]) => void
-  selectedRecord?: any | null
-  onCreateRecord?: () => void
-  classNameBgToolbar?: string
-  enableCrud: boolean
-  enableParentFilter: boolean
-  enableSearch: boolean
-  enableQueryEditor: boolean
-  formStyleType?: number
-  formLabelPosition: 'left' | 'top'
-  rowHeight: number
-  customColumns: TableColumn[]
-  reloadTriggerObject: any
-  isParent?: (c: any, p: any) => boolean
-  onRecordsChanged?: () => void
-  tableColors?: TableColors
-  minWidthInput?: number
-  pageSizes?: number[]
-  toolbarItems?: any
-}> = ({
-  dataSourceManagerForNavigations,
-  dataSource,
-  dataSourcesForm,
-  parentSchema,
-  parent,
-  className,
-  onRecordEnter,
-  onSelectedRecordsChange,
-  selectedRecord,
-  onCreateRecord,
-  layoutDescription,
-  classNameBgToolbar,
-  enableCrud,
-  enableParentFilter,
-  enableQueryEditor,
-  enableSearch,
-  formStyleType,
-  formLabelPosition,
-  rowHeight,
-  customColumns,
-  reloadTriggerObject,
-  isParent,
-  onRecordsChanged,
-  tableColors,
-  minWidthInput,
-  pageSizes = [10, 20, 50],
-  toolbarItems,
-}) => {
-  // const [records, setRecords] = useState<any[]>([])
-  const [selectedRecords, setSelectedRecords] = useState<any[]>([])
-  // const [columns, setColumns] = useState<TableColumn[]>([])
-  const [pagingParams, setPagingParams] = useState<PagingParams>({ pageNumber: 1, pageSize: 50 })
-  const [sortingParamsByEntityName, setSortingParamsByEntityName] = useState<{
-    [entityName: string]: SortingField[]
-  }>({})
-  const [filterByEntityName, setFilterByEntityName] = useState<{
-    [entityName: string]: LogicalExpression[]
-  }>(loadFilter)
-  const [columnFilters, setColumnFilters] = useState<{
-    [columnName: string]: LogicalExpression
-  }>({})
-  const [useParentFilter, setUseParentFilter] = useState(true)
-  const [reloadTrigger, setReloadTrigger] = useState(0)
 
-  const [filterTagsVisible, setFilterTagsVisible] = useState(true)
+const EntityTable: React.FC<EntityTableProps> = (props) => (
+  <EntityTable1 {...props} dataSourcesForm={null}></EntityTable1>
+)
+
+export const EntityTable1: React.FC<
+  Omit<EntityTableProps, 'entitySchema'> & {
+    /** data sources of the record form (default: the data source of the table) */
+    dataSourcesForm: IDataSource[] | null
+    entitySchema?: EntitySchema
+  }
+> = ({
+  dataSourceManagerForNavigations,
+  dataSource,
+  dataSourcesForm,
+  parentSchema,
+  parent,
+  className,
+  onRecordEnter,
+  onSelectedRecordsChange,
+  selectedRecord,
+  onCreateRecord,
+  layoutDescription,
+  enableCrud = true,
+  enableParentFilter = true,
+  enableQueryEditor = true,
+  formStyleType,
+  formLabelPosition = 'top',
+  enableSearch = true,
+  rowHeight = 1,
+  customColumns = [],
+  reloadTriggerObject,
+  isParent,
+  onRecordsChanged,
+  minWidthInput,
+  pageSizes = [10, 20, 50],
+  toolbarItems,
+}) => {
+  const entitySchema: EntitySchema = dataSource.entitySchema!
+  const entityName: string = entitySchema.name
+  const stateRef = useRef<DataSourceTableState | null>(null)
+
+  // ---------------------------------------------------------------- selection
+  const getKey = (r: any): DataTableRowId | null => {
+    try {
+      const key: any = EntitySchemaService.getPrimaryKey(entitySchema, r)
+      if (key === undefined || key === null) return null
+      return typeof key == 'object' ? JSON.stringify(key) : key
+    } catch {
+      return null
+    }
+  }
+  const [selectedRecords, setSelectedRecords] = useState<any[]>(selectedRecord ? [selectedRecord] : [])
+  const selectedSignature: string = selectedRecord ? String(getKey(selectedRecord)) : ''
+  useEffect(() => {
+    setSelectedRecords(selectedRecord ? [selectedRecord] : [])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedSignature])
+  const selectedIds: DataTableRowId[] = selectedRecords
+    .map(getKey)
+    .filter((k): k is DataTableRowId => k !== null)
+  const changeSelection = (records: any[]) => {
+    setSelectedRecords(records)
+    onSelectedRecordsChange?.(records)
+  }
+
+  // ---------------------------------------------------------------- parent filter
+  const [useParentFilter, setUseParentFilter] = useState(true)
+  const parentSignature: string = getParentSignature(parentSchema, parent)
+  const parentFilter: LogicalExpression | null = useMemo(() => {
+    if (!useParentFilter || !dataSourceManagerForNavigations || !parentSchema || !parent) return null
+    try {
+      return getParentFilter(dataSourceManagerForNavigations.getSchemaRoot(), parentSchema, entitySchema, parent)
+    } catch (error) {
+      console.warn('EntityTable: no parent filter', error)
+      return null
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [useParentFilter, dataSourceManagerForNavigations, parentSignature, entitySchema])
+
+  // ---------------------------------------------------------------- custom columns
+  // their own filters (renderFilter gives LogicalExpressions) are part of the fixed filter
+  const [customFilters, setCustomFilters] = useState<{ [fieldName: string]: LogicalExpression }>({})
+  const customTableColumns = useMemo(
+    () =>
+      legacyColumnsToDataTable(customColumns, {
+        serverSorting: true,
+        filtering: true,
+        filterByColumn: customFilters,
+        onColumnFilterChange: (f, c) =>
+          setCustomFilters((current) => {
+            const next = { ...current }
+            if (f) next[c.fieldName] = f
+            else delete next[c.fieldName]
+            return next
+          }),
+        availableRecords: () => stateRef.current?.records ?? [],
+      }),
+    [customColumns, customFilters],
+  )
+  const entityLayout: EntityLayout | undefined = findEntityLayout(layoutDescription, entityName)
+  const columns = useMemo(
+    () =>
+      (generated: SchemaColumn[]): SchemaColumn[] => {
+        const own: SchemaColumn[] = customTableColumns.map((c, i) => ({
+          ...c,
+          fieldName: customColumns[i].fieldName,
+          // a custom column with the key of a field replaces the generated one
+        }))
+        const all: SchemaColumn[] = [
+          ...generated.map((g) => own.find((o) => o.key == g.key) ?? g),
+          ...own.filter((o) => !generated.some((g) => g.key == o.key)),
+        ]
+        const tableFields: string[] | undefined = entityLayout?.tableFields
+        if (!tableFields || tableFields.length == 0) return all
+        // the layout decides the order; own columns not listed there are not shown (as before)
+        return tableFields
+          .map((tf) =>
+            all.find(
+              (c) =>
+                c.fieldName.toLocaleLowerCase() == tf.toLocaleLowerCase() ||
+                c.key.toLocaleLowerCase() == tf.toLocaleLowerCase(),
+            ),
+          )
+          .filter((c): c is SchemaColumn => !!c)
+      },
+    [customTableColumns, customColumns, entityLayout],
+  )
+
+  const fixedFilter: LogicalExpression | null =
+    combineExpressions([parentFilter, ...Object.values(customFilters)]) ?? null
+
+  // ---------------------------------------------------------------- reload from outside
+  const [reloadCounter, setReloadCounter] = useState(0)
+  const lastTrigger = useRef(reloadTriggerObject)
+  useEffect(() => {
+    if (lastTrigger.current === reloadTriggerObject) return
+    lastTrigger.current = reloadTriggerObject
+    setReloadCounter((c) => c + 1)
+  }, [reloadTriggerObject])
+  const reload = () => stateRef.current?.reload()
+
+  // ---------------------------------------------------------------- filters remembered per entity
+  const defaultAdvancedFilters: LogicalExpression[] = useMemo(
+    () => storedFiltersOf(entitySchema),
+    [entitySchema],
+  )
+  const onStateChange = (state: DataSourceTableState) => {
+    const previous: DataSourceTableState | null = stateRef.current
+    stateRef.current = state
+    if (previous && previous.advancedFilters !== state.advancedFilters) {
+      storeFilters(entityName, state.advancedFilters)
+    }
+  }
+
+  // ---------------------------------------------------------------- form
   const [detailsVisible, setDetailsVisible] = useState(false)
   const [isCreation, setIsCreation] = useState(false)
-  // the entity shown in the form modal: created once when the modal opens (not on every render)
   const [formEntity, setFormEntity] = useState<any>(null)
-
-  const [showTree, setShowTree] = useState(true)
-
-  const [hiddenColumnKeys, setHiddenColumnKeys] = useState<string[]>([])
-
-  function forceReload() {
-    setReloadTrigger((r) => r + 1)
-  }
-
-  const entityName: string = dataSource.entitySchema!.name
-
-  // paging, column filters and hidden columns belong to the entity: reset them when the
-  // instance is reused for another entity (e.g. Guifad1 navigating a relation)
-  const [stateEntityName, setStateEntityName] = useState(entityName)
-  // the parent is compared by its key: consumers may pass a new object with every render
-  const parentSignature: string = getParentSignature(parentSchema, parent)
-  const [stateParent, setStateParent] = useState<string>(parentSignature)
-  if (stateEntityName !== entityName) {
-    setStateEntityName(entityName)
-    setStateParent(parentSignature)
-    setPagingParams((pp) => ({ ...pp, pageNumber: 1 }))
-    setColumnFilters({})
-    setHiddenColumnKeys([])
-    setSelectedRecords(selectedRecord ? [selectedRecord] : [])
-    setDetailsVisible(false)
-    setIsCreation(false)
-  } else if (stateParent !== parentSignature) {
-    // another parent: the current page may not exist for it
-    setStateParent(parentSignature)
-    setPagingParams((pp) => (pp.pageNumber == 1 ? pp : { ...pp, pageNumber: 1 }))
-  }
-
-  function resetPageNumber() {
-    setPagingParams((pp) => (pp.pageNumber == 1 ? pp : { ...pp, pageNumber: 1 }))
-  }
-
-  //TODO do this correctly!
-  useEffect(() => {
-    setSelectedRecords(selectedRecord ? [selectedRecord] : [])
-  }, [selectedRecord])
-
-  // universal search: replaces the previous search expression of the entity instead of adding
-  // another one (that combined all searches with AND)
-  function applyUniversalSearch(searchText: string) {
-    const entitySchema: EntitySchema = dataSource.entitySchema!
-    const searchExpression: LogicalExpression | null =
-      searchText && searchText.trim() != ''
-        ? EntitySchemaService.getUniversalSearchExpression(entitySchema, searchText)
-        : null // an empty text removes the search
-    setFilterByEntityName((ofi: { [entityName: string]: LogicalExpression[] }) => {
-      const current: LogicalExpression[] = ofi[entitySchema.name] || []
-      const others: LogicalExpression[] = current.filter(
-        (f) => !isUniversalSearchExpression(f, entitySchema),
-      )
-      if (!searchExpression && others.length == current.length) return ofi
-      return {
-        ...ofi,
-        [entitySchema.name]: searchExpression ? [...others, searchExpression] : others,
-      }
-    })
-    resetPageNumber()
-  }
-
-  useEffect(() => {
-    localStorage.setItem('filterByEntityName', JSON.stringify(filterByEntityName))
-  }, [filterByEntityName])
-
-  // labels of referenced (lookup) entities by entity name and key: FUSE delivers only the
-  // foreign key values, not the navigation objects, so the labels are loaded separately
-  const [lookupLabels, setLookupLabels] = useState<{
-    [entityName: string]: { [key: string]: string }
-  }>({})
-
-  const lookupColumns: { fieldName: string; primaryEntityName: string }[] = useMemo(() => {
-    if (!dataSourceManagerForNavigations) return []
-    const result: { fieldName: string; primaryEntityName: string }[] = []
-    dataSource.entitySchema!.fields.forEach((f) => {
-      const relations: RelationSchema[] = EntitySchemaService.getRelationsByFilter(
-        dataSourceManagerForNavigations.getSchemaRoot(),
-        (r) =>
-          r.foreignEntityName == dataSource.entitySchema!.name && r.foreignKeyIndexName == f.name,
-      )
-      if (relations.length > 0 && relations[0].foreignNavigationName) {
-        result.push({ fieldName: f.name, primaryEntityName: relations[0].primaryEntityName })
-      }
-    })
-    return result
-  }, [dataSource, dataSourceManagerForNavigations])
-
-  const columns: TableColumn[] = useMemo(() => {
-    const entityLayout: EntityLayout | undefined = layoutDescription?.entityLayouts.find(
-      (el) => el.entityName == dataSource.entitySchema!.name,
-    )
-
-    const newColumns: TableColumn[] = dataSource
-      .entitySchema!.fields.filter((f) => {
-        if (!entityLayout) return true
-        if (!entityLayout.tableFields) return true
-        if (entityLayout.tableFields.length == 0) return true
-        return entityLayout.tableFields.includes(f.name)
-      })
-      .map((f) => {
-        const foreignKeyRelations: RelationSchema[] = dataSourceManagerForNavigations
-          ? EntitySchemaService.getRelationsByFilter(
-              dataSourceManagerForNavigations.getSchemaRoot(),
-              (r) =>
-                r.foreignEntityName == dataSource.entitySchema!.name &&
-                r.foreignKeyIndexName == f.name,
-            )
-          : []
-
-        if (dataSourceManagerForNavigations && foreignKeyRelations.length > 0) {
-          const fkRelation: RelationSchema = foreignKeyRelations[0]
-          if (fkRelation.foreignNavigationName && fkRelation.foreignNavigationName != '') {
-            return {
-              label: fkRelation.foreignNavigationName,
-              fieldName: fkRelation.foreignNavigationName,
-              fieldType: f.type,
-              key: fkRelation.foreignNavigationName,
-              onRenderCell: (cellValue, record) => {
-                if (cellValue) {
-                  return (
-                    <div>
-                      {EntitySchemaService.getLabel(
-                        dataSourceManagerForNavigations.getSchemaRoot(),
-                        fkRelation.primaryEntityName,
-                        cellValue,
-                      )}
-                    </div>
-                  )
-                }
-                const foreignKey: any = record ? getValue(record, f.name) : undefined
-                if (foreignKey === undefined || foreignKey === null) return <div></div>
-                const label: string | undefined =
-                  lookupLabels[fkRelation.primaryEntityName]?.[String(foreignKey)]
-                return <div>{label ?? String(foreignKey)}</div>
-              },
-            }
-          }
-        }
-
-        const fieldLayout: FieldLayout | undefined = entityLayout?.fieldLayouts?.find(
-          (fl) => fl.fieldName.toLocaleLowerCase() == f.name.toLocaleLowerCase(),
-        )
-        // value -> label of the known values, calculated once per column (not per cell)
-        const knownValueLabels: Map<string, string> = new Map()
-        const schemaRoot: any = dataSourceManagerForNavigations?.getSchemaRoot()
-        if (schemaRoot) {
-          try {
-            EntitySchemaService.getKnownValues(f, schemaRoot)?.forEach((kv) => {
-              if (!knownValueLabels.has(String(kv.value))) {
-                knownValueLabels.set(String(kv.value), kv.label)
-              }
-            })
-          } catch (error) {
-            console.warn('Invalid known values for', f.name, error)
-          }
-        }
-        return {
-          label: fieldLayout ? fieldLayout.displayLabel : beautifyPascalCase(f.name),
-          fieldName: f.name,
-          fieldType: f.type,
-          key: f.name,
-          sortable: true,
-          onRenderCell: (cellValue) => {
-            if (fieldLayout && fieldLayout.dropdownStaticEntries && cellValue != null) {
-              const entry: string | undefined = fieldLayout.dropdownStaticEntries[cellValue]
-              if (entry) {
-                return <div>{entry}</div>
-              }
-            }
-            if (cellValue !== undefined && cellValue !== null) {
-              const entry: string | undefined = knownValueLabels.get(String(cellValue))
-              if (entry) {
-                return <div>{entry}</div>
-              }
-            }
-            // type aware display (booleans, dates, null) like the Table does without onRenderCell
-            return <div>{formatCellValue(cellValue, f.type)}</div>
-          },
-          renderFilter:
-            f.filterable > 0
-              ? (filter, onFilterChanged, column, availableRecords) =>
-                  renderCustomAvailableValuesFilter(
-                    fieldLayout && fieldLayout.dropdownStaticEntries
-                      ? Object.keys(fieldLayout.dropdownStaticEntries).map(
-                          //TODO_RWE respect labels!
-                          (av) => fieldLayout.dropdownStaticEntries![av],
-                        )
-                      : availableRecords.map((r) => r[f.name]),
-                    filter,
-                    onFilterChanged,
-                    column,
-                  )
-              : undefined,
-        }
-      })
-    customColumns.forEach((cc: TableColumn) => newColumns.push(cc))
-    const sortedColumns: TableColumn[] = []
-    if (entityLayout?.tableFields && entityLayout.tableFields.length > 0) {
-      entityLayout.tableFields.forEach((tf) => {
-        const column: TableColumn | undefined = newColumns.find(
-          (c) => c.fieldName.toLocaleLowerCase() == tf.toLocaleLowerCase(),
-        )
-        if (column) {
-          sortedColumns.push(column)
-        }
-      })
-      return sortedColumns
-    } else {
-      return newColumns
-    }
-    // setColumns(newColumns)
-    // dataSource.getRecords().then((r) => {
-    //   setRecords(r)
-    // })
-  }, [dataSource, dataSourceManagerForNavigations, lookupLabels, layoutDescription, customColumns])
-
-  const visibleColumns = useMemo(
-    () => columns.filter((c) => !hiddenColumnKeys.includes(c.key)),
-    [columns, hiddenColumnKeys],
-  )
-  const getId = useCallback(
-    (e: any) => EntitySchemaService.getPrimaryKey(dataSource.entitySchema!, e),
-    [dataSource],
-  )
-
-  function applyQuery(queries: LogicalExpression[]) {
-    setFilterByEntityName((ofi) => ({ ...ofi, [dataSource.entitySchema!.name]: [...queries] }))
-    resetPageNumber()
-  }
-
-  function buildFilterExpression(): LogicalExpression {
-    const result: LogicalExpression = new LogicalExpression()
-    const filters: LogicalExpression[] = filterByEntityName[dataSource.entitySchema!.name] || []
-    filters.forEach((f) => result.subTree.push(f))
-    if (useParentFilter && dataSourceManagerForNavigations) {
-      const parentFilter: LogicalExpression | null =
-        parentSchema && parent
-          ? getParentFilter(
-              dataSourceManagerForNavigations.getSchemaRoot(),
-              parentSchema,
-              dataSource.entitySchema!,
-              parent,
-            )
-          : null
-      if (parentFilter) {
-        result.subTree.push(parentFilter)
-      }
-    }
-    Object.keys(columnFilters).forEach((c) => {
-      result.subTree.push(columnFilters[c])
-    })
-    return result
-  }
-
-  const { isLoading, error, data } = useQuery({
-    queryKey: [
-      dataSource.entitySchema!.name,
-      pagingParams,
-      sortingParamsByEntityName,
-      reloadTrigger,
-      filterByEntityName,
-      parent,
-      parentSchema,
-      dataSourceManagerForNavigations,
-      useParentFilter,
-      columnFilters,
-      reloadTriggerObject,
-    ],
-    queryFn: () => {
-      try {
-        return dataSource.getRecords(
-          buildFilterExpression(),
-          pagingParams,
-          sortingParamsByEntityName[dataSource.entitySchema!.name],
-        )
-      } catch (error) {
-        console.error('error in getRecords', error)
-        return null
-      }
-    },
-  })
-
-  const data1: any = data
-
-  useEffect(() => {
-    const page: any[] | undefined = data1?.page
-    if (
-      !page ||
-      page.length == 0 ||
-      lookupColumns.length == 0 ||
-      !dataSourceManagerForNavigations
-    ) {
+  const createEntity = (): any =>
+    dataSourcesForm && dataSourcesForm.length > 0
+      ? dataSourcesForm[0].entityFactoryMethod()
+      : dataSource.entityFactoryMethod()
+  const addRecord = () => {
+    if (onCreateRecord) {
+      onCreateRecord()
       return
     }
-    let cancelled = false
-    lookupColumns.forEach((lc) => {
-      const known: { [key: string]: string } = lookupLabels[lc.primaryEntityName] || {}
-      const missingKeys: any[] = []
-      page.forEach((r) => {
-        const k: any = getValue(r, lc.fieldName)
-        if (k === undefined || k === null) return
-        if (String(k) in known) return
-        if (!missingKeys.some((m) => String(m) == String(k))) missingKeys.push(k)
-      })
-      if (missingKeys.length == 0) return
-      const lookupDataSource: IDataSource | null = dataSourceManagerForNavigations.tryGetDataSource(
-        lc.primaryEntityName,
-      )
-      if (!lookupDataSource?.entitySchema) return
-      const keyFields: string[] = EntitySchemaService.getPrimaryKeyProps(
-        lookupDataSource.entitySchema,
-      )
-      if (keyFields.length != 1) return // composite keys: the raw key is shown
-      lookupDataSource
-        .getEntityRefs(buildIsInFilter(keyFields[0], missingKeys), {
-          pageNumber: 1,
-          pageSize: missingKeys.length,
-        })
-        .then((refs) => {
-          if (cancelled || !refs?.page) return
-          setLookupLabels((prev) => {
-            const labels: { [key: string]: string } = { ...(prev[lc.primaryEntityName] || {}) }
-            refs.page.forEach((ref: any) => (labels[String(ref.key)] = ref.label))
-            // remember unresolvable keys too, so they are not requested again
-            missingKeys.forEach((k) => {
-              if (!(String(k) in labels)) labels[String(k)] = String(k)
-            })
-            return { ...prev, [lc.primaryEntityName]: labels }
-          })
-        })
-        .catch((err) => console.warn('Failed to load lookup labels for', lc.primaryEntityName, err))
-    })
-    return () => {
-      cancelled = true
-    }
-  }, [data1, lookupColumns, dataSourceManagerForNavigations])
-
-  // the current page can become empty (e.g. after deleting its last records): go to the last page
-  useEffect(() => {
-    if (!data1 || !Array.isArray(data1.page)) return
-    if (data1.page.length > 0 || pagingParams.pageNumber <= 1 || !(data1.total > 0)) return
-    const lastPage: number = Math.max(1, Math.ceil(data1.total / pagingParams.pageSize))
-    if (lastPage < pagingParams.pageNumber) {
-      setPagingParams((pp) => ({ ...pp, pageNumber: lastPage }))
-    }
-  }, [data1, pagingParams])
-
-  if (error) return <ErrorPage messages={['An error has occurred', error.toString()]}></ErrorPage>
-  function addRecord() {
-    if (!onCreateRecord) {
-      setFormEntity(createEntity())
-      setIsCreation(true)
-      setDetailsVisible(true)
-      return
-    }
-    onCreateRecord()
+    setFormEntity(createEntity())
+    setIsCreation(true)
+    setDetailsVisible(true)
   }
-
-  function openDetails(record: any) {
+  const openDetails = (record: any) => {
     setFormEntity(record ?? createEntity())
     setIsCreation(false)
     setDetailsVisible(true)
   }
 
-  function deleteRecords() {
-    if (selectedRecords.length == 0) {
-      return
-    }
-    showDialog2(
-      'Confirm Deletion',
-      ['Cancel', 'Ok'],
-      <div className='p-2'>{`Are you sure you want to delete ${
-        selectedRecords.length == 1
-          ? 'the selected record'
-          : `the ${selectedRecords.length} selected records`
-      }?`}</div>,
-      (r) => {
-        if (r == 'Ok') {
-          Promise.resolve()
-            .then(() => dataSource.entityDeleteMethod(selectedRecords))
-            .then((r: any) => {
-              setSelectedRecords([])
-              onSelectedRecordsChange && onSelectedRecordsChange([])
-              forceReload()
-              onRecordsChanged && onRecordsChanged()
-              if (r === true) {
-                showNotification('Deletion successful', 'Success')
-              } else {
-                // false: the data source could not delete all of the records
-                showNotification('Not all of the selected records could be deleted', 'Warn')
-              }
-            })
-            .catch((ex: any) => {
-              forceReload()
-              showNotification(`Deletion failed: ${ex?.message ?? ex}`, 'Error')
-            })
-        }
-      },
-    )
+  // ---------------------------------------------------------------- per entity: reset
+  const [stateEntityName, setStateEntityName] = useState(entityName)
+  if (stateEntityName !== entityName) {
+    setStateEntityName(entityName)
+    setSelectedRecords(selectedRecord ? [selectedRecord] : [])
+    setCustomFilters({})
+    setDetailsVisible(false)
   }
 
-  function cloneRecord() {
-    if (!(selectedRecords.length == 1)) return
-    const clonedRecord: any = EntitySchemaService.clone(
-      selectedRecords[0],
-      dataSource.entitySchema!,
-    )
-    dataSource
-      .entityInsertMethod(clonedRecord)
+  // ---------------------------------------------------------------- commands
+  const deleteRecords = () => {
+    const toDelete: any[] = selectedRecords
+    if (toDelete.length == 0) return
+    confirmDialog({
+      title: 'Delete records',
+      message:
+        toDelete.length == 1
+          ? 'Are you sure you want to delete the selected record?'
+          : `Are you sure you want to delete the ${toDelete.length} selected records?`,
+      confirmLabel: 'Delete',
+      danger: true,
+    }).then((confirmed: boolean) => {
+      if (!confirmed) return
+      Promise.resolve()
+        .then(() => dataSource.entityDeleteMethod(toDelete))
+        .then((r: any) => {
+          changeSelection([])
+          reload()
+          onRecordsChanged?.()
+          if (r === true) showToast({ message: 'Deletion successful', level: 'success' })
+          else showToast({ message: 'Not all of the selected records could be deleted', level: 'warning' })
+        })
+        .catch((ex: any) => {
+          reload()
+          showToast({ title: 'Deletion failed', message: `${ex?.message ?? ex}`, level: 'danger' })
+        })
+    })
+  }
+
+  const cloneRecord = () => {
+    if (selectedRecords.length != 1) return
+    const cloned: any = EntitySchemaService.clone(selectedRecords[0], entitySchema)
+    Promise.resolve()
+      .then(() => dataSource.entityInsertMethod(cloned))
       .then(() => {
-        onRecordsChanged && onRecordsChanged()
-        setReloadTrigger((r) => r + 1)
+        onRecordsChanged?.()
+        reload()
       })
-      .catch((ex) => showNotification(`Copying the record failed: ${ex?.message ?? ex}`, 'Error'))
+      .catch((ex: any) =>
+        showToast({ title: 'Copying the record failed', message: `${ex?.message ?? ex}`, level: 'danger' }),
+      )
   }
 
-  function createEntity(): any {
-    if (dataSourcesForm && dataSourcesForm.length > 0) {
-      return dataSourcesForm[0].entityFactoryMethod()
+  const exportData = (kind: 'raw' | 'table', format: 'csv' | 'tsv') => {
+    const state: DataSourceTableState | null = stateRef.current
+    if (!state) return
+    const filter: LogicalExpression = state.expression ?? new LogicalExpression()
+    const sorting: SortingField[] = (state.tableProps.sorting ?? []).map((s) => ({
+      fieldName: state.columns.find((c) => c.key == s.key)?.fieldName ?? s.key,
+      descending: s.descending,
+    }))
+    let result: Promise<Blob>
+    if (kind == 'raw') {
+      result = format == 'csv' ? exportToCsv(dataSource, filter, sorting) : exportToTsv(dataSource, filter, sorting)
     } else {
-      return dataSource.entityFactoryMethod()
+      const visible: SchemaColumn[] = state.columns
+      const tableColumns: TableColumn[] = visible.map((c) => {
+        const custom: TableColumn | undefined = customColumns.find((cc) => cc.key == c.key)
+        return (
+          custom ?? {
+            key: c.key,
+            label: c.headerText ?? (typeof c.header == 'string' ? c.header : c.key),
+            fieldName: c.fieldName,
+            fieldType: c.fieldSchema?.type ?? 'string',
+            onRenderCell: (v: any) => cellText(c, v),
+          }
+        )
+      })
+      result =
+        format == 'csv'
+          ? exportTableToCsv(dataSource, filter, sorting, tableColumns)
+          : exportTableToTsv(dataSource, filter, sorting, tableColumns)
     }
+    result
+      .then((b) => saveFile(b))
+      .catch((ex: any) =>
+        showToast({ title: 'Export failed', message: `${ex?.message ?? ex}`, level: 'danger' }),
+      )
   }
+
+  // ---------------------------------------------------------------- tree
+  const [showTree, setShowTree] = useState(true)
+
+  const toolbar = (
+    <div className='flex items-center gap-1'>
+      {enableCrud && (
+        <>
+          <IconButton size='small' variant='subtle' label='New record' icon={<PlusIcon />} onClick={addRecord} />
+          <IconButton
+            size='small'
+            variant='subtle'
+            label='Copy record'
+            icon={<CopyIcon />}
+            disabled={selectedRecords.length != 1}
+            onClick={cloneRecord}
+          />
+          <IconButton
+            size='small'
+            variant='subtle'
+            label='Delete selected records'
+            icon={<DeleteIcon />}
+            disabled={selectedRecords.length == 0}
+            onClick={deleteRecords}
+          />
+          <MenuButton
+            size='small'
+            variant='subtle'
+            label=''
+            aria-label='Export'
+            title='Export'
+            icon={<ExportIcon />}
+            items={[
+              { label: 'Raw data as CSV', onClick: () => exportData('raw', 'csv') },
+              { label: 'Raw data as TSV', onClick: () => exportData('raw', 'tsv') },
+              { label: 'Table as CSV', onClick: () => exportData('table', 'csv'), separatorBefore: true },
+              { label: 'Table as TSV', onClick: () => exportData('table', 'tsv') },
+            ]}
+          />
+        </>
+      )}
+      {toolbarItems}
+      {isParent && (
+        <IconButton
+          size='small'
+          variant='subtle'
+          label={showTree ? 'Show as list' : 'Show as tree'}
+          icon={<TreeIcon />}
+          pressed={showTree}
+          onClick={() => setShowTree((x) => !x)}
+        />
+      )}
+      {enableParentFilter && parentSchema && parent && (
+        <IconButton
+          size='small'
+          variant='subtle'
+          label={useParentFilter ? 'Disable parent filter' : 'Activate parent filter'}
+          icon={<ParentIcon />}
+          pressed={useParentFilter}
+          onClick={() => setUseParentFilter((x) => !x)}
+        />
+      )}
+    </div>
+  )
 
   return (
     <>
-      <div className='UShell_EntityTable flex flex-col h-full w-full overflow-hidden border-0 border-red-400'>
-        {(enableCrud || enableParentFilter || enableQueryEditor || enableSearch) && (
-          <div
-            className={`UShell_EntityTable_Toolbar 
-            ${classNameBgToolbar || 'bg-toolbar dark:bg-toolbarDark'}
-            border-toolbarBorder dark:border-toolbarBorderDark 
-            rounded-sm border-b flex justify-between items-center my-0 p-0`}
-          >
-            <div className='flex p-1'>
-              {enableCrud && (
-                <div className={`flex justify-end p-0 rounded-md`}>
-                  <button
-                    className='rounded-md p-2 text-green-600 dark:text-green-600 hover:bg-toolbarHover dark:hover:bg-toolbarHoverDark'
-                    onClick={(e) => addRecord()}
-                  >
-                    <PlusCircleIcon></PlusCircleIcon>
-                  </button>
-                  <button
-                    disabled={selectedRecords.length != 1}
-                    className={`rounded-md p-1 ${
-                      selectedRecords.length == 1
-                        ? 'text-green-600 dark:text-green-600 hover:bg-toolbarHover dark:hover:bg-toolbarHoverDark'
-                        : 'cursor-default text-gray-400 dark:text-gray-600'
-                    } `}
-                    onClick={(e) => cloneRecord()}
-                  >
-                    <DocumentDuplicateIcon></DocumentDuplicateIcon>
-                  </button>
-                  <button
-                    disabled={selectedRecords.length == 0}
-                    className={`rounded-md p-2 ${
-                      selectedRecords.length != 0
-                        ? 'text-red-600 dark:text-red-400 hover:bg-toolbarHover dark:hover:bg-toolbarHoverDark'
-                        : 'cursor-default text-gray-400 dark:text-gray-600'
-                    } `}
-                    onClick={(e) => deleteRecords()}
-                  >
-                    <TrashIcon></TrashIcon>
-                  </button>
-                  <DropdownButton
-                    buttonContent={
-                      <div className='hover:bg-toolbarHover dark:hover:bg-toolbarHoverDark p-2 rounded-md'>
-                        <ArchiveBoxArrowDown></ArchiveBoxArrowDown>
-                      </div>
-                    }
-                  >
-                    <div className='bg-menu dark:bg-menuDark p-0 border dark:border-menuBorderDark'>
-                      <Menu1
-                        styleType={1}
-                        direction='Vertical'
-                        menuItems={[
-                          {
-                            id: 'Table_Raw_Export',
-                            label: 'Export Raw Data',
-                            selectable: false,
-                            type: 'SubMenu',
-                            children: [
-                              {
-                                id: 'Table_Raw_Export_Csv',
-                                label: 'Export To Csv',
-                                selectable: false,
-                                type: 'Command',
-                                command: () => {
-                                  exportToCsv(
-                                    dataSource,
-                                    buildFilterExpression(),
-                                    sortingParamsByEntityName[dataSource.entitySchema!.name],
-                                  )
-                                    .then((b) => {
-                                      saveFile(b)
-                                    })
-                                    .catch((ex: any) =>
-                                      showNotification(
-                                        `Export failed: ${ex?.message ?? ex}`,
-                                        'Error',
-                                      ),
-                                    )
-                                },
-                                children: [],
-                              },
-                              {
-                                id: 'Table_Raw_Export_Tsv',
-                                label: 'Export To Tsv',
-                                selectable: false,
-                                type: 'Command',
-                                command: () => {
-                                  exportToTsv(
-                                    dataSource,
-                                    buildFilterExpression(),
-                                    sortingParamsByEntityName[dataSource.entitySchema!.name],
-                                  )
-                                    .then((b) => {
-                                      saveFile(b)
-                                    })
-                                    .catch((ex: any) =>
-                                      showNotification(
-                                        `Export failed: ${ex?.message ?? ex}`,
-                                        'Error',
-                                      ),
-                                    )
-                                },
-                                children: [],
-                              },
-                            ],
-                          },
-                          {
-                            id: 'Table_Table_Export',
-                            label: 'Export Table Data',
-                            selectable: false,
-                            type: 'SubMenu',
-                            children: [
-                              {
-                                id: 'Table_Table_Export_Csv',
-                                label: 'Export To Csv',
-                                selectable: false,
-                                type: 'Command',
-                                command: () => {
-                                  exportTableToCsv(
-                                    dataSource,
-                                    buildFilterExpression(),
-                                    sortingParamsByEntityName[dataSource.entitySchema!.name],
-                                    columns,
-                                  )
-                                    .then((b) => {
-                                      saveFile(b)
-                                    })
-                                    .catch((ex: any) =>
-                                      showNotification(
-                                        `Export failed: ${ex?.message ?? ex}`,
-                                        'Error',
-                                      ),
-                                    )
-                                },
-                                children: [],
-                              },
-                              {
-                                id: 'Table_Table_Export_Tsv',
-                                label: 'Export To Tsv',
-                                selectable: false,
-                                type: 'Command',
-                                command: () => {
-                                  exportTableToTsv(
-                                    dataSource,
-                                    buildFilterExpression(),
-                                    sortingParamsByEntityName[dataSource.entitySchema!.name],
-                                    columns,
-                                  )
-                                    .then((b) => {
-                                      saveFile(b)
-                                    })
-                                    .catch((ex: any) =>
-                                      showNotification(
-                                        `Export failed: ${ex?.message ?? ex}`,
-                                        'Error',
-                                      ),
-                                    )
-                                },
-                                children: [],
-                              },
-                            ],
-                          },
-                        ]}
-                      ></Menu1>
-                    </div>
-                  </DropdownButton>
-                  <ColumnSelector
-                    entityName={dataSource.entitySchema!.name}
-                    columns={columns}
-                    selectedColumnKeys={columns
-                      .filter((c) => !hiddenColumnKeys?.includes(c.key))
-                      .map((c) => c.key)}
-                    onChange={(selected) => {
-                      setHiddenColumnKeys(
-                        columns.filter((c) => !selected.includes(c.key)).map((c) => c.key),
-                      )
-                    }}
-                  />
-                </div>
-              )}
-              {toolbarItems && toolbarItems}
-            </div>
-
-            {isParent && (
-              <div className='flex'>
-                <button
-                  className={`p-1 hover:bg-toolbarHover dark:hover:bg-toolbarHoverDark ${
-                    showTree ? 'text-green-600 dark:text-green-400' : 'text-gray-400'
-                  }`}
-                  onClick={() => setShowTree((x) => !x)}
-                >
-                  <ListTreeIcon></ListTreeIcon>
-                </button>
-              </div>
-            )}
-            <div className={`flex p-1 ${className} rounded-md `}>
-              {enableSearch && (
-                <div className='p-0'>
-                  <SearchBar
-                    key={dataSource.entitySchema!.name} // the search text belongs to the entity
-                    onSearch={(searchText: string) => applyUniversalSearch(searchText)}
-                  ></SearchBar>
-                </div>
-              )}
-
-              {(enableQueryEditor || enableSearch) && (
-                <button
-                  className={`hover:bg-toolbarHover dark:hover:bg-toolbarHoverDark p-1 rounded-md ${
-                    filterByEntityName[dataSource.entitySchema!.name]?.length > 0
-                      ? 'text-green-600'
-                      : ''
-                  }`}
-                  onClick={() => setFilterTagsVisible((x) => !x)}
-                >
-                  <div id='ShowFilterTagsButton'>
-                    <AdjustmentsHorizontalIcon size={5}></AdjustmentsHorizontalIcon>
-                  </div>
-                  <Tooltip targetId='ShowFilterTagsButton'>
-                    <div className='bg-bg1 dark:bg-bg1dark text-textone dark:text-textonedark w-20'>
-                      {filterTagsVisible ? 'Hide Filters' : 'Show Filters'}
-                    </div>
-                  </Tooltip>
-                </button>
-              )}
-              {enableParentFilter && (
-                <button
-                  className={`hover:bg-toolbarHover dark:hover:bg-toolbarHoverDark p-1 rounded-md ${
-                    useParentFilter ? 'text-green-600' : ''
-                  }`}
-                  onClick={() => {
-                    setUseParentFilter((x) => !x)
-                    resetPageNumber()
-                  }}
-                >
-                  <div id='ParentFilterButton'>
-                    <ArrowUturnUpd size={5} className=''></ArrowUturnUpd>
-                  </div>
-                  <Tooltip targetId='ParentFilterButton'>
-                    <div className=' bg-bg1 dark:bg-bg1dark text-textone dark:text-textonedark  w-40'>
-                      {useParentFilter ? 'Disable Parent Filter' : 'Activate Parent Filter'}
-                    </div>
-                  </Tooltip>
-                </button>
-              )}
-            </div>
-          </div>
-        )}
-        <div>
-          {(enableQueryEditor || enableSearch) && filterTagsVisible && (
-            <div className='FilterBar flex justify-between p-1'>
-              <FilterTagBar
-                dataSourceManagerForNavigations={dataSourceManagerForNavigations}
-                className='mb-1 rounded-md'
-                filters={filterByEntityName[dataSource.entitySchema!.name] || []}
-                fkRelations={
-                  dataSourceManagerForNavigations
-                    ? EntitySchemaService.getRelationsByFilter(
-                        dataSourceManagerForNavigations.getSchemaRoot(),
-                        (r) => r.foreignEntityName == dataSource.entitySchema!.name,
-                      )
-                    : []
-                }
-                fields={dataSource.entitySchema!.fields}
-                onUpdateFilters={(uf) => {
-                  setFilterByEntityName((ofi: { [entityName: string]: LogicalExpression[] }) => {
-                    const newF: any = { ...ofi }
-                    newF[dataSource.entitySchema!.name] = uf
-                    return newF
-                  })
-                  resetPageNumber()
-                  // setFilter(uf)
-                }}
-              ></FilterTagBar>
-              {enableQueryEditor && (
-                <div className='flex'>
-                  <DropdownButton
-                    className=''
-                    rightOffset={1}
-                    topOffset={1}
-                    buttonContent={
-                      <FunnelIcon
-                        size={6}
-                        className='hover:bg-tableHover dark:hover:bg-tableHoverDark rounded-sm p-0.5'
-                      ></FunnelIcon>
-                    }
-                    initialOpen={{ o: false }}
-                  >
-                    <div className=''>
-                      <LogicalExpressionEditor
-                        classNameBg='bg-content dark:bg-contentDark'
-                        // classNameBgDark='bg-red-200'
-                        intialExpression={null}
-                        fields={dataSource.entitySchema!.fields}
-                        fkRelations={
-                          dataSourceManagerForNavigations
-                            ? EntitySchemaService.getRelationsByFilter(
-                                dataSourceManagerForNavigations.getSchemaRoot(),
-                                (r) => r.foreignEntityName == dataSource.entitySchema!.name,
-                              )
-                            : []
-                        }
-                        dataSourceManagerForNavigations={dataSourceManagerForNavigations}
-                        onUpdateExpression={(e) => {
-                          setFilterByEntityName(
-                            (ofi: { [entityName: string]: LogicalExpression[] }) => {
-                              const newF: any = { ...ofi }
-                              if (newF[dataSource.entitySchema!.name]) {
-                                newF[dataSource.entitySchema!.name] = [
-                                  ...newF[dataSource.entitySchema!.name],
-                                  e,
-                                ]
-                              } else {
-                                newF[dataSource.entitySchema!.name] = [e]
-                              }
-                              return newF
-                            },
-                          )
-                          resetPageNumber()
-                        }}
-                      ></LogicalExpressionEditor>
-                    </div>
-                  </DropdownButton>
-                  <QueryLibrary
-                    expressions={filterByEntityName[dataSource.entitySchema!.name] || []}
-                    entityName={dataSource.entitySchema!.name}
-                    applySavedQuery={(q: LogicalExpression[]) => applyQuery(q)}
-                  ></QueryLibrary>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-        {!data ? (
-          <LoadingScreen message={'loading ' + dataSource.entitySchema!.name}></LoadingScreen>
-        ) : (
-          <Table
-            className={`overflow-auto h-full ${className}`}
-            columns={visibleColumns}
-            records={data1.page}
-            entityName={dataSource.entitySchema!.name}
-            getId={getId}
-            onRecordEnter={onRecordEnter || ((r) => openDetails(r))}
-            onSelectedRecordsChange={(sr) => {
-              onSelectedRecordsChange && onSelectedRecordsChange(sr)
-              setSelectedRecords(sr)
-            }}
-            selectedRecords={selectedRecords}
-            // selectedRecord={selectedRecords.length > 1 ? null : selectedRecords[0]} //TODO do this correctly!!!
-            pagingParams={pagingParams}
-            totalCount={data1!.total}
-            onPagingParamsChange={(pp) => setPagingParams(pp)}
-            initialSortingParams={sortingParamsByEntityName[dataSource.entitySchema!.name]}
-            onSortingParamsChange={(sp) => {
-              setSortingParamsByEntityName((o) => {
-                const newSp: any = { ...o }
-                newSp[dataSource.entitySchema!.name] = sp
-                return newSp
-              })
-              resetPageNumber()
-            }}
-            rowHeight={rowHeight}
-            initialFilters={columnFilters}
-            onFilterChanged={(filterByColumn: { [c: string]: LogicalExpression }) => {
-              setColumnFilters({ ...filterByColumn })
-              resetPageNumber()
-            }}
-            isParent={isParent}
-            showTree={showTree}
-            tableColors={tableColors}
-            pageSizes={pageSizes}
-          ></Table>
-        )}
+      <div className={`UShell_EntityTable flex h-full w-full flex-col overflow-hidden ${className ?? ''}`}>
+        <DataSourceTable
+          key={entityName}
+          aria-label={entitySchema.namePlural || entitySchema.name}
+          className='min-h-0 flex-1'
+          dataSource={dataSource}
+          dataSourceManager={dataSourceManagerForNavigations}
+          layout={layoutDescription}
+          columns={columns}
+          filter={fixedFilter}
+          reloadKey={reloadCounter}
+          defaultAdvancedFilters={defaultAdvancedFilters}
+          advancedFilter={enableQueryEditor}
+          savedFilters={enableQueryEditor}
+          showSearch={enableSearch}
+          searchMode='filter'
+          defaultPageSize={pageSizes.includes(50) ? 50 : pageSizes[0]}
+          pageSizeOptions={pageSizes}
+          storageKey={'entityTable_' + entityName}
+          selectionMode='multiple'
+          selectedIds={selectedIds}
+          onSelectionChange={(_, selected) => changeSelection(selected)}
+          onRowOpen={onRecordEnter ?? ((r) => openDetails(r))}
+          density={densityOfRowHeight(rowHeight)}
+          isParent={isParent}
+          showTree={showTree}
+          toolbar={toolbar}
+          onStateChange={onStateChange}
+          stickyHeader
+        />
       </div>
       {detailsVisible && (
         <EntityFormModal
@@ -1160,8 +519,8 @@ const EntityTableInternal: React.FC<{
           onChange={() => {
             setDetailsVisible(false)
             setIsCreation(false)
-            forceReload()
-            onRecordsChanged && onRecordsChanged()
+            reload()
+            onRecordsChanged?.()
           }}
           onCancel={() => setDetailsVisible(false)}
           entityLayouts={layoutDescription?.entityLayouts}

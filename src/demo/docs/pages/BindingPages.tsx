@@ -262,6 +262,18 @@ export const DataSourceTablePage = () => (
         description='"Filter" adds a filter built in a FilterBuilder (AND / OR groups, not). Every filter is its own chip: click it to edit or remove it, x removes it. All filters are combined with AND, together with the column filters and the search. "Saved filters" stores all current filters per entity and brings them back as chips.'
       />
     </Section>
+    <Section title='Trees'>
+      <E
+        name='DataSourceTableTree'
+        title='isParent'
+        description='The records of a page as tree (e.g. ParentId): records without parent on the page are roots, parents start expanded.'
+      />
+      <E
+        name='DataSourceTableTreeSwitch'
+        title='showTree'
+        description='false shows the flat list - here switched by a button in the toolbar.'
+      />
+    </Section>
     <Section title='Data volume'>
       <E
         name='DataSourceTableClientSide'
@@ -334,6 +346,8 @@ export const DataSourceTablePage = () => (
           },
           { name: 'filter', type: 'LogicalExpression', description: 'fixed filter (AND)' },
           { name: 'advancedFilter', type: 'boolean', default: 'false', description: 'a "Filter" button that adds filters built with a FilterBuilder (AND / OR groups, Not); one chip per filter (click: edit), all combined with AND' },
+          { name: 'isParent', type: '(child, parent) => boolean', description: 'shows the records of a page as tree; parents start expanded' },
+          { name: 'showTree', type: 'boolean', default: 'true', description: 'with isParent: false shows the flat list' },
           { name: 'defaultAdvancedFilters', type: 'LogicalExpression[]', description: 'initial advanced filters, one chip each (the user can change or remove them)' },
           { name: 'savedFilters', type: 'boolean', default: 'false', description: 'the menu of the filters saved for the entity (SavedFilters)' },
           {

@@ -1,6 +1,7 @@
+/** @deprecated building block of the former guifad Table (now rendered by `DataTable`); not used anymore, kept for compatibility. */
 import { useState, useEffect } from 'react'
 import { LogicalExpression } from 'fusefx-repositorycontract'
-import { TableColumn } from '../../guifad/_Organisms/Table'
+import { TableColumn } from '../../../components/guifad/_Organisms/Table'
 import { EntitySchema, FieldSchema } from 'fusefx-modeldescription'
 import { applyFilter } from '../../../utils/LogicUtils'
 

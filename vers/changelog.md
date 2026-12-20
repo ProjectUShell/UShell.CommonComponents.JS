@@ -8,6 +8,15 @@ This files contains a version history including all changes relevant for semanti
 
 ## Upcoming Changes
 
+ - Breaking Change: `EntityTable` (guifad) is built on `DataSourceTable`: same props, but the look and the toolbar are the ones of the design system (commands as icon buttons, export menu, "Filter" with FilterBuilder, saved filters, search field, column chooser); filters are chips (one per filter, as the former filter tags); `classNameBgToolbar` and `tableColors` are ignored; column filters of the generated columns are the FUSE column filters of `DataSourceTable`; the former universal search entries in `filterByEntityName` are dropped (the search field replaces them)
+ - Breaking Change: `Table` (guifad, path `components/guifad/_Organisms/Table` kept) is a deprecated shell rendered by `DataTable`: same props, `TableColumn` / `TableColors` / `formatCellValue` stay; selection shows check boxes; `classNameHeader` and `tableColors` are ignored
+ - Breaking Change: `LogicalExpressionEditor`, `LogicalExpressionTree`, `RelationEditor`, `FilterTag`, `FilterTagBar`, `QueryLibrary`, `Table2`, `ResizableTable`, `ResizeableTable` moved to `src/_deprecated` as shells on `FilterBuilder` / `SavedFilters` / `DataTable` (same props, the `classNameBg*` props are ignored); the building blocks `components/Table/*` moved to `src/_deprecated/Table` (unused)
+ - New Feature: `DataSourceTable`: `isParent` / `showTree` - the records of a page as tree (parents start expanded); `flatTree(records, isParent)` exported
+ - `PreviewTable` and `ReportTable` render a `DataTable` (report: server sorting by one column and paging as before)
+ - `columnsFromSchema`: keys and identities are shown without thousands separator (2002, not 2.002)
+ - `DataSourceTable`: in narrow tables the own commands keep their width, filter and search wrap below
+ - Docs: `DataSourceTable` section "Trees" (isParent, showTree) on a demo department tree
+
  - New Feature: `FilterBuilder` - conditions in nested AND / OR groups, optionally negated ("Not"), as FUSE-fx `LogicalExpression`; operators and value inputs by field kind (text, number, date, yes/no, known values, lookups with search); incomplete conditions are left out and counted
  - New Feature: filter model `filterGroupToExpression` / `expressionToFilterGroup` (both ways, also older expressions), `operatorsOf`, `filterFieldsOf(columns)`, `describeExpression` (readable text with labels), `lookupOptionsLoader`
  - New Feature: `SavedFilters` (+ `loadSavedFilters`, `storeSavedFilters`) - filters saved per entity in the browser; same storage format as the guifad `QueryLibrary` (`QueryLib_<entity>`), existing saved queries stay available

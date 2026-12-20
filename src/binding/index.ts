@@ -60,3 +60,5 @@ export {
   savedFiltersKey,
 } from './SavedFilters'
 export type { SavedFiltersProps, SavedFilterMap } from './SavedFilters'
+export { flatTree } from './flatTree'
+export type { FlatTree } from './flatTree'

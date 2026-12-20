@@ -1,7 +1,8 @@
+/** @deprecated building block of the former guifad Table (now rendered by `DataTable`); not used anymore, kept for compatibility. */
 import { useState, useEffect } from 'react'
 import { SortingField } from 'fusefx-repositorycontract'
 import { applySorting } from '../../../utils/LogicUtils'
-import { TableColumn } from '../../guifad/_Organisms/Table'
+import { TableColumn } from '../../../components/guifad/_Organisms/Table'
 
 export function useTableSorting(
   columns: TableColumn[],

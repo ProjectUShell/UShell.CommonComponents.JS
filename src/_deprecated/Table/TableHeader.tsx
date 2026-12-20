@@ -1,3 +1,4 @@
+/** @deprecated building block of the former guifad Table (now rendered by `DataTable`); not used anymore, kept for compatibility. */
 import React from 'react'
 import FunnelIcon from '../../_Icons/FunnelIcon'
 import SwitchIcon from '../../_Icons/SwitchIcon'
@@ -5,7 +6,7 @@ import BarsArrowUpIcon from '../../_Icons/BarsArrowUpIcon'
 import BarsArrowDownIcon from '../../_Icons/BarsArrowDownIcon'
 
 import { SortingField, LogicalExpression } from 'fusefx-repositorycontract'
-import { TableColors, TableColumn } from '../guifad/_Organisms/Table'
+import { TableColors, TableColumn } from '../../components/guifad/_Organisms/Table'
 
 export const TableHeader: React.FC<{
   columns: TableColumn[]

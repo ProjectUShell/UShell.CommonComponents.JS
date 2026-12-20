@@ -11,8 +11,8 @@ import TrashIcon from '../_Icons/TrashIcon'
 import CogWheelIcon from '../components/shell-layout/_Icons/CogWheelIcon'
 import XMarkIcon from '../_Icons/XMarkIcon'
 import { FuseDataStore } from '../data/FuseDataStore'
-import ResizableTable from '../components/guifad/_Organisms/ResizableTable'
-import ResizableTable2 from '../components/guifad/_Organisms/ResizeableTable'
+import ResizableTable from '../_deprecated/ResizableTable'
+import ResizableTable2 from '../_deprecated/ResizeableTable'
 import ColorDemo from './ColorDemo'
 import {
   activateItem,

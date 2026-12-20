@@ -236,6 +236,13 @@ export function columnsFromSchema<T = any>(
       // primary keys that are guids are technical noise: available in the column chooser
       defaultHidden: type == 'guid' && primaryKey.length == 1 && primaryKey[0] == f.name,
     }
+    // keys and identities are numbers, not amounts: no thousands separator (2002, not 2.002)
+    if (
+      type == 'integer' &&
+      (primaryKey.some((k) => lower(k) == lower(f.name)) || f.dbGeneratedIdentity)
+    ) {
+      column.formatOptions = { useGrouping: false }
+    }
     if (relation) {
       const entityName: string = relation.primaryEntityName
       column.render = (value: unknown) =>

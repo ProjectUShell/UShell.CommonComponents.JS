@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { LogicalExpression } from 'fusefx-repositorycontract'
 import { IDataSource } from 'ushell-modulebase'
 import DataTable, { DataTableProps } from '../controls/DataTable'
@@ -9,6 +9,8 @@ import FilterBuilder from './FilterBuilder'
 import SavedFilters from './SavedFilters'
 import { columnFiltersToExpression } from './columnFilters'
 import { cx } from '../controls/controlStyles'
+import { DataTableRowId } from '../controls/dataTableModel'
+import { flatTree } from './flatTree'
 import {
   DataSourceTableState,
   UseDataSourceTableOptions,
@@ -56,6 +58,13 @@ export interface DataSourceTableProps<T = any>
   advancedFilter?: boolean
   /** the menu of the filters the user saved for the entity (default false) */
   savedFilters?: boolean
+  /**
+   * shows the records of a page as tree: `isParent(child, parent)` (e.g. `c.ParentId == p.Id`);
+   * records without parent on the page are roots, parents start expanded
+   */
+  isParent?: (child: T, parent: T) => boolean
+  /** with `isParent`: false shows the flat list (default true) */
+  showTree?: boolean
 }
 
 /**
@@ -96,6 +105,8 @@ function DataSourceTable<T = any>(props: DataSourceTableProps<T>): React.ReactEl
     toolbar,
     onStateChange,
     columnChooser = true,
+    isParent,
+    showTree = true,
     'aria-label': ariaLabel,
     ...tableProps
   } = props
@@ -165,8 +176,9 @@ function DataSourceTable<T = any>(props: DataSourceTableProps<T>): React.ReactEl
   const bar: React.ReactNode = hasToolbar ? (
     <div className='flex flex-col gap-1.5'>
       {(ownToolbar || showSearch || showTools) && (
-        <div className='flex min-w-0 items-center gap-2'>
-          <div className='min-w-0 flex-1'>{ownToolbar}</div>
+        <div className='flex min-w-0 flex-wrap items-center gap-2'>
+          {/* narrow tables: the own commands keep their width, filter and search wrap below */}
+          <div className='min-w-fit flex-1'>{ownToolbar}</div>
           {advancedFilter && (
             <Popover
               open={filterOpen}
@@ -346,6 +358,17 @@ function DataSourceTable<T = any>(props: DataSourceTableProps<T>): React.ReactEl
     </div>
   ) : undefined
 
+  // tree of the page: parents start expanded, collapsed ones are remembered
+  const pageRecords: T[] = state.tableProps.records
+  const tree = useMemo(
+    () => (isParent && showTree ? flatTree<T>(pageRecords, isParent) : null),
+    [pageRecords, isParent, showTree],
+  )
+  const [collapsed, setCollapsed] = useState<DataTableRowId[]>([])
+  const parentIds: DataTableRowId[] = tree
+    ? tree.parents.map((p) => state.tableProps.getRowId!(p, pageRecords.indexOf(p)))
+    : []
+
   const filtered: boolean = chipCount > 0 || !!state.search.trim()
   return (
     <DataTable<T>
@@ -354,6 +377,15 @@ function DataSourceTable<T = any>(props: DataSourceTableProps<T>): React.ReactEl
       emptyTitle={filtered ? 'No records match the filter' : 'No records'}
       {...tableProps}
       {...state.tableProps}
+      {...(tree
+        ? {
+            records: tree.roots,
+            getChildren: tree.getChildren,
+            expandedIds: parentIds.filter((id) => !collapsed.includes(id)),
+            onExpandedChange: (ids: DataTableRowId[]) =>
+              setCollapsed(parentIds.filter((id) => !ids.includes(id))),
+          }
+        : {})}
       toolbar={bar}
     />
   )

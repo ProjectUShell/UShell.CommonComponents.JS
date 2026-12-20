@@ -219,6 +219,9 @@ describe('columnsFromSchema', () => {
     expect(byKey('BirthDate').header).toBe('Birth Date')
     expect(byKey('BirthDate').filterKind).toBe('datetime')
     expect(byKey('CountryId').header).toBe('Country')
+    // keys are shown without thousands separator
+    expect(byKey('Id').formatOptions).toEqual({ useGrouping: false })
+    expect(byKey('CountryId').formatOptions).toBeUndefined()
     expect(byKey('CountryId').filterKind).toBe('lookup')
     expect(byKey('CountryId').render!(49, {}, {} as any)).toBe('Germany')
     expect(byKey('Kind').filterKind).toBe('choice')

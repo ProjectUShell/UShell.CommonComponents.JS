@@ -81,6 +81,12 @@ export const demoSchema: SchemaRoot = {
       ],
       [{ name: 'FK_Country', unique: false, memberFieldNames: ['CountryId'] }],
     ),
+    entity('Department', 'Departments', [
+      f('Id', 'Int32', { required: true }),
+      f('Name', 'String', { identityLabel: true, required: true }),
+      f('ParentId', 'Int32'),
+      f('Budget', 'Decimal'),
+    ]),
   ],
   relations: [
     {
@@ -110,6 +116,16 @@ export const demoSchema: SchemaRoot = {
     },
   ],
 } as any
+
+const departments = [
+  { Id: 1, Name: 'Management', ParentId: null, Budget: 120000 },
+  { Id: 2, Name: 'Sales', ParentId: 1, Budget: 80000 },
+  { Id: 3, Name: 'Sales North', ParentId: 2, Budget: 30000 },
+  { Id: 4, Name: 'Sales South', ParentId: 2, Budget: 35000 },
+  { Id: 5, Name: 'Engineering', ParentId: 1, Budget: 150000 },
+  { Id: 6, Name: 'Platform', ParentId: 5, Budget: 70000 },
+  { Id: 7, Name: 'Facilities', ParentId: null, Budget: 20000 },
+]
 
 const countries = [
   { id: 1, name: 'Germany', isoCode: 'DE' },
@@ -190,6 +206,7 @@ export function useDemoDatabase(): LocalStoreDataSourceManager {
     demoManager = new LocalStoreDataSourceManager(demoSchema, 'docs-binding')
     ;(demoManager.tryGetDataSource('Country') as any).setAllRecords(countries)
     ;(demoManager.tryGetDataSource('Customer') as any).setAllRecords(demoCustomers())
+    ;(demoManager.tryGetDataSource('Department') as any).setAllRecords(departments)
     return demoManager
   }, [])
 }
@@ -910,3 +927,40 @@ export function DataSourceTableAdvancedFilter() {
   )
 }
 // #endregion DataSourceTableAdvancedFilter
+
+// #region DataSourceTableTree
+export function DataSourceTableTree() {
+  const dataStore = useDemoDatabase()
+  return (
+    <DataSourceTable
+      dataSource={dataStore.tryGetDataSource('Department')}
+      dataSourceManager={dataStore}
+      defaultPageSize={20}
+      // the records of a page as tree: parents start expanded
+      isParent={(child: any, parent: any) => child.ParentId == parent.Id}
+    />
+  )
+}
+// #endregion DataSourceTableTree
+
+// #region DataSourceTableTreeSwitch
+export function DataSourceTableTreeSwitch() {
+  const dataStore = useDemoDatabase()
+  const [showTree, setShowTree] = useState(false)
+  return (
+    <DataSourceTable
+      dataSource={dataStore.tryGetDataSource('Department')}
+      dataSourceManager={dataStore}
+      defaultPageSize={20}
+      isParent={(child: any, parent: any) => child.ParentId == parent.Id}
+      // false: the flat list (e.g. switched by the user)
+      showTree={showTree}
+      toolbar={
+        <Button size='small' variant='secondary' onClick={() => setShowTree((x) => !x)}>
+          {showTree ? 'Show as list' : 'Show as tree'}
+        </Button>
+      }
+    />
+  )
+}
+// #endregion DataSourceTableTreeSwitch
