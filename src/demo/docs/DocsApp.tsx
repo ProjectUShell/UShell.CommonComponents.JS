@@ -20,6 +20,7 @@ import * as nav from './pages/NavigationPages'
 import * as layout from './pages/LayoutPages'
 import * as data from './pages/DataPages'
 import * as binding from './pages/BindingPages'
+import * as forms from './pages/FormPages'
 import AccordionDoc from '../AccordionDoc'
 import AccordionMenuDoc from '../AccordionMenuDoc'
 import DialogDoc from '../DialogDoc'
@@ -321,6 +322,20 @@ const entries: DocEntry[] = [
     section: 'Binding data',
     status: 'new',
     render: () => <binding.LookupSelectPage />,
+  },
+  {
+    id: 'data-source-form',
+    title: 'DataSourceForm',
+    section: 'Binding data',
+    status: 'new',
+    render: () => <forms.DataSourceFormPage />,
+  },
+  {
+    id: 'use-data-source-form',
+    title: 'useDataSourceForm',
+    section: 'Binding data',
+    status: 'new',
+    render: () => <forms.UseDataSourceFormPage />,
   },
   {
     id: 'use-data-source-table',

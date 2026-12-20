@@ -8,6 +8,10 @@ This files contains a version history including all changes relevant for semanti
 
 ## Upcoming Changes
 
+ - New Feature: `DataSourceForm` - a complete form for one record of an `IDataSource` (FUSE-fx repository, local store): fields and sections (layout partitions as cards, tabs, accordion or headings) from schema and layout, 1 / 2 / 3 / auto columns, labels top or left, lookups (`LookupSelect`, optional "New ..."), load by `recordKey` or edit a `record`, new records with schema defaults and `defaultValues`, Save / Create / Discard / Cancel (with prompt), Ctrl+S, validation (schema, layout, own rules) with focus on the first error, server errors at the field (ASP.NET validation problem) or above the form, read only, `renderControl`, `fields` overrides, warning before leaving with unsaved changes
+ - New Feature: `useDataSourceForm` (the binding as hook: values, dirty fields, errors, setability, save / reset / newRecord / load / confirmDiscard), `SchemaFieldControl` (the control of a schema field), `fieldsFromSchema`, `sectionsFromLayout`, `validateFieldValue`, `fieldErrorsOf`, `propertyKeyOf`
+ - Docs: pages `DataSourceForm` (20 examples on a local demo entity with every field kind) and `useDataSourceForm`
+
  - New Feature: `LookupSelect` - selects one or several entries of another entity (foreign key) from a data source (`getEntityRefs`): loads when opened, searches on the server, "Load more", resolves the labels of selected keys that are not loaded, fixed `filter`, `onCreateNew` ("New ..." selects the created entry), `copyPaste` / `showSelectAll` in multiple mode
  - New Feature: `CheckboxGroup` - several choices out of a few visible options (values in option order, horizontal, "Select all" / "None", scrolling, FormField states)
  - New Feature: `Select` (multiple): `copyPaste` + `valueSeparator` (paste a list of values or labels - e.g. an Excel column - to select them, "Copy" copies the selected values) and `showSelectedOnlyToggle`
