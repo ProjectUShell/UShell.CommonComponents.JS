@@ -52,7 +52,7 @@ const DropdownMultiSelect: React.FC<{
   disabled = false,
   topOffset,
   bottomOffset,
-  styleType = 0,
+  styleType,
   classNameInput,
   classNameBg,
   classNameHoverBg,

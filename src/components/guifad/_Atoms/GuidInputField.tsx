@@ -24,7 +24,7 @@ const GuidInputField: React.FC<{
   classNameBg,
   classNameHoverBg,
   classNameHoverBgDark,
-  styleType = 0,
+  styleType,
   hasErrors,
   placeholder,
 }) => {

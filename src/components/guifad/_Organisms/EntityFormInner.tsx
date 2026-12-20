@@ -73,7 +73,7 @@ const EntityFormInner: React.FC<{
   classNameInputHoverBgDark,
   classNameDropdownBg,
   classNameDropdownHoverBg,
-  styleType = 0,
+  styleType,
   isCreation,
   onValidationChanged,
   minWidthInput,

@@ -237,8 +237,8 @@
   color: var(--us-fg);
   border-style: solid;
   border-color: var(--us-input-border);
-  border-width: var(--us-input-border-width);
-  border-bottom-width: var(--us-input-border-bottom-width);
+  border-width: var(--us-input-border-width) var(--us-input-border-width)
+    var(--us-input-border-bottom-width);
   border-radius: var(--us-radius-control);
 }
 /* visible keyboard focus in the primary color */

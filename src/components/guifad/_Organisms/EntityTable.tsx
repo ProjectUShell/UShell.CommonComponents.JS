@@ -128,7 +128,7 @@ const EntityTable: React.FC<{
   enableCrud = true,
   enableParentFilter = true,
   enableQueryEditor = true,
-  formStyleType = 0,
+  formStyleType,
   formLabelPosition = 'top',
   enableSearch = true,
   rowHeight = 1,
@@ -220,7 +220,7 @@ export const EntityTable1: React.FC<{
   enableCrud = true,
   enableParentFilter = true,
   enableQueryEditor = true,
-  formStyleType = 0,
+  formStyleType,
   formLabelPosition = 'top',
   enableSearch = true,
   rowHeight = 1,
@@ -290,7 +290,7 @@ const EntityTableInternal: React.FC<{
   enableParentFilter: boolean
   enableSearch: boolean
   enableQueryEditor: boolean
-  formStyleType: number
+  formStyleType?: number
   formLabelPosition: 'left' | 'top'
   rowHeight: number
   customColumns: TableColumn[]
@@ -318,7 +318,7 @@ const EntityTableInternal: React.FC<{
   enableParentFilter,
   enableQueryEditor,
   enableSearch,
-  formStyleType = 0,
+  formStyleType,
   formLabelPosition,
   rowHeight,
   customColumns,

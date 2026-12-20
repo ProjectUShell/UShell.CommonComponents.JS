@@ -1,6 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react'
 
-import './demo.css'
+// styles: see docs/DocsApp (demo.css)
 import ShellLayout from '../components/shell-layout/_Templates/ShellLayout'
 import Guifad from '../components/guifad/_Templates/Guifad'
 import GuifadFuse from '../components/guifad/_Templates/GuifadFuse'

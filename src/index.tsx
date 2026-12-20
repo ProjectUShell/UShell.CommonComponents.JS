@@ -84,7 +84,6 @@ export { default as Dialog, showDialog, showDialog2 } from './_Molecules/Dialog'
 export type { DialogResult } from './_Molecules/Dialog'
 export { showNotification, showNotification1 } from './_Molecules/Notification'
 export type { NotificationLevel } from './_Molecules/Notification'
-export { default as Tooltip } from './_Atoms/Tooltip'
 export { default as LoadingScreen } from './_Molecules/LoadingScreen'
 export { default as ErrorScreen } from './_Molecules/ErrorScreen'
 // data
@@ -159,3 +158,12 @@ export type {
   UShellThemeOptions,
   UShellCiDescription,
 } from './theming/UShellTheme'
+
+// ---- controls (design system building blocks)
+export * from './controls'
+export { default as Popover } from './controls/Popover'
+export type { PopoverProps } from './controls/Popover'
+export { default as MenuButton, MenuList } from './controls/MenuButton'
+export type { MenuButtonProps, MenuItem as MenuButtonItem } from './controls/MenuButton'
+export { default as SplitButton } from './controls/SplitButton'
+export type { SplitButtonProps } from './controls/SplitButton'

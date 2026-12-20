@@ -43,7 +43,7 @@ const EntityFormModal: React.FC<{
   classNameInputHoverBgDark,
   classNameDropdownBg,
   classNameDropdownHoverBg,
-  styleType = 0,
+  styleType,
   uow,
   persistUow,
   isCreation,

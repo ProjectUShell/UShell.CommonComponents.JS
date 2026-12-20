@@ -24,7 +24,7 @@ const BoolInputField: React.FC<{
   setCurrentValue,
   onValueChange,
   disabled,
-  styleType = 0,
+  styleType,
   classNameBg,
   classNameHoverBg,
   classNameHoverBgDark,

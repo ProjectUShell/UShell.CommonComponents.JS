@@ -8,6 +8,12 @@ This files contains a version history including all changes relevant for semanti
 
 ## Upcoming Changes
 
+ - New Feature: design system controls built only from the design tokens (follow look, primary color, density, dark mode; keyboard and ARIA): `Button`, `IconButton`, `MenuButton`, `SplitButton`, `Popover`, `Tooltip`, `FormField`, `TextInput`, `TextArea`, `NumberInput` (locale formatting, units, min/max/step), `DateInput`, `Checkbox`, `Switch`, `RadioGroup`, `Select` (single/multiple, search, groups, chips, select all, footer), `Spinner`
+ - New Feature: developer documentation (`npm run demo`, static build `npm run demo:build`): pages per component with description, live examples with source code, props tables, guidelines, keyboard support; theme bar for look, primary color, density and dark mode; theming, design tokens and migration pages
+ - `DropdownSelect`, `DropdownButton`, `MultiButton`, `Tooltip` and `Tooltip2` are deprecated: thin shells with the same props over `Select`, `Popover`/`MenuButton`, `SplitButton` and `Tooltip` (DropdownSelect search now matches anywhere in the label)
+ - Legacy inputs (`InputField`, `BoolInputField`, `GuidInputField`, `MultiInputField`, `DropdownMultiSelect`) are styled by the selected look; `styleType`/`classNameBg`/`classNameHoverBg` are deprecated but still override when set explicitly (no internal default `styleType = 0` anymore)
+ - Positioning of tooltips, menus and lists via `@floating-ui/react`
+ - Fix: the shell sets the color mode on `<html>`, so lists, menus and tooltips rendered in portals follow dark mode
  - New Feature: 4 selectable looks (`business` default, `dense`, `minimal`, `soft`), configurable primary color (`--ushell-primary`, default blue, all shades derived), density (`normal`/`compact`) - via attributes/CSS, `applyUShellTheme`, a product CI description (`UShellCiDescription`, `resolveUShellTheme`) or by the user in the shell settings (look, primary color, density, reset)
  - New Feature: semantic design tokens (`bg-surface`, `text-fg-muted`, `border-border`, `bg-primary`, `bg-danger-subtle`, `h-control`, `rounded-panel`, `shadow-overlay`, ...) and helpers `ushell-input`, `ushell-focus`; legacy tokens follow the selected look
  - Breaking Change: theme split into `dist/theme.css` (token names, for every Tailwind build incl. modules) and `dist/looks.css` (values, imported once by the page); a page that imports only `theme.css` must add `looks.css`. The token `primary` now is the brand color of the theme

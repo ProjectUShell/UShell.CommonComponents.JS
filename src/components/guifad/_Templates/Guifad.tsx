@@ -33,7 +33,7 @@ const Guifad: React.FC<{
   layoutDescription = { entityLayouts: [], semanticVersion: '0', timestampUtc: '0' },
   uow,
   persistUow,
-  formStyleType = 0,
+  formStyleType,
   labelPosition = 'top',
   classNameContent = 'bg-content dark:bg-contentDark',
   classNameAside = 'bg-navigation dark:bg-navigationDark',

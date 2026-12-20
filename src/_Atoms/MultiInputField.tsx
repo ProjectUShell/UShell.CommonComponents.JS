@@ -24,7 +24,7 @@ const MultiInputField: React.FC<{
   forceFocus,
   topOffset,
   bottomOffset,
-  styleType = 0,
+  styleType,
   classNameBg,
   classNameHoverBg,
   classNameHoverBgDark,

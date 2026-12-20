@@ -68,6 +68,11 @@ const ShellLayout: React.FC<{
       primaryColor: effectiveTheme.primaryColor,
     })
   }, [effectiveTheme])
+  // color mode also on <html>: overlays rendered in portals (lists, menus, tooltips) and the page
+  // background follow it, not only the shell container
+  useEffect(() => {
+    applyUShellTheme({ colorMode: shellSettings.colorMode == ColorMode.Dark ? 'dark' : 'light' })
+  }, [shellSettings.colorMode])
 
   function updateShellSettings(changes: Partial<ShellSettings>) {
     setShellSettings((ss) => {

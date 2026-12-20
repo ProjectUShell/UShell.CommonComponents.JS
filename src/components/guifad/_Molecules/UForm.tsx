@@ -42,7 +42,7 @@ const UForm: React.FC<{
   classNameInputHoverBgDark,
   classNameDropdownBg,
   classNameDropdownHoverBg,
-  styleType = 0,
+  styleType,
   readOnly = false,
   isCreation = false,
   onValidationChanged,

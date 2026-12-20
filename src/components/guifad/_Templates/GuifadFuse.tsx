@@ -24,7 +24,7 @@ const GuifadFuse: React.FC<{
   rootEntityName,
   layoutDescription,
   record,
-  formStyleType = 0,
+  formStyleType,
   labelPosition = 'top',
 }) => {
   const [dataStore, setDataStore] = useState<FuseDataStore | null | undefined>(undefined)

@@ -46,7 +46,7 @@ const Guifad1: React.FC<{
   enterRecord,
   uow,
   persistUow,
-  formStyleType = 0,
+  formStyleType,
   labelPosition = 'top',
   classNameContent = 'bg-content dark:bg-contentDark',
   classNameAside = 'bg-navigation dark:bg-navigationDark',

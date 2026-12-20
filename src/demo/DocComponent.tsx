@@ -1,9 +1,10 @@
-import React, { useState } from 'react'
+import React from 'react'
+import { Example, Prose } from './docs/docsKit'
 
-// const useDidMount = require('!!raw-loader!./TableDemoBasic')
-// const useDidMount = 'asd'
-// const useDidMount = raw('./ColorDemo')
-
+/**
+ * Page of the older playground examples (title, explanation, demos with source code), now in the
+ * layout of the documentation (docs/docsKit).
+ */
 const DocComponent: React.FC<{
   title: string
   subTitle: string
@@ -16,67 +17,22 @@ const DocComponent: React.FC<{
   }[]
 }> = ({ title, subTitle, explanation, demos }) => {
   return (
-    <div className='flex flex-col m-4 px-1 w-full overflow-y-auto'>
-      <div className='flex flex-col pb-4 mb-5 gap-2 border-b border-bg6 dark:border-bg4dark'>
-        <h1 className='text-2xl font-bold'>{title}</h1>
-        <h2>{subTitle}</h2>
-      </div>
-      <div className='mb-4'>{explanation}</div>
-      {demos.map((d) => (
-        <DocSubComponent key={d.demoTitle} demo={d}></DocSubComponent>
+    <div className='flex w-full flex-col gap-8'>
+      <header className='flex flex-col gap-2 border-b border-border pb-6'>
+        <div className='flex items-center gap-3'>
+          <h1 className='m-0 text-3xl font-semibold tracking-tight text-fg'>{title}</h1>
+          <span className='rounded-control bg-surface-sunken px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-fg-muted'>
+            legacy
+          </span>
+        </div>
+        <p className='m-0 text-base text-fg-muted'>{subTitle}</p>
+      </header>
+      <Prose>{typeof explanation == 'string' ? <p>{explanation}</p> : explanation}</Prose>
+      {demos.map((d, i) => (
+        <Example key={i} title={d.demoTitle} description={d.demoExplanation} code={d.sourceCode} layout='free'>
+          {d.demoComponent}
+        </Example>
       ))}
-    </div>
-  )
-}
-
-const DocSubComponent: React.FC<{
-  demo: {
-    demoTitle: string
-    demoExplanation: string
-    demoComponent: JSX.Element
-    sourceCode: string
-  }
-}> = ({ demo }) => {
-  const [showCode, setShowCode] = useState(false)
-
-  return (
-    <div key={demo.demoTitle} className='flex flex-col gap-2 my-4'>
-      <h1 className='text-xl font-bold'>{demo.demoTitle}</h1>
-      <h2>{demo.demoExplanation}</h2>
-      <div className='border border-bg8 dark:border-bg8dark rounded-md p-2 bg-bg4 dark:bg-bg4dark'>
-        <div className=''>{demo.demoComponent}</div>
-      </div>
-      {!showCode && (
-        <div className='border border-bg8 dark:border-bg8dark rounded-md p-2 bg-bg4 dark:bg-bg4dark flex flex-col'>
-          <div>
-            <button
-              className='float-end hover:bg-bg7 dark:hover:bg-bg7dark p-1 rounded-sm m-1'
-              onClick={() => setShowCode((c) => !c)}
-            >
-              {showCode ? 'Hide Code' : 'Show Code'}
-            </button>
-          </div>
-        </div>
-      )}
-      {showCode && (
-        <div className='border border-bg8 dark:border-bg8dark rounded-md p-2 bg-bg4 dark:bg-bg4dark flex flex-col'>
-          <div className='flex gap-1 justify-end'>
-            <button
-              className='float-end hover:bg-bg7 dark:hover:bg-bg7dark p-1 rounded-sm m-1'
-              onClick={() => navigator.clipboard.writeText(demo.sourceCode)}
-            >
-              Copy
-            </button>
-            <button
-              className='float-end hover:bg-bg7 dark:hover:bg-bg7dark p-1 rounded-sm m-1'
-              onClick={() => setShowCode((c) => !c)}
-            >
-              {showCode ? 'Hide Code' : 'Show Code'}
-            </button>
-          </div>
-          <code className='text-wrap whitespace-break-spaces'>{demo.sourceCode}</code>
-        </div>
-      )}
     </div>
   )
 }

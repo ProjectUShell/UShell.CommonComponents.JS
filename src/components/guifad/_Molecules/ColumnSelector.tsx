@@ -62,8 +62,6 @@ const ColumnSelector: React.FC<ColumnSelectorProps> = ({
           localStorage.setItem(getStorageKey(entityName), JSON.stringify(selected))
           onChange(selected)
         }}
-        styleType={1}
-        classNameBg='bg-content dark:bg-contentDark'
       />
     </div>
   )

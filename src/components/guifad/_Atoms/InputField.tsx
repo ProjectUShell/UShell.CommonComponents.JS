@@ -12,6 +12,8 @@ import XMarkIcon from '../../../_Icons/XMarkIcon'
 import RevertIcon from '../../../_Icons/RevertIcon'
 import ArrowUturnLeftIcon from '../../../_Icons/ArrowUturnLeftIcon'
 import { newGuid } from '../../../utils/Guid'
+import { toDateInputValue } from '../../../controls/DateInput'
+import { cx, inputBorderWidthClassName } from '../../../controls/controlStyles'
 
 const enum InputFieldType {
   Input = 0,
@@ -23,22 +25,7 @@ const enum InputFieldType {
   Unit = 6,
 }
 
-/**
- * Value for an <input type="date">: 'YYYY-MM-DD' in local time.
- * Strings starting with a date are taken as they are (toISOString() would convert to UTC and
- * shift the day), Date objects are read with the local getters, invalid dates give undefined.
- */
-export function toDateInputValue(value: any): string | undefined {
-  if (value === undefined || value === null || value === '') return undefined
-  if (typeof value == 'string') {
-    const m: RegExpMatchArray | null = value.match(/^(\d{4}-\d{2}-\d{2})/)
-    if (m) return m[1]
-  }
-  const d: Date = value instanceof Date ? value : new Date(value)
-  if (Number.isNaN(d.getTime())) return undefined
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${String(d.getFullYear()).padStart(4, '0')}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-}
+export { toDateInputValue }
 
 const InputField: React.FC<{
   label: string | null
@@ -87,7 +74,7 @@ const InputField: React.FC<{
   classNameDropdownBg,
   classNameDropdownHoverBg,
   multiLine = false,
-  styleType = 0,
+  styleType,
   readOnly = false,
   isCreation = false,
   required = false,
@@ -616,8 +603,14 @@ const InputField: React.FC<{
 
 export default InputField
 
+/**
+ * Class names of the legacy input elements (InputField, InputStyle, GuidInputField, MultiInputField,
+ * LookUp fields). Built from the design tokens: the look decides outlined/underlined, radius,
+ * height and colors. Explicit legacy props still override: styleType (0 underlined, 1 outlined),
+ * classNameBg and the hover classes.
+ */
 export function getInputStyleClassName(
-  styleType: number,
+  styleType: number | undefined,
   classNameBg: string | undefined,
   disabled: boolean,
   classNameHoverBg: string | undefined,
@@ -625,27 +618,21 @@ export function getInputStyleClassName(
   hasErrors: boolean,
   multiline: boolean = false,
 ): string {
-  return (
-    `text-sm rounded-sm p-3 outline-none block w-full transition-all ${multiline ? 'h-24' : 'h-10'}` +
-    ` ${classNameBg || 'bg-gray-50 dark:bg-editorDark'}` +
-    ` ${multiline ? 'dark:bg-neutral-800' : ''}` +
-    ` ${styleType === 0 ? 'border-b-2' : 'border-2'}` +
-    ` ${
-      hasErrors
-        ? 'text-red-500 dark:text-red-400 focus:border-red-500 dark:focus:border-red-400' +
-          ` border-red-50 dark:border-red-950 hover:border-red-200 dark:hover:border-red-400`
-        : 'focus:border-prim6 focus-within:border-prim6 dark:focus:border-prim6Dark dark:focus-within:border-prim6Dark'
-    }` +
-    ` ${
-      disabled
-        ? 'text-gray-400 dark:text-gray-500 bg-gray-100 dark:bg-gray-700 opacity-50' +
-          ' border-gray-100 dark:border-gray-700'
-        : !hasErrors
-          ? `border-gray-100 dark:border-gray-700` +
+  return cx(
+    'block w-full rounded-control border-solid px-control-x text-control text-fg outline-none transition-colors',
+    'placeholder:text-fg-subtle',
+    multiline ? 'h-24 py-1.5' : 'h-control',
+    inputBorderWidthClassName(styleType),
+    classNameBg || (disabled ? 'bg-surface-sunken' : 'bg-input'),
+    hasErrors ? 'border-danger text-danger focus:outline-danger' : 'border-input-border',
+    disabled
+      ? 'cursor-not-allowed opacity-60'
+      : !hasErrors &&
+          cx(
             // default hover classes are written out literally so Tailwind generates them
-            ` ${classNameHoverBg ? 'hover:' + classNameHoverBg : 'hover:border-prim3'}` +
-            ` ${classNameHoverBgDark ? 'dark:hover:' + classNameHoverBgDark : 'dark:hover:border-prim8Dark'}`
-          : ``
-    }`
+            classNameHoverBg ? 'hover:' + classNameHoverBg : 'hover:border-border-strong',
+            classNameHoverBgDark && 'dark:hover:' + classNameHoverBgDark,
+          ),
+    'focus:ushell-focus',
   )
 }
