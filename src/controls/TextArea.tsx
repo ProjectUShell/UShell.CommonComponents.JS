@@ -1,6 +1,6 @@
 import React, { forwardRef, useLayoutEffect, useRef } from 'react'
 import { useMergeRefs } from '@floating-ui/react'
-import { cx, innerInputClassName, inputFrameClassName } from './controlStyles'
+import { cx, innerInputClassName, inputFrameClassName, withOwnWidth } from './controlStyles'
 import { useControlA11y } from './FormField'
 
 export interface TextAreaProps extends Omit<
@@ -63,13 +63,16 @@ const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(function TextAre
 
   return (
     <div
-      className={cx(
-        inputFrameClassName({
-          invalid: a11y.invalid,
-          disabled: a11y.disabled,
-          readOnly,
-          multiline: true,
-        }),
+      className={withOwnWidth(
+        cx(
+          inputFrameClassName({
+            invalid: a11y.invalid,
+            disabled: a11y.disabled,
+            readOnly,
+            multiline: true,
+          }),
+          className,
+        ),
         className,
       )}
     >

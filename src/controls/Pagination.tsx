@@ -105,15 +105,17 @@ const Pagination: React.FC<PaginationProps> = ({
         )}
         {pageSizeOptions && onPageSizeChange && (
           <span className='flex items-center gap-2'>
-            <span>Rows per page</span>
-            <Select
-              aria-label='Rows per page'
-              size='small'
-              className='w-20'
-              value={pageSize}
-              onChange={(v) => v != null && onPageSizeChange(v)}
-              options={pageSizeOptions.map((o) => ({ value: o, label: String(o) }))}
-            />
+            <span className='whitespace-nowrap'>Rows per page</span>
+            {/* the frame of the Select is w-full: the wrapper sets the width */}
+            <span className='w-20 shrink-0'>
+              <Select
+                aria-label='Rows per page'
+                size='small'
+                value={pageSize}
+                onChange={(v) => v != null && onPageSizeChange(v)}
+                options={pageSizeOptions.map((o) => ({ value: o, label: String(o) }))}
+              />
+            </span>
           </span>
         )}
       </div>

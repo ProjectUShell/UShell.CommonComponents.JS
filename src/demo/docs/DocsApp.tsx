@@ -18,6 +18,7 @@ import * as choices from './pages/ChoicePages'
 import * as feedback from './pages/FeedbackPages'
 import * as nav from './pages/NavigationPages'
 import * as layout from './pages/LayoutPages'
+import * as data from './pages/DataPages'
 import AccordionDoc from '../AccordionDoc'
 import AccordionMenuDoc from '../AccordionMenuDoc'
 import DialogDoc from '../DialogDoc'
@@ -284,6 +285,13 @@ const entries: DocEntry[] = [
     section: 'Layout',
     status: 'stable',
     render: () => <layout.MultiPanelLayoutPage />,
+  },
+  {
+    id: 'data-table',
+    title: 'DataTable',
+    section: 'Data',
+    status: 'new',
+    render: () => <data.DataTablePage />,
   },
   {
     id: 'divider',

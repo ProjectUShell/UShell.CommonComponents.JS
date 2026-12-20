@@ -70,3 +70,20 @@ export const innerInputClassName: string =
 export function messageClassName(invalid?: boolean): string {
   return cx('text-xs', invalid ? 'text-danger' : 'text-fg-muted')
 }
+
+/** true if the class names set a width (then a control frame drops its default w-full) */
+export function hasWidthClassName(className?: string): boolean {
+  return !!className && /(^|\s)!?(w-|basis-|flex-1|flex-auto|flex-none)/.test(className)
+}
+
+/**
+ * Class names of a control frame plus the className of the user: a width in className (e.g. 'w-56')
+ * replaces the default full width of the frame (both are utilities: w-full would win otherwise).
+ */
+export function withOwnWidth(frameClassName: string, className?: string): string {
+  if (!hasWidthClassName(className)) return frameClassName
+  return frameClassName
+    .split(' ')
+    .filter((c) => c != 'w-full')
+    .join(' ')
+}

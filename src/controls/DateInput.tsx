@@ -1,5 +1,11 @@
 import React, { forwardRef } from 'react'
-import { ControlSize, cx, innerInputClassName, inputFrameClassName } from './controlStyles'
+import {
+  ControlSize,
+  cx,
+  innerInputClassName,
+  inputFrameClassName,
+  withOwnWidth,
+} from './controlStyles'
 import { useControlA11y } from './FormField'
 
 /**
@@ -76,8 +82,11 @@ const DateInput = forwardRef<HTMLInputElement, DateInputProps>(function DateInpu
         : (v ?? undefined)
   return (
     <div
-      className={cx(
-        inputFrameClassName({ invalid: a11y.invalid, disabled: a11y.disabled, readOnly, size }),
+      className={withOwnWidth(
+        cx(
+          inputFrameClassName({ invalid: a11y.invalid, disabled: a11y.disabled, readOnly, size }),
+          className,
+        ),
         className,
       )}
     >

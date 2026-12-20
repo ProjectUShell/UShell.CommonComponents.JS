@@ -8,6 +8,10 @@ This files contains a version history including all changes relevant for semanti
 
 ## Upcoming Changes
 
+ - New Feature: `DataTable` - table for records: column types (text, number, integer, decimal, currency, percent, date, datetime, time, boolean, guid) with formatting and alignment, own cells, sorting (also by several columns, client or server), paging (client or server with `total`), single and multiple selection (checkboxes, Ctrl/Shift click, across pages), current row, row actions, expandable details, trees (`getChildren`, `childrenFromFlatList`, `rootsOfFlatList`), density, stripes, grid lines, pinned columns, sticky header, resizable / reorderable / hideable columns with a column chooser, column filter slots, footer row, toolbar slot, loading / empty / error states, user settings remembered with `storageKey`, full keyboard access (WAI-ARIA grid / treegrid); documented in `npm run demo` (section "Data")
+ - `MenuButton`: new prop `tabIndex` (for composite widgets)
+ - Input controls (`TextInput`, `SearchInput`, `NumberInput`, `DateInput`, `TextArea`, `Select`): a width in `className` (e.g. `w-56`) is applied now - before, the default full width of the frame won
+ - `Pagination`: the page size choice is narrow again and its label does not wrap
  - New Feature: layout controls: `Card` (outlined/elevated/filled, icon, actions, footer, media, padding, clickable/selected, collapsible), `Toolbar` (groups, toggles, custom items, end items, keyboard with one tab stop, overflow into a "More" menu by priority), `PageHeader` (breadcrumb, back, status, meta, actions, tabs, sticky), `SplitPane` (horizontal/vertical, px or %, min/max, collapsible, stored size, keyboard) with the `ResizeHandle` building block, `Divider`, `EmptyState` (empty/search/error/noAccess/done), `Skeleton`; documented in `npm run demo`
  - `MultiPanelLayout`: design tokens instead of the navigation colors and debug borders, panel tabs and collapse arrows are buttons with names, splitters can be resized with the keyboard (arrows, Shift for bigger steps) and are announced as separators; same props
  - `MenuButton`: `aria-label` and `title` for icon-only triggers

@@ -1,6 +1,12 @@
 import React, { forwardRef, useRef, useState } from 'react'
 import { useMergeRefs } from '@floating-ui/react'
-import { ControlSize, cx, innerInputClassName, inputFrameClassName } from './controlStyles'
+import {
+  ControlSize,
+  cx,
+  innerInputClassName,
+  inputFrameClassName,
+  withOwnWidth,
+} from './controlStyles'
 import { useControlA11y } from './FormField'
 
 export interface TextInputProps extends Omit<
@@ -67,8 +73,11 @@ const TextInput = forwardRef<HTMLInputElement, TextInputProps>(function TextInpu
     clearable && !a11y.disabled && !readOnly && (value !== undefined ? !!value : hasInnerText)
   return (
     <div
-      className={cx(
-        inputFrameClassName({ invalid: a11y.invalid, disabled: a11y.disabled, readOnly, size }),
+      className={withOwnWidth(
+        cx(
+          inputFrameClassName({ invalid: a11y.invalid, disabled: a11y.disabled, readOnly, size }),
+          className,
+        ),
         className,
       )}
       onMouseDown={(e) => {

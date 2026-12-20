@@ -69,3 +69,23 @@ export { default as Toolbar } from './Toolbar'
 export type { ToolbarItem, ToolbarProps } from './Toolbar'
 export { Divider, EmptyState, Skeleton } from './LayoutBits'
 export type { DividerProps, EmptyStateProps, EmptyStateKind, SkeletonProps } from './LayoutBits'
+export { default as DataTable } from './DataTable'
+export type { DataTableProps, DataTableSelectionMode, DataTableDensity } from './DataTable'
+export {
+  formatCellValue as formatDataTableValue,
+  compareValues as compareDataTableValues,
+  sortRecords as sortDataTableRecords,
+  nextSorting as nextDataTableSorting,
+  childrenFromFlatList,
+  rootsOfFlatList,
+} from './dataTableModel'
+export type {
+  DataTableColumn,
+  DataTableColumnType,
+  DataTableColumnFilter,
+  DataTableCellContext,
+  DataTableSort,
+  DataTablePaging,
+  DataTableRowId,
+  DataTableSettings,
+} from './dataTableModel'

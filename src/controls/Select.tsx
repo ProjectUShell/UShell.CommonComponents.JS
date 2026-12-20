@@ -9,7 +9,13 @@ import {
   useFloating,
   useInteractions,
 } from '@floating-ui/react'
-import { ControlSize, cx, innerInputClassName, inputFrameClassName } from './controlStyles'
+import {
+  ControlSize,
+  cx,
+  innerInputClassName,
+  inputFrameClassName,
+  withOwnWidth,
+} from './controlStyles'
 import { useControlA11y } from './FormField'
 import Spinner from './Spinner'
 
@@ -388,17 +394,20 @@ function Select<T = any>(props: SelectProps<T>): React.JSX.Element {
     <>
       <div
         ref={refs.setReference}
-        className={cx(
-          inputFrameClassName({
-            invalid: a11y.invalid,
-            disabled: a11y.disabled,
-            readOnly,
-            size,
-            styleType: legacyStyleType,
-            bgClassName: legacyBgClassName,
-          }),
-          multiple && 'h-auto min-h-control flex-wrap py-[3px]',
-          interactive && 'cursor-pointer',
+        className={withOwnWidth(
+          cx(
+            inputFrameClassName({
+              invalid: a11y.invalid,
+              disabled: a11y.disabled,
+              readOnly,
+              size,
+              styleType: legacyStyleType,
+              bgClassName: legacyBgClassName,
+            }),
+            multiple && 'h-auto min-h-control flex-wrap py-[3px]',
+            interactive && 'cursor-pointer',
+            className,
+          ),
           className,
         )}
         {...getReferenceProps({

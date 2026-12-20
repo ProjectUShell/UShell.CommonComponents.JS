@@ -1,6 +1,12 @@
 import React, { forwardRef, useEffect, useMemo, useRef, useState } from 'react'
 import { useMergeRefs } from '@floating-ui/react'
-import { ControlSize, cx, innerInputClassName, inputFrameClassName } from './controlStyles'
+import {
+  ControlSize,
+  cx,
+  innerInputClassName,
+  inputFrameClassName,
+  withOwnWidth,
+} from './controlStyles'
 import { useControlA11y } from './FormField'
 
 export interface NumberInputProps extends Omit<
@@ -153,13 +159,16 @@ const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(function Numb
 
   return (
     <div
-      className={cx(
-        inputFrameClassName({
-          invalid: a11y.invalid || textInvalid || outOfRange,
-          disabled: a11y.disabled,
-          readOnly,
-          size,
-        }),
+      className={withOwnWidth(
+        cx(
+          inputFrameClassName({
+            invalid: a11y.invalid || textInvalid || outOfRange,
+            disabled: a11y.disabled,
+            readOnly,
+            size,
+          }),
+          className,
+        ),
         className,
       )}
       onMouseDown={(e) => {

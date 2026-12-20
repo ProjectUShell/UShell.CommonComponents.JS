@@ -113,6 +113,8 @@ export interface MenuButtonProps {
   'aria-label'?: string
   /** tooltip text of the trigger */
   title?: string
+  /** tab index of the trigger (-1 inside composite widgets like a table row) */
+  tabIndex?: number
 }
 
 /**
@@ -135,6 +137,7 @@ const MenuButton: React.FC<MenuButtonProps> = ({
   className,
   'aria-label': ariaLabel,
   title,
+  tabIndex,
 }) => {
   const [open, setOpen] = useState(false)
   return (
@@ -166,6 +169,7 @@ const MenuButton: React.FC<MenuButtonProps> = ({
         aria-expanded={open}
         aria-label={ariaLabel}
         title={title}
+        tabIndex={tabIndex}
         aria-haspopup={items ? 'menu' : 'dialog'}
       >
         {label}
