@@ -5,10 +5,17 @@ import {
   SortingField,
   PaginatedList,
 } from 'fusefx-repositorycontract'
-import { IDataSource } from 'ushell-modulebase'
+import { IDataSource, IDataSourceCapabilities } from 'ushell-modulebase'
 import { FuseDataStore } from './FuseDataStore'
 import { EntitySchemaService } from './EntitySchemaService'
-import { evaluateDeleteResult, getPagingArgs, countFilter } from './FuseDataSourceHelpers'
+import {
+  evaluateDeleteResult,
+  getPagingArgs,
+  countFilter,
+  unwrapReturn,
+  sortedByArg,
+  mapCapabilities,
+} from './FuseDataSourceHelpers'
 import { FieldPredicate } from 'fusefx-repositorycontract/lib/FieldPredicate'
 
 export class FuseDataSourceBody implements IDataSource {
@@ -152,5 +159,54 @@ export class FuseDataSourceBody implements IDataSource {
             return { page: page, total: c.return }
           })
       })
+  }
+
+  // ---------------------------------------------------------------- optional members (ModuleBase 1.1)
+
+  /** number of records matching the filter (FUSE-fx `Count`) */
+  count(filter?: LogicalExpression): Promise<number> {
+    return this.dataStore
+      .post(this.url + 'Count', {
+        entityName: this.entitySchema!.name,
+        filter: countFilter(filter),
+      })
+      .then((r) => Number(unwrapReturn(r, 'Count') ?? 0))
+  }
+
+  private capabilities?: Promise<IDataSourceCapabilities>
+  /** FUSE-fx `GetCapabilities` of the universal repository (asked once; unknown if the backend fails) */
+  getCapabilities(): Promise<IDataSourceCapabilities> {
+    if (!this.capabilities) {
+      this.capabilities = this.dataStore
+        .post(this.url + 'GetCapabilities', {})
+        .then((r) => mapCapabilities(unwrapReturn(r, 'GetCapabilities')))
+        .catch(() => ({}))
+    }
+    return this.capabilities
+  }
+
+  /** free text search of the backend (FUSE-fx `GetEntitiesBySearchExpression`) */
+  getRecordsBySearchExpression(
+    searchExpression: string,
+    pagingParams?: PagingParams,
+    sortingParams?: SortingField[],
+  ): Promise<PaginatedList> {
+    const entityName: string = this.entitySchema!.name
+    return Promise.all([
+      this.dataStore.post(
+        this.url + 'GetEntitiesBySearchExpression',
+        {
+          entityName,
+          searchExpression,
+          sortedBy: sortedByArg(sortingParams),
+          ...getPagingArgs(pagingParams),
+        },
+        this.entitySchema!,
+      ),
+      this.dataStore.post(this.url + 'CountBySearchExpression', { entityName, searchExpression }),
+    ]).then(([r, c]) => ({
+      page: unwrapReturn<any[]>(r, 'GetEntitiesBySearchExpression') ?? [],
+      total: Number(unwrapReturn(c, 'CountBySearchExpression') ?? 0),
+    }))
   }
 }

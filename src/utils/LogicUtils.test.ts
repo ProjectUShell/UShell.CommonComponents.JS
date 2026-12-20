@@ -90,3 +90,43 @@ describe('applyFilter (local data sources)', () => {
     expect(applyFilter(undefined as any, buildEqualsFilter('Id', 1), schema)).toEqual([])
   })
 })
+
+describe('client filter: ordered operators (numbers and dates)', () => {
+  const events = [
+    { Id: 1, At: '2026-01-10T08:00:00', Amount: 5 },
+    { Id: 2, At: '2026-02-01T00:00:00', Amount: 50 },
+    { Id: 3, At: null, Amount: null },
+  ]
+  const eventSchema = {
+    name: 'Event',
+    fields: [
+      { name: 'Id', type: 'Int32' },
+      { name: 'At', type: 'DateTime' },
+      { name: 'Amount', type: 'Decimal' },
+    ],
+    indices: [],
+  } as unknown as EntitySchema
+  const where = (fieldName: string, operator: string, value: any) =>
+    applyFilter(
+      events,
+      {
+        matchAll: true,
+        negate: false,
+        subTree: [],
+        predicates: [{ fieldName, operator, valueSerialized: JSON.stringify(value) }],
+      },
+      eventSchema,
+    ).map((e) => e.Id)
+
+  it('< and > restrict (they were ignored before)', () => {
+    expect(where('Amount', '<', 10)).toEqual([1])
+    expect(where('Amount', '>', 10)).toEqual([2])
+  })
+
+  it('dates are compared as dates, empty values never match', () => {
+    expect(where('At', '>=', '2026-01-15')).toEqual([2])
+    expect(where('At', '<', '2026-01-11')).toEqual([1])
+    expect(where('At', '<=', '2026-03-01')).toEqual([1, 2])
+    expect(where('At', '==', null)).toEqual([3])
+  })
+})

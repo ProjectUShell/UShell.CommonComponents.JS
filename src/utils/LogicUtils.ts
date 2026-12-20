@@ -215,6 +215,23 @@ export function satisfiesPredicate(
     (f) => f.name.toLocaleLowerCase() == filter.fieldName.toLocaleLowerCase(),
   )
   const isNumber: boolean = !!fieldSchema && EntitySchemaService.isNumber(fieldSchema.type)
+  const fieldType: string = (fieldSchema?.type ?? '').toLocaleLowerCase()
+  const isDate: boolean = fieldType == 'datetime' || fieldType == 'date' || fieldType == 'dateonly' || fieldType == 'datetimeoffset'
+  /** numbers and dates are compared as numbers (dates by time); null if not comparable */
+  const comparable = (v: any): number | null => {
+    if (v === null || v === undefined || v === '') return null
+    if (isDate) {
+      const t: number = (v instanceof Date ? v : new Date(v)).getTime()
+      return isNaN(t) ? null : t
+    }
+    const n: number = Number(v)
+    return isNaN(n) ? null : n
+  }
+  const compareOrdered = (test: (a: number, b: number) => boolean): boolean => {
+    const a: number | null = comparable(value)
+    const b: number | null = comparable(filterValue)
+    return a !== null && b !== null && test(a, b)
+  }
   switch (filter.operator) {
     case FieldOperators.Equal:
     case LegacyEqualOperator:
@@ -226,13 +243,21 @@ export function satisfiesPredicate(
     case 'contains':
     case '>=': {
       if (!fieldSchema) return false
-      if (isNumber) return value !== null && value !== undefined && value >= filterValue
+      if (isNumber || isDate) return compareOrdered((a, b) => a >= b)
       return asText(value).includes(asText(filterValue))
     }
     case '<=': {
       if (!fieldSchema) return false
-      if (isNumber) return value !== null && value !== undefined && value <= filterValue
+      if (isNumber || isDate) return compareOrdered((a, b) => a <= b)
       return asText(filterValue).includes(asText(value))
+    }
+    case '<': {
+      if (isNumber || isDate) return compareOrdered((a, b) => a < b)
+      return value !== null && value !== undefined && asText(value) < asText(filterValue)
+    }
+    case '>': {
+      if (isNumber || isDate) return compareOrdered((a, b) => a > b)
+      return value !== null && value !== undefined && asText(value) > asText(filterValue)
     }
     case 'startsWith':
     case 'starts with':

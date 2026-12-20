@@ -19,6 +19,7 @@ import * as feedback from './pages/FeedbackPages'
 import * as nav from './pages/NavigationPages'
 import * as layout from './pages/LayoutPages'
 import * as data from './pages/DataPages'
+import * as binding from './pages/BindingPages'
 import AccordionDoc from '../AccordionDoc'
 import AccordionMenuDoc from '../AccordionMenuDoc'
 import DialogDoc from '../DialogDoc'
@@ -292,6 +293,34 @@ const entries: DocEntry[] = [
     section: 'Data',
     status: 'new',
     render: () => <data.DataTablePage />,
+  },
+  {
+    id: 'binding-guide',
+    title: 'Bind a FUSE-fx repository',
+    section: 'Binding data',
+    status: 'new',
+    render: () => <binding.BindingGuidePage />,
+  },
+  {
+    id: 'data-source-table',
+    title: 'DataSourceTable',
+    section: 'Binding data',
+    status: 'new',
+    render: () => <binding.DataSourceTablePage />,
+  },
+  {
+    id: 'use-data-source-table',
+    title: 'useDataSourceTable',
+    section: 'Binding data',
+    status: 'new',
+    render: () => <binding.UseDataSourceTablePage />,
+  },
+  {
+    id: 'filter-operators',
+    title: 'Filters and FUSE operators',
+    section: 'Binding data',
+    status: 'new',
+    render: () => <binding.FilterOperatorsPage />,
   },
   {
     id: 'divider',

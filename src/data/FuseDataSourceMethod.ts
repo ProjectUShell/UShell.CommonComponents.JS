@@ -5,10 +5,17 @@ import {
   SortingField,
   PaginatedList,
 } from 'fusefx-repositorycontract'
-import { IDataSource } from 'ushell-modulebase'
+import { IDataSource, IDataSourceCapabilities } from 'ushell-modulebase'
 import { FuseDataStore } from './FuseDataStore'
 import { EntitySchemaService } from './EntitySchemaService'
-import { evaluateDeleteResult, getPagingArgs, countFilter } from './FuseDataSourceHelpers'
+import {
+  evaluateDeleteResult,
+  getPagingArgs,
+  countFilter,
+  unwrapReturn,
+  sortedByArg,
+  mapCapabilities,
+} from './FuseDataSourceHelpers'
 
 export class FuseDataSourceMethod implements IDataSource {
   private url: string
@@ -140,5 +147,14 @@ export class FuseDataSourceMethod implements IDataSource {
             return { page: page, total: c.return }
           })
       })
+  }
+
+  // ---------------------------------------------------------------- optional members (ModuleBase 1.1)
+
+  /** number of records matching the filter (`Get{Entity}Count`) */
+  count(filter?: LogicalExpression): Promise<number> {
+    return this.dataStore
+      .post(this.url + `Get${this.entitySchema!.name}Count`, { filter: countFilter(filter) })
+      .then((r) => Number(unwrapReturn(r, 'Count') ?? 0))
   }
 }

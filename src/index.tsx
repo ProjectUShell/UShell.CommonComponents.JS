@@ -170,6 +170,7 @@ export type {
 
 // ---- controls (design system building blocks)
 export * from './controls'
+export * from './binding'
 export { default as Popover } from './controls/Popover'
 export type { PopoverProps } from './controls/Popover'
 export { default as MenuButton, MenuList } from './controls/MenuButton'

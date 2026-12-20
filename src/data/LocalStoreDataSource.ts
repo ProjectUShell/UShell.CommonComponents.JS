@@ -113,19 +113,21 @@ export class LocalStoreDataSource implements IDataSource {
     pagingParams?: PagingParams,
     sortingParams?: SortingField[],
   ): Promise<PaginatedList> {
-    return new Promise((res) =>
-      res({
-        page: this.records.map((r) => {
-          return {
-            key: EntitySchemaService.getPrimaryKey(this.entitySchema!, r),
-            label: this.entitySchema
-              ? EntitySchemaService.getLabelByEntitySchema(this.entitySchema, r)
-              : String(EntitySchemaService.getPrimaryKey(this.entitySchema!, r)),
-          }
-        }),
-        total: this.records.length,
-      }),
-    )
+    // same filter, sorting and paging as getRecords (lookups resolve labels by key filters)
+    return this.getRecords(filter, pagingParams, sortingParams).then((list) => ({
+      page: list.page.map((r) => ({
+        key: EntitySchemaService.getPrimaryKey(this.entitySchema!, r),
+        label: this.entitySchema
+          ? EntitySchemaService.getLabelByEntitySchema(this.entitySchema, r)
+          : String(EntitySchemaService.getPrimaryKey(this.entitySchema!, r)),
+      })),
+      total: list.total,
+    }))
+  }
+
+  /** number of records matching the filter */
+  count(filter?: LogicalExpression): Promise<number> {
+    return this.getRecords(filter).then((list) => list.total)
   }
 
   private records: object[] = []
