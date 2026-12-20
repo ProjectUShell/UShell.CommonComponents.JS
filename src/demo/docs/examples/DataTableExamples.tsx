@@ -400,6 +400,49 @@ export const DataTableActiveRow = () => {
 }
 // #endregion
 
+// #region DataTableRowSelection
+export const DataTableRowSelection = () => {
+  const [ids, setIds] = useState<(string | number)[]>([contracts[1].id])
+  const current = ids.length == 1 ? contracts.find((c) => c.id === ids[0]) : undefined
+  return (
+    <div className='flex w-full flex-col gap-2'>
+      <DataTable
+        aria-label='Row selection'
+        records={contracts.slice(0, 8)}
+        columns={baseColumns}
+        pagination={false}
+        selectionMode='multiple'
+        selectionStyle='row'
+        selectedIds={ids}
+        onSelectionChange={(next) => setIds(next)}
+        activeId={current?.id ?? null}
+        activeStyle='strong'
+      />
+      <Value>
+        {current ? `current: ${current.number}` : `${ids.length} selected, no current record`}
+      </Value>
+    </div>
+  )
+}
+// #endregion
+
+// #region DataTableActiveStrong
+export const DataTableActiveStrong = () => {
+  const [active, setActive] = useState<Contract>(contracts[2])
+  return (
+    <DataTable
+      aria-label='Strong current row'
+      records={contracts.slice(0, 5)}
+      columns={baseColumns}
+      pagination={false}
+      activeId={active.id}
+      activeStyle='strong'
+      onRowClick={(c) => setActive(c)}
+    />
+  )
+}
+// #endregion
+
 // #region DataTableRowActions
 export const DataTableRowActions = () => {
   const [log, setLog] = useState('')

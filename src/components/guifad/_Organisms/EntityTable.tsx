@@ -107,6 +107,7 @@ const icon = (d: string) => (
     <path d={d} strokeLinecap='round' strokeLinejoin='round' />
   </svg>
 )
+const ONLY_ONE = 'Only 1 item allowed here.'
 const PlusIcon = () => icon('M8 3v10M3 8h10')
 const CopyIcon = () => icon('M5.5 5.5h7v7h-7zM3.5 10.5v-7h7')
 const DeleteIcon = () => icon('M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.7 8.5h5.6l.7-8.5')
@@ -125,7 +126,15 @@ export interface EntityTableProps {
   onRecordEnter?: (r: any) => void
   onSelectedRecordsChange?: (selectedRecords: any[]) => void
   selectedRecord?: any | null
-  onCreateRecord?: () => void
+  /** insert by the host (e.g. guifad details); with several dataSourcesForm: the chosen type */
+  onCreateRecord?: (dataSource?: IDataSource) => void
+  /**
+   * GuiFAD: 'row' (default) - click selects and makes the row current, Shift / Ctrl multi-select, ↑ ↓ move,
+   * no checkboxes; 'checkbox' - a checkbox column
+   */
+  selectionStyle?: 'row' | 'checkbox'
+  /** at most this many records (1:1 / 1:0..1 = 1): insert is disabled when reached */
+  maxRecords?: number
   /** @deprecated ignored (the look decides) */
   classNameBgToolbar?: string
   enableCrud?: boolean
@@ -172,6 +181,8 @@ export const EntityTable1: React.FC<
   onSelectedRecordsChange,
   selectedRecord,
   onCreateRecord,
+  selectionStyle = 'row',
+  maxRecords,
   layoutDescription,
   enableCrud = true,
   enableParentFilter = true,
@@ -208,7 +219,8 @@ export const EntityTable1: React.FC<
   const [selectedRecords, setSelectedRecords] = useState<any[]>(selectedRecord ? [selectedRecord] : [])
   const selectedSignature: string = selectedRecord ? String(getKey(selectedRecord)) : ''
   useEffect(() => {
-    setSelectedRecords(selectedRecord ? [selectedRecord] : [])
+    // a host without current record (e.g. guifad during a multi-selection) keeps the selection
+    if (selectedRecord) setSelectedRecords([selectedRecord])
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedSignature])
   const selectedIds: DataTableRowId[] = selectedRecords
@@ -310,6 +322,7 @@ export const EntityTable1: React.FC<
   const onStateChange = (state: DataSourceTableState) => {
     const previous: DataSourceTableState | null = stateRef.current
     stateRef.current = state
+    if (!state.loading && !state.error) setTotal(state.total)
     if (previous && previous.advancedFilters !== state.advancedFilters) {
       storeFilters(entityName, state.advancedFilters)
     }
@@ -323,19 +336,25 @@ export const EntityTable1: React.FC<
   const [detailsVisible, setDetailsVisible] = useState(false)
   const [isCreation, setIsCreation] = useState(false)
   const [formEntity, setFormEntity] = useState<any>(null)
+  const [formDataSources, setFormDataSources] = useState<IDataSource[] | null>(null)
   const createEntity = (): any =>
     dataSourcesForm && dataSourcesForm.length > 0
       ? dataSourcesForm[0].entityFactoryMethod()
       : dataSource.entityFactoryMethod()
-  const addRecord = () => {
+  const addRecord = (type?: IDataSource) => {
     if (onCreateRecord) {
-      onCreateRecord()
+      onCreateRecord(type)
       return
     }
-    setFormEntity(createEntity())
+    setFormDataSources(type ? [type] : null)
+    setFormEntity(type ? type.entityFactoryMethod() : createEntity())
     setIsCreation(true)
     setDetailsVisible(true)
   }
+  // GuiFAD: when the type must be chosen first, the insert button opens the types
+  const insertTypes: IDataSource[] = dataSourcesForm && dataSourcesForm.length > 1 ? dataSourcesForm : []
+  const [total, setTotal] = useState<number | null>(null)
+  const insertBlocked: boolean = maxRecords !== undefined && total !== null && total >= maxRecords
   const openDetails = (record: any) => {
     setFormEntity(record ?? createEntity())
     setIsCreation(false)
@@ -439,7 +458,29 @@ export const EntityTable1: React.FC<
     <div className='flex items-center gap-1'>
       {enableCrud && (
         <>
-          <IconButton size='small' variant='subtle' label='New record' icon={<PlusIcon />} onClick={addRecord} />
+          {insertTypes.length > 0 ? (
+            <MenuButton
+              size='small'
+              variant='subtle'
+              label={<PlusIcon />}
+              aria-label='New record of type'
+              title={insertBlocked ? ONLY_ONE : 'New record'}
+              disabled={insertBlocked}
+              items={insertTypes.map((t) => ({
+                label: t.entitySchema?.name ?? t.dataSourceUid,
+                onClick: () => addRecord(t),
+              }))}
+            />
+          ) : (
+            <IconButton
+              size='small'
+              variant='subtle'
+              label={insertBlocked ? ONLY_ONE : 'New record'}
+              icon={<PlusIcon />}
+              disabled={insertBlocked}
+              onClick={() => addRecord()}
+            />
+          )}
           <IconButton
             size='small'
             variant='subtle'
@@ -518,6 +559,14 @@ export const EntityTable1: React.FC<
           pageSizeOptions={pageSizes}
           storageKey={'entityTable_' + entityName}
           selectionMode='multiple'
+          selectionStyle={selectionStyle}
+          activeId={selectionStyle == 'row' && selectedIds.length == 1 ? selectedIds[0] : null}
+          activeStyle={selectionStyle == 'row' ? 'strong' : 'subtle'}
+          empty={
+            <span className='text-fg-muted'>
+              {maxRecords == 1 ? ONLY_ONE : 'No items exist.'}
+            </span>
+          }
           selectedIds={selectedIds}
           onSelectionChange={(_, selected) => changeSelection(selected)}
           onRowOpen={onRecordEnter ?? ((r) => openDetails(r))}
@@ -531,7 +580,7 @@ export const EntityTable1: React.FC<
       </div>
       {detailsVisible && (
         <EntityFormModal
-          dataSources={dataSourcesForm ? dataSourcesForm : [dataSource]}
+          dataSources={formDataSources ?? (dataSourcesForm ? dataSourcesForm : [dataSource])}
           dataSourceManager={dataSourceManagerForNavigations}
           dirty={true}
           entity={formEntity}

@@ -91,6 +91,7 @@ function setup() {
   const persons = memory(personSchema, [
     { Id: 1, Name: 'Ada' },
     { Id: 2, Name: 'Bob' },
+    { Id: 3, Name: 'Cleo' },
   ])
   const accounts = memory(accountSchema, [
     { Id: 11, Number: 'A-11', PersonId: 1 },
@@ -116,7 +117,7 @@ function setup() {
 }
 
 const sidePanel = () => screen.getByRole('complementary', { name: 'Side panel' })
-const mainPanel = () => screen.getByRole('main', { name: 'Main panel' })
+const mainPanel = () => screen.getByRole('region', { name: 'Main panel' })
 const breadcrumbs = () => screen.getByRole('navigation', { name: 'Breadcrumbs' })
 
 async function selectRow(text: string) {
@@ -192,6 +193,40 @@ describe('Guifad (GuiFAD 2025 anatomy)', () => {
     expect(await within(stack).findByRole('button', { name: 'A-12' })).toBeInTheDocument()
     expect(within(stack).getByRole('button', { name: 'A-11' })).toHaveAttribute('aria-current', 'true')
     expect(within(stack).queryByRole('button', { name: 'B-21' })).not.toBeInTheDocument()
+  })
+
+  it('details are pseudo-modal: Escape goes back to the search list', async () => {
+    setup()
+    const cell = await screen.findByText('Ada')
+    fireEvent.doubleClick(cell.closest('[role="row"]')!)
+    const input = await within(mainPanel()).findByDisplayValue('Ada')
+    fireEvent.keyDown(input, { key: 'Escape' })
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Search list' })).toHaveAttribute('aria-pressed', 'true'),
+    )
+  })
+
+  it('a multi-selection has no current entity; rows have no checkboxes', async () => {
+    setup()
+    await selectRow('Ada')
+    expect(within(mainPanel()).queryAllByRole('checkbox')).toHaveLength(0)
+    const bob = await screen.findByText('Bob')
+    fireEvent.click(bob.closest('[role="row"]')!, { ctrlKey: true })
+    expect(await within(sidePanel()).findByText('No current Person.')).toBeInTheDocument()
+  })
+
+  it('empty sub list: dummy row "No items exist."; 1:1: "Only 1 item allowed here." and insert blocked', async () => {
+    setup()
+    await selectRow('Cleo')
+    fireEvent.doubleClick(within(await within(sidePanel()).findByRole('tree')).getByText('Accounts'))
+    expect(await within(mainPanel()).findByText('No items exist.')).toBeInTheDocument()
+    fireEvent.click(within(breadcrumbs()).getByRole('button', { name: /Person/ }))
+
+    await selectRow('Ada')
+    fireEvent.doubleClick(within(await within(sidePanel()).findByRole('tree')).getByText('Profile'))
+    await within(mainPanel()).findByDisplayValue('Carpe diem')
+    fireEvent.click(screen.getByRole('button', { name: 'Search list' }))
+    expect(await within(mainPanel()).findByRole('button', { name: 'Only 1 item allowed here.' })).toBeDisabled()
   })
 
   it('the stack shows the result set of the search list and changes the current entity', async () => {

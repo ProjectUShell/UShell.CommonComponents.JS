@@ -402,3 +402,59 @@ describe('DataTable', () => {
     expect(screen.queryByText('No records')).toBeNull()
   })
 })
+
+describe('DataTable selectionStyle="row" (GuiFAD lists)', () => {
+  function Controlled({ onChange }: { onChange: (ids: any[]) => void }) {
+    const [ids, setIds] = useState<any[]>([])
+    return (
+      <DataTable<Person>
+        aria-label='People'
+        records={people}
+        columns={columns}
+        getRowId={(p) => p.id}
+        selectionMode='multiple'
+        selectionStyle='row'
+        selectedIds={ids}
+        activeId={ids.length == 1 ? ids[0] : null}
+        activeStyle='strong'
+        onSelectionChange={(next) => {
+          setIds(next)
+          onChange(next)
+        }}
+      />
+    )
+  }
+  const row = (name: string) => screen.getByText(name).closest('tr')!
+
+  it('has no checkboxes; click selects, Ctrl adds, Shift selects a range', () => {
+    const onChange = vi.fn()
+    render(<Controlled onChange={onChange} />)
+    expect(screen.queryAllByRole('checkbox')).toHaveLength(0)
+    fireEvent.click(row('Clara'))
+    expect(onChange).toHaveBeenLastCalledWith([1])
+    fireEvent.click(row('Bert'), { ctrlKey: true })
+    expect(onChange).toHaveBeenLastCalledWith([1, 3])
+    fireEvent.click(row('Dora'), { shiftKey: true })
+    expect(onChange.mock.calls[onChange.mock.calls.length - 1][0].sort()).toEqual([3, 4])
+  })
+
+  it('the current row is highlighted strongly, selected rows without current subtly', () => {
+    render(<Controlled onChange={() => {}} />)
+    fireEvent.click(row('Clara'))
+    expect(row('Clara')).toHaveAttribute('aria-current', 'true')
+    expect(row('Clara').className).toContain('bg-primary')
+    fireEvent.click(row('Bert'), { ctrlKey: true })
+    expect(row('Clara')).not.toHaveAttribute('aria-current')
+    expect(row('Clara').className).toContain('bg-selected')
+    expect(row('Bert').className).toContain('bg-selected')
+  })
+
+  it('arrow keys select the next row', () => {
+    const onChange = vi.fn()
+    render(<Controlled onChange={onChange} />)
+    fireEvent.click(row('Clara'))
+    const cell = row('Clara').querySelector('td')!
+    fireEvent.keyDown(cell, { key: 'ArrowDown' })
+    expect(onChange).toHaveBeenLastCalledWith([2])
+  })
+})

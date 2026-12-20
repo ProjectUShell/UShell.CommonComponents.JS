@@ -223,8 +223,8 @@ const Guifad1: React.FC<{
     setSideSelection(ANCHOR_NODE_ID)
   }
 
-  function createRecord(): void {
-    const record: any = node.dataSource.entityFactoryMethod()
+  function createRecord(type?: IDataSource): void {
+    const record: any = (type ?? node.dataSource).entityFactoryMethod()
     if (node.parent) {
       setParentId(
         record,
@@ -252,7 +252,10 @@ const Guifad1: React.FC<{
     const filter = childFilterOf(sub, child)
     const snapshot: LevelState = { currentRecord, currentMode, sideSelection, parentFilterActive }
     setHistory((h) => [...h.slice(0, nodes.length - 1), snapshot])
-    setNodes((n) => [...n, { dataSource: child, parent: { ...node, record: currentRecord }, record: null }])
+    setNodes((n) => [
+      ...n,
+      { dataSource: child, parent: { ...node, record: currentRecord }, record: null, relationKind: sub.kind },
+    ])
     setSideSelection(ANCHOR_NODE_ID)
     setParentFilterActive(true)
     setSideTab('structure')
@@ -456,7 +459,18 @@ const Guifad1: React.FC<{
             ]}
           />
         </aside>
-        <main aria-label='Main panel' className='UShell_Guifad_MainPanel flex h-full min-h-0 min-w-0 flex-col'>
+        <section
+          aria-label='Main panel'
+          className='UShell_Guifad_MainPanel flex h-full min-h-0 min-w-0 flex-col'
+          onKeyDown={(e) => {
+            // pseudo-modal details: Escape goes back to the search list (not from inside a popup)
+            if (e.key != 'Escape' || e.defaultPrevented || currentMode != 'details') return
+            const target = e.target as HTMLElement
+            if (target.closest('[role="dialog"], [role="listbox"], [role="menu"], [aria-expanded="true"]')) return
+            e.preventDefault()
+            showList()
+          }}
+        >
           <div className='flex items-center gap-1 border-b border-border px-2 py-1' role='toolbar' aria-label='View'>
             <IconButton
               size='small'
@@ -490,6 +504,7 @@ const Guifad1: React.FC<{
                 onSelectedRecordsChange={onSelectedRecordsChange}
                 selectedRecord={currentRecord}
                 onCreateRecord={createRecord}
+                maxRecords={node.relationKind == 'one' && parentFilterActive ? 1 : undefined}
                 parentSchema={node.parent?.dataSource?.entitySchema}
                 entitySchema={entitySchema}
                 parent={node.parent?.record}
@@ -535,7 +550,7 @@ const Guifad1: React.FC<{
               ></EntityForm>
             )}
           </div>
-        </main>
+        </section>
       </SplitPane>
     </div>
   )

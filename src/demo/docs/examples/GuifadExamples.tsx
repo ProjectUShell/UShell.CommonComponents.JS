@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react'
 import { EntitySchema, SchemaRoot } from 'fusefx-modeldescription'
 import {
+  EntityTable,
+  EntityTable1,
   Guifad,
   GuifadBreadcrumbs,
   GuifadMiniDetails,
@@ -423,6 +425,51 @@ export function SubItemsListExample() {
         />
       </div>
       <p className='m-0 text-xs text-fg-muted'>{log || 'Double click a row to dive.'}</p>
+    </div>
+  )
+}
+// #endregion
+
+// #region SearchListRules
+export function SearchListRules() {
+  const db = useGuifadDatabase()
+  const customer = db.tryGetDataSource('Customer')!
+  const order = db.tryGetDataSource('Order')!
+  const profile = db.tryGetDataSource('Profile')!
+  // children of customer 5 (no orders) and the profile of customer 1 (1:1)
+  const noOrders = { id: 5 }
+  const withProfile = { id: 1 }
+  return (
+    <div className='grid gap-4 lg:grid-cols-3'>
+      <div className='h-72 rounded-panel border border-border'>
+        <EntityTable
+          dataSource={order}
+          entitySchema={order.entitySchema!}
+          dataSourceManagerForNavigations={db}
+          parentSchema={customer.entitySchema}
+          parent={noOrders}
+          enableQueryEditor={false}
+        />
+      </div>
+      <div className='h-72 rounded-panel border border-border'>
+        <EntityTable
+          dataSource={profile}
+          entitySchema={profile.entitySchema!}
+          dataSourceManagerForNavigations={db}
+          parentSchema={customer.entitySchema}
+          parent={withProfile}
+          maxRecords={1}
+          enableQueryEditor={false}
+        />
+      </div>
+      <div className='h-72 rounded-panel border border-border'>
+        <EntityTable1
+          dataSource={customer}
+          dataSourcesForm={[customer, db.tryGetDataSource('Country')!]}
+          enableQueryEditor={false}
+          enableSearch={false}
+        />
+      </div>
     </div>
   )
 }

@@ -128,6 +128,7 @@ export {
 } from './components/shell-layout/ShellSettings'
 export type { ShellSettings } from './components/shell-layout/ShellSettings'
 export { default as GuifadModule } from './components/guifad/_Templates/GuifadModule'
+export { EntityTable1 } from './components/guifad/_Organisms/EntityTable'
 // GuiFAD navigation parts (anatomy 2025) - the Guifad engine is built from them
 export { default as GuifadBreadcrumbs } from './components/guifad/navigation/GuifadBreadcrumbs'
 export type { GuifadLevel } from './components/guifad/navigation/GuifadBreadcrumbs'

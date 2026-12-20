@@ -104,6 +104,16 @@ export const DataTablePage = () => (
         description='activeId marks the record shown elsewhere (e.g. in a detail panel); onRowOpen on double click or Enter.'
       />
       <E
+        name='DataTableRowSelection'
+        title='Row selection (GuiFAD lists)'
+        description="selectionStyle='row': no checkboxes - a click selects and makes the row current, Ctrl+click adds, Shift+click selects a range, ↑ ↓ select the next row. With activeStyle='strong' the current row is inverted; with several selected rows there is no current one."
+      />
+      <E
+        name='DataTableActiveStrong'
+        title="activeStyle='strong'"
+        description='The current row inverted instead of the subtle default (see "Current row and opening").'
+      />
+      <E
         name='DataTableRowActions'
         title='Row actions'
         description='rowActions(record) returns menu entries.'
@@ -274,7 +284,19 @@ export const DataTablePage = () => (
             type: '(string | number)[]',
             description: 'onSelectionChange(ids, records).',
           },
+          {
+            name: 'selectionStyle',
+            type: "'checkbox' | 'row'",
+            default: "'checkbox'",
+            description: "'row': no checkbox column; click / Ctrl / Shift select, ↑ ↓ select the next row.",
+          },
           { name: 'activeId', type: 'string | number', description: 'Highlights the current row.' },
+          {
+            name: 'activeStyle',
+            type: "'subtle' | 'strong'",
+            default: "'subtle'",
+            description: "'strong': the current row inverted, selected rows subtle.",
+          },
           {
             name: 'onRowClick / onRowOpen',
             type: '(record) => void',

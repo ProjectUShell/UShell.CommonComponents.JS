@@ -8,6 +8,11 @@ This files contains a version history including all changes relevant for semanti
 
 ## Upcoming Changes
 
+ - New Feature: guifad search list after the GuiFAD rules - a click makes a row current (inverted), Ctrl / Shift select several rows (then no current entity), ↑ ↓ select the next row, no checkboxes; dummy rows "No items exist." / "Only 1 item allowed here." (1:1 levels, insert blocked); Escape in the details goes back to the search list
+ - New Feature: `DataTable` `selectionStyle` ('checkbox' | 'row') and `activeStyle` ('subtle' | 'strong')
+ - New Feature: `EntityTable` `selectionStyle` (default 'row'), `maxRecords`; with several `dataSourcesForm` the insert button opens the types; `onCreateRecord` gets the chosen type; `EntityTable1` exported
+ - Breaking Change: `EntityTable` selects by row (click / Ctrl / Shift) instead of checkboxes by default (`selectionStyle='checkbox'` brings the checkboxes back)
+ - `ObjectGraphNode.relationKind` (optional); the guifad main panel is a named region instead of a second `main` landmark
  - New Feature: guifad after the GuiFAD pattern (anatomy 2025): two-line breadcrumbs (ascending restores the navigation state), side panel with structure tree (⚫ anchor, 🗀 1:N, 🗎 1:1; double click / Enter dives), mini details, sub-items list and navigation stack, main panel with search list / details; same props of `Guifad`, `GuifadFuse`, `GuifadModule`
  - New Feature: exported guifad parts `GuifadBreadcrumbs`, `GuifadStructureTree`, `GuifadStack`, `GuifadMiniDetails`, `GuifadSubItemsList`, `subEntitiesOf`, `typeLabelOf`, `recordLabelOf`; `getParentFilter`, `getParentKey`, `setParentId`
  - New Feature: `TreeView` `onActivate` (double click / Enter); `EntityTable` `parentFilterActive` / `onParentFilterChange` / `onRecordsLoaded`

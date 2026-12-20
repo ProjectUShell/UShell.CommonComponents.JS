@@ -81,8 +81,15 @@ export interface DataTableProps<T = any> {
   selectedIds?: DataTableRowId[]
   defaultSelectedIds?: DataTableRowId[]
   onSelectionChange?: (ids: DataTableRowId[], records: T[]) => void
+  /**
+   * 'checkbox' (default): a checkbox column for multiple selection. 'row': no checkboxes - a click selects
+   * the row, Shift / Ctrl extend the selection like a file explorer, ↑ ↓ select the next row.
+   */
+  selectionStyle?: 'checkbox' | 'row'
   /** highlights the "current" row (e.g. the record shown in a detail panel) */
   activeId?: DataTableRowId | null
+  /** 'subtle' (default) or 'strong': the current row inverted, selected rows (not current) subtle */
+  activeStyle?: 'subtle' | 'strong'
   onRowClick?: (record: T, event: React.MouseEvent) => void
   /** double click or Enter */
   onRowOpen?: (record: T) => void
@@ -296,7 +303,9 @@ function DataTable<T = any>(props: DataTableProps<T>): React.ReactElement {
     selectedIds: selectedIdsProp,
     defaultSelectedIds,
     onSelectionChange,
+    selectionStyle = 'checkbox',
     activeId,
+    activeStyle = 'subtle',
     onRowClick,
     onRowOpen,
     rowActions,
@@ -422,7 +431,8 @@ function DataTable<T = any>(props: DataTableProps<T>): React.ReactElement {
   rows.forEach((r) => knownRecords.current.set(r.id, r.record))
 
   // ---------------------------------------------------------------- layout of the columns
-  const hasSelect: boolean = selectionMode == 'multiple'
+  const hasSelect: boolean = selectionMode == 'multiple' && selectionStyle != 'row'
+  const selectByRow: boolean = selectionStyle == 'row' && selectionMode != 'none'
   const hasActions: boolean = !!rowActions || columnChooser
   const isTree: boolean = !!getChildren
   const hasExpander: boolean = isTree || !!renderExpanded
@@ -598,13 +608,16 @@ function DataTable<T = any>(props: DataTableProps<T>): React.ReactElement {
     const row: DataTableRow<T> | undefined = r >= 0 ? rows[r] : undefined
     switch (key) {
       case 'ArrowUp':
+      case 'ArrowDown': {
         e.preventDefault()
-        focusAt(r - 1, c)
+        const next: number = Math.max(0, Math.min(maxRow, r + (key == 'ArrowUp' ? -1 : 1)))
+        focusAt(key == 'ArrowUp' ? r - 1 : r + 1, c)
+        // row selection: the row under the focus becomes the selection (Shift extends it)
+        if (selectByRow && r >= 0 && rows[next]) {
+          selectRow(rows[next], { shiftKey: e.shiftKey && selectionMode == 'multiple' })
+        }
         return
-      case 'ArrowDown':
-        e.preventDefault()
-        focusAt(r + 1, c)
-        return
+      }
       case 'ArrowLeft':
         e.preventDefault()
         if (row && c == firstDataCol && hasExpander && row.expanded) toggleExpanded(row.id)
@@ -673,7 +686,10 @@ function DataTable<T = any>(props: DataTableProps<T>): React.ReactElement {
     pinnedLeft[c.key] !== undefined ? { left: pinnedLeft[c.key] } : undefined
   const lastPinnedKey: string | undefined = Object.keys(pinnedLeft).pop()
 
+  const isActive = (row: DataTableRow<T>): boolean =>
+    activeId !== undefined && activeId !== null && row.id === activeId
   const rowBg = (row: DataTableRow<T>, index: number): string => {
+    if (activeStyle == 'strong' && isActive(row)) return 'bg-primary text-primary-fg'
     if (selectedSet.has(row.id) && selectionMode != 'none') return 'bg-selected'
     if (activeId !== undefined && activeId !== null && row.id === activeId)
       return 'bg-primary-subtle'
@@ -1044,7 +1060,9 @@ function DataTable<T = any>(props: DataTableProps<T>): React.ReactElement {
                       className={cx(
                         'group/row',
                         bg,
-                        'hover:[&>td]:bg-hover',
+                        activeStyle == 'strong' && isActive(row)
+                          ? 'hover:[&>td]:bg-primary-hover'
+                          : 'hover:[&>td]:bg-hover',
                         (onRowClick || onRowOpen || selectionMode != 'none') && 'cursor-pointer',
                         rowClassName?.(row.record),
                       )}

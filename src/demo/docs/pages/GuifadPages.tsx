@@ -47,7 +47,7 @@ export const GuifadPage = () => (
       <E
         name='GuifadBasic'
         title='Basic'
-        description='Select a customer: the structure tree shows it (⚫), its orders (🗀, 1:N) and its profile (🗎, 1:1). Click Orders for the sub-items list, double click to dive. Customer "Ember & Co." has no orders, "Falk Group" has no profile.'
+        description='Click a customer: it becomes current (inverted row) and the structure tree shows it (⚫), its orders (🗀, 1:N) and its profile (🗎, 1:1). Click Orders for the sub-items list, double click to dive. Customer "Ember & Co." has no orders, "Falk Group" has no profile.'
       />
       <E
         name='GuifadLayout'
@@ -64,6 +64,18 @@ export const GuifadPage = () => (
         name='GuifadUnitOfWork'
         title='uow and persistUow'
         description='The navigation state (levels, current record, view, side panel, parent filter) is kept in the unit of work and comes back after a remount.'
+      />
+    </Section>
+    <Section title='Search list'>
+      <Prose>
+        The search list of guifad is an EntityTable after the GuiFAD rules: a click makes a row
+        current (inverted), Ctrl / Shift select several rows (then there is no current entity), no
+        checkboxes; the parent filter button switches between sisters and all records.
+      </Prose>
+      <E
+        name='SearchListRules'
+        title='Empty list, 1:1 and insert with type'
+        description='Left: no children - headers and the dummy row "No items exist.". Middle: a 1:1 sub entity (maxRecords 1) with its one record - insert is blocked, "Only 1 item allowed here.". Right: several record types (dataSourcesForm) - the insert button opens the types (⌵).'
       />
     </Section>
     <Section title='Parts'>
@@ -158,6 +170,10 @@ export const GuifadPage = () => (
           ['Enter (structure tree)', 'On a sub entity: dive. On ⚫: mini details.'],
           ['Space (structure tree)', 'Show the node in the side panel.'],
           ['Enter (sub-items list)', 'Dive into the row.'],
+          ['↑ ↓ (search list)', 'Select the next row and make it current (Shift: extend the selection).'],
+          ['Click / Ctrl+click / Shift+click (search list)', 'Make current / add to the selection / select a range; several selected rows: no current entity.'],
+          ['Enter / double click (search list)', 'Details of the row.'],
+          ['Escape (details)', 'Back to the search list (asks when there are unsaved changes).'],
         ]}
       />
     </Section>
