@@ -10,7 +10,12 @@ import {
   combineExpressions,
   describeColumnFilter,
 } from './columnFilters'
-import { columnTypeOfField, columnsFromSchema, searchExpressionOf, searchFieldsOf } from './schemaColumns'
+import {
+  columnTypeOfField,
+  columnsFromSchema,
+  searchExpressionOf,
+  searchFieldsOf,
+} from './schemaColumns'
 import DataSourceTable from './DataSourceTable'
 
 // ------------------------------------------------------------------ schema
@@ -60,7 +65,10 @@ const country: EntitySchema = {
   namePlural: 'Countries',
   primaryKeyIndexName: 'PK',
   indices: [{ name: 'PK', unique: true, memberFieldNames: ['Id'] }],
-  fields: [field('Id', 'Int32', { required: true }), field('Name', 'String', { identityLabel: true })],
+  fields: [
+    field('Id', 'Int32', { required: true }),
+    field('Name', 'String', { identityLabel: true }),
+  ],
 } as any
 
 const schemaRoot: SchemaRoot = {
@@ -103,7 +111,9 @@ describe('column filters -> FUSE expressions', () => {
     expect(p('endsWith').operator).toBe('*|')
     expect(p('equals').operator).toBe('==')
     expect(p('notEquals').operator).toBe('!=')
-    expect(columnFilterToExpression('Name', { kind: 'text', operator: 'contains', value: '' })).toBeNull()
+    expect(
+      columnFilterToExpression('Name', { kind: 'text', operator: 'contains', value: '' }),
+    ).toBeNull()
   })
 
   it('ranges: both bounds inclusive; date-only "to" includes the whole day', () => {
@@ -114,25 +124,38 @@ describe('column filters -> FUSE expressions', () => {
       { fieldName: 'Age', operator: '<=', valueSerialized: '65' },
     ])
     const d = columnFilterToExpression('BirthDate', { kind: 'range', to: '2026-12-31' }, 'date')!
-    expect(d.predicates).toEqual([{ fieldName: 'BirthDate', operator: '<', valueSerialized: '"2027-01-01"' }])
+    expect(d.predicates).toEqual([
+      { fieldName: 'BirthDate', operator: '<', valueSerialized: '"2027-01-01"' },
+    ])
   })
 
   it('choices: ==, in, and an explicit OR with "empty"', () => {
-    expect(columnFilterToExpression('Kind', { kind: 'choice', values: [1] })!.predicates[0]).toEqual({
+    expect(
+      columnFilterToExpression('Kind', { kind: 'choice', values: [1] })!.predicates[0],
+    ).toEqual({
       fieldName: 'Kind',
       operator: '==',
       valueSerialized: '1',
     })
-    expect(columnFilterToExpression('Kind', { kind: 'choice', values: [1, 2] })!.predicates[0]).toEqual({
+    expect(
+      columnFilterToExpression('Kind', { kind: 'choice', values: [1, 2] })!.predicates[0],
+    ).toEqual({
       fieldName: 'Kind',
       operator: 'in',
       valueSerialized: '[1,2]',
     })
     const withEmpty = columnFilterToExpression('Kind', { kind: 'choice', values: [1, null] })!
     expect(withEmpty.matchAll).toBe(false)
-    expect(withEmpty.predicates.map((x) => x.operator + x.valueSerialized)).toEqual(['==1', '==null'])
-    expect(columnFilterToExpression('Kind', { kind: 'empty' })!.predicates[0].valueSerialized).toBe('null')
-    expect(columnFilterToExpression('Kind', { kind: 'notEmpty' })!.predicates[0].operator).toBe('!=')
+    expect(withEmpty.predicates.map((x) => x.operator + x.valueSerialized)).toEqual([
+      '==1',
+      '==null',
+    ])
+    expect(columnFilterToExpression('Kind', { kind: 'empty' })!.predicates[0].valueSerialized).toBe(
+      'null',
+    )
+    expect(columnFilterToExpression('Kind', { kind: 'notEmpty' })!.predicates[0].operator).toBe(
+      '!=',
+    )
   })
 
   it('combines column filters with AND as sub trees (nothing dropped)', () => {
@@ -156,9 +179,13 @@ describe('column filters -> FUSE expressions', () => {
   })
 
   it('describes filters for chips', () => {
-    expect(describeColumnFilter({ kind: 'text', operator: 'startsWith', value: 'B' })).toBe("starts with 'B'")
+    expect(describeColumnFilter({ kind: 'text', operator: 'startsWith', value: 'B' })).toBe(
+      "starts with 'B'",
+    )
     expect(describeColumnFilter({ kind: 'range', from: 1 })).toBe('≥ 1')
-    expect(describeColumnFilter({ kind: 'choice', values: [1, null] }, (v) => 'x' + v)).toBe('x1, (empty)')
+    expect(describeColumnFilter({ kind: 'choice', values: [1, null] }, (v) => 'x' + v)).toBe(
+      'x1, (empty)',
+    )
   })
 })
 
@@ -179,7 +206,15 @@ describe('columnsFromSchema', () => {
       schemaRoot,
       lookupLabel: (entity, key) => (entity == 'Country' && key == 49 ? 'Germany' : undefined),
     })
-    expect(columns.map((c) => c.key)).toEqual(['Name', 'Id', 'Age', 'Active', 'Kind', 'CountryId', 'BirthDate'])
+    expect(columns.map((c) => c.key)).toEqual([
+      'Name',
+      'Id',
+      'Age',
+      'Active',
+      'Kind',
+      'CountryId',
+      'BirthDate',
+    ])
     const byKey = (k: string) => columns.find((c) => c.key == k)!
     expect(byKey('BirthDate').header).toBe('Birth Date')
     expect(byKey('BirthDate').filterKind).toBe('datetime')
@@ -217,13 +252,21 @@ describe('columnsFromSchema', () => {
 // ------------------------------------------------------------------ DataSourceTable
 
 const people = [
-  { id: 1, name: 'Anna', age: 31, active: true, kind: 1, countryId: 49, birthDate: '1995-03-01T00:00:00' },
+  {
+    id: 1,
+    name: 'Anna',
+    age: 31,
+    active: true,
+    kind: 1,
+    countryId: 49,
+    birthDate: '1995-03-01T00:00:00',
+  },
   { id: 2, name: 'Ben', age: 45, active: false, kind: 2, countryId: 33, birthDate: null },
 ]
 
 function fakeDataSource(extra: Partial<IDataSource> = {}) {
-  const getRecords = vi.fn(
-    (..._args: any[]): Promise<PaginatedList> => Promise.resolve({ page: people, total: 42 }),
+  const getRecords = vi.fn((..._args: any[]): Promise<PaginatedList> =>
+    Promise.resolve({ page: people, total: 42 }),
   )
   const ds: IDataSource = {
     dataSourceUid: 'persons',
@@ -255,7 +298,8 @@ const countries = {
 }
 const manager: IDataSourceManagerWidget = {
   getSchemaRoot: () => schemaRoot,
-  tryGetDataSource: (name: string) => (name == 'Country' ? ({ entitySchema: country, ...countries } as any) : null),
+  tryGetDataSource: (name: string) =>
+    name == 'Country' ? ({ entitySchema: country, ...countries } as any) : null,
 }
 
 describe('DataSourceTable', () => {
@@ -328,11 +372,17 @@ describe('DataSourceTable', () => {
     render(<DataSourceTable dataSource={ds} filter={fixed} />)
     await screen.findByText('Anna')
     expect(getRecords.mock.lastCall![0]).toEqual(fixed)
-    fireEvent.change(screen.getByRole('searchbox', { name: 'Search Persons' }), { target: { value: 'an' } })
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search Persons' }), {
+      target: { value: 'an' },
+    })
     await waitFor(() => {
       const e: LogicalExpression = getRecords.mock.lastCall![0] as any
       expect(e.subTree).toHaveLength(2)
-      expect(e.subTree[1].predicates[0]).toEqual({ fieldName: 'Name', operator: '>=', valueSerialized: '"an"' })
+      expect(e.subTree[1].predicates[0]).toEqual({
+        fieldName: 'Name',
+        operator: '>=',
+        valueSerialized: '"an"',
+      })
     })
   })
 
@@ -346,15 +396,49 @@ describe('DataSourceTable', () => {
     await screen.findByText('Anna')
     await act(() => Promise.resolve())
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'ben' } })
-    await waitFor(() => expect(search).toHaveBeenCalledWith('ben', { pageNumber: 1, pageSize: 20 }, []))
+    await waitFor(() =>
+      expect(search).toHaveBeenCalledWith('ben', { pageNumber: 1, pageSize: 20 }, []),
+    )
     await waitFor(() => expect(screen.queryByText('Anna')).toBeNull())
   })
 
   it('shows the error of the data source', async () => {
-    const { ds } = fakeDataSource({ getRecords: () => Promise.reject(new Error('504 Gateway Timeout')) } as any)
+    const { ds } = fakeDataSource({
+      getRecords: () => Promise.reject(new Error('504 Gateway Timeout')),
+    } as any)
     const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined)
     render(<DataSourceTable dataSource={ds} />)
     expect(await screen.findByText('504 Gateway Timeout')).toBeInTheDocument()
     spy.mockRestore()
+  })
+  it('advanced filter: combined with AND, shown as chip with labels, removable', async () => {
+    const { ds, getRecords } = fakeDataSource()
+    const advanced: LogicalExpression = {
+      matchAll: false,
+      negate: false,
+      subTree: [],
+      predicates: [
+        { fieldName: 'Kind', operator: '==', valueSerialized: '2' },
+        { fieldName: 'CountryId', operator: '==', valueSerialized: '33' },
+      ],
+    }
+    render(
+      <DataSourceTable
+        dataSource={ds}
+        dataSourceManager={manager}
+        advancedFilter
+        defaultAdvancedFilter={advanced}
+        defaultFilters={{ Age: { kind: 'range', from: 18 } }}
+      />,
+    )
+    await screen.findByText('Anna')
+    const e: LogicalExpression = getRecords.mock.lastCall![0] as any
+    expect(e.matchAll).toBe(true)
+    expect(e.subTree[1]).toEqual(advanced)
+    // the chip describes the filter with the labels of known values and lookups
+    expect(await screen.findByText("Kind is Supplier or Country is France", { exact: false })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Filter \(on\)/ })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove filter' }))
+    await waitFor(() => expect((getRecords.mock.lastCall![0] as any).predicates[0].fieldName).toBe('Age'))
   })
 })

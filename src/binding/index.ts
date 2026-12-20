@@ -29,3 +29,34 @@ export {
 export type { ColumnFilterValue, ColumnFilterKind, TextFilterOperator } from './columnFilters'
 export { default as ColumnFilterEditor } from './ColumnFilterEditor'
 export type { ColumnFilterEditorProps } from './ColumnFilterEditor'
+export { default as FilterBuilder } from './FilterBuilder'
+export type { FilterBuilderProps } from './FilterBuilder'
+export {
+  operatorsOf,
+  isValuelessOperator,
+  newCondition,
+  newGroup,
+  isCompleteCondition,
+  countIncomplete,
+  countConditions,
+  filterGroupToExpression,
+  expressionToFilterGroup,
+  filterFieldsOf,
+  describeExpression,
+} from './filterModel'
+export type {
+  FilterField,
+  FilterOperator,
+  FilterOperatorInfo,
+  FilterCondition,
+  FilterGroup,
+} from './filterModel'
+export { lookupOptionsLoader } from './lookupOptions'
+export type { LookupOption } from './lookupOptions'
+export {
+  default as SavedFilters,
+  loadSavedFilters,
+  storeSavedFilters,
+  savedFiltersKey,
+} from './SavedFilters'
+export type { SavedFiltersProps, SavedFilterMap } from './SavedFilters'

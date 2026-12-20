@@ -5,6 +5,13 @@ import { IDataSource } from 'ushell-modulebase'
 import {
   Button,
   DataSourceTable,
+  FilterBuilder,
+  FilterField,
+  SavedFilters,
+  columnsFromSchema,
+  describeExpression,
+  filterFieldsOf,
+  lookupOptionsLoader,
   DataTable,
   LocalStoreDataSourceManager,
   Select,
@@ -641,3 +648,253 @@ export function ColumnsFromSchemaExample() {
   )
 }
 // #endregion ColumnsFromSchemaExample
+
+// ------------------------------------------------------------------ FilterBuilder
+
+/** the filterable fields of the demo customers (from the schema) */
+function useCustomerFields() {
+  const dataStore = useDemoDatabase()
+  return useMemo(() => {
+    const customer = demoSchema.entities.find((e) => e.name == 'Customer')!
+    return filterFieldsOf(columnsFromSchema(customer, { schemaRoot: demoSchema }))
+  }, [dataStore])
+}
+const ExpressionView: React.FC<{ expression: LogicalExpression | null; fields: FilterField[] }> = ({
+  expression,
+  fields,
+}) => (
+  <div className='flex flex-col gap-1 text-xs text-fg-muted'>
+    <div>
+      <span className='font-semibold'>Text:</span> {describeExpression(expression, fields) || '-'}
+    </div>
+    <details>
+      <summary className='cursor-pointer'>LogicalExpression</summary>
+      <pre className='m-0 max-h-48 overflow-auto rounded-control bg-surface-sunken p-2'>
+        {JSON.stringify(expression, null, 2)}
+      </pre>
+    </details>
+  </div>
+)
+
+// #region FilterBuilderBasic
+export function FilterBuilderBasic() {
+  const dataStore = useDemoDatabase()
+  // the fields from the schema: kinds, known values, lookups
+  const fields: FilterField[] = useCustomerFields()
+  const [expression, setExpression] = useState<LogicalExpression | null>(null)
+  return (
+    <div className='flex w-full flex-col gap-3'>
+      <FilterBuilder
+        fields={fields}
+        onChange={(e) => setExpression(e)}
+        // lookup values (Country) are searched in the referenced data source
+        loadLookupOptions={(field, text) =>
+          lookupOptionsLoader(dataStore, field.lookupEntityName!)(text)
+        }
+      />
+      <ExpressionView expression={expression} fields={fields} />
+    </div>
+  )
+}
+// #endregion FilterBuilderBasic
+
+// #region FilterBuilderInitial
+export function FilterBuilderInitial() {
+  const fields: FilterField[] = useCustomerFields()
+  const dataStore = useDemoDatabase()
+  // an existing expression is shown as tree: segment Enterprise and (revenue >= 100000 or not active)
+  const [expression, setExpression] = useState<LogicalExpression | null>({
+    matchAll: true,
+    negate: false,
+    predicates: [{ fieldName: 'Segment', operator: 'in', valueSerialized: '[3,4]' }],
+    subTree: [
+      {
+        matchAll: false,
+        negate: false,
+        subTree: [],
+        predicates: [
+          { fieldName: 'Revenue', operator: '>=', valueSerialized: '100000' },
+          { fieldName: 'Active', operator: '==', valueSerialized: 'false' },
+        ],
+      },
+    ],
+  })
+  return (
+    <div className='flex w-full flex-col gap-3'>
+      <FilterBuilder
+        fields={fields}
+        value={expression}
+        onChange={(e) => setExpression(e)}
+        loadLookupOptions={(field, text) =>
+          lookupOptionsLoader(dataStore, field.lookupEntityName!)(text)
+        }
+      />
+      <ExpressionView expression={expression} fields={fields} />
+    </div>
+  )
+}
+// #endregion FilterBuilderInitial
+
+// #region FilterBuilderWithTable
+export function FilterBuilderWithTable() {
+  const dataStore = useDemoDatabase()
+  const fields: FilterField[] = useCustomerFields()
+  const [draft, setDraft] = useState<LogicalExpression | null>(null)
+  const [applied, setApplied] = useState<LogicalExpression | null>(null)
+  return (
+    <div className='flex w-full flex-col gap-3'>
+      <FilterBuilder
+        fields={fields}
+        onChange={(e) => setDraft(e)}
+        loadLookupOptions={(field, text) =>
+          lookupOptionsLoader(dataStore, field.lookupEntityName!)(text)
+        }
+      />
+      <div className='flex gap-2'>
+        <Button size='small' variant='primary' onClick={() => setApplied(draft)}>
+          Apply
+        </Button>
+        <span className='self-center text-xs text-fg-muted'>
+          applied: {describeExpression(applied, fields) || 'nothing'}
+        </span>
+      </div>
+      {/* a FilterBuilder result is a fixed filter of a DataSourceTable */}
+      <DataSourceTable
+        aria-label='Filtered customers'
+        dataSource={dataStore.tryGetDataSource('Customer')}
+        dataSourceManager={dataStore}
+        filter={applied}
+        include={['Name', 'City', 'CountryId', 'Segment', 'Revenue', 'Active']}
+        defaultPageSize={5}
+        showSearch={false}
+      />
+    </div>
+  )
+}
+// #endregion FilterBuilderWithTable
+
+// #region FilterBuilderFlat
+export function FilterBuilderFlat() {
+  const fields: FilterField[] = useCustomerFields()
+  // maxDepth 1: one level of conditions (all / any), no sub groups; no "not"
+  return <FilterBuilder fields={fields} maxDepth={1} allowNegation={false} />
+}
+// #endregion FilterBuilderFlat
+
+// #region FilterBuilderOwnFields
+export function FilterBuilderOwnFields() {
+  // fields without schema: any IDataSource (or an own query) can be described like this
+  const fields: FilterField[] = [
+    { name: 'Subject', label: 'Subject', kind: 'text', required: true },
+    {
+      name: 'Priority',
+      label: 'Priority',
+      kind: 'choice',
+      choices: [
+        { value: 1, label: 'Low' },
+        { value: 2, label: 'Normal' },
+        { value: 3, label: 'High' },
+      ],
+    },
+    { name: 'Due', label: 'Due', kind: 'date' },
+    {
+      name: 'Done',
+      label: 'Done',
+      kind: 'boolean',
+      required: true,
+      choices: [
+        { value: true, label: 'Yes' },
+        { value: false, label: 'No' },
+      ],
+    },
+    { name: 'Effort', label: 'Effort (h)', kind: 'number' },
+  ]
+  const [expression, setExpression] = useState<LogicalExpression | null>(null)
+  return (
+    <div className='flex w-full flex-col gap-3'>
+      <FilterBuilder fields={fields} onChange={(e) => setExpression(e)} />
+      <ExpressionView expression={expression} fields={fields} />
+    </div>
+  )
+}
+// #endregion FilterBuilderOwnFields
+
+// #region FilterBuilderSizes
+export function FilterBuilderSizes() {
+  const fields: FilterField[] = useCustomerFields()
+  const value: LogicalExpression = {
+    matchAll: true,
+    negate: false,
+    subTree: [],
+    predicates: [{ fieldName: 'City', operator: '|*', valueSerialized: '"B"' }],
+  }
+  return (
+    <div className='flex w-full flex-col gap-4'>
+      <FilterBuilder aria-label='Medium' fields={fields} size='medium' defaultValue={value} />
+      <FilterBuilder aria-label='Disabled' fields={fields} disabled defaultValue={value} />
+    </div>
+  )
+}
+// #endregion FilterBuilderSizes
+
+// #region SavedFiltersExample
+export function SavedFiltersExample() {
+  const fields: FilterField[] = useCustomerFields()
+  const [expression, setExpression] = useState<LogicalExpression | null>(null)
+  const [loaded, setLoaded] = useState<{
+    expression: LogicalExpression | null
+    name: string
+  } | null>(null)
+  return (
+    <div className='flex w-full flex-col gap-3'>
+      <div className='flex items-center gap-2'>
+        {/* per entity in the browser storage ('QueryLib_<entity>' - the format of the former QueryLibrary) */}
+        <SavedFilters
+          entityName='DocsCustomer'
+          current={expression}
+          onApply={(e, name) => {
+            setLoaded({ expression: e, name })
+            setExpression(e)
+          }}
+        />
+        <span className='text-xs text-fg-muted'>
+          {loaded ? `applied: ${loaded.name}` : 'save the filter below, then apply it'}
+        </span>
+      </div>
+      <FilterBuilder
+        key={loaded?.name ?? ''}
+        fields={fields}
+        value={expression}
+        onChange={(e) => setExpression(e)}
+      />
+    </div>
+  )
+}
+// #endregion SavedFiltersExample
+
+// #region DataSourceTableAdvancedFilter
+export function DataSourceTableAdvancedFilter() {
+  const dataStore = useDemoDatabase()
+  return (
+    <DataSourceTable
+      dataSource={dataStore.tryGetDataSource('Customer')}
+      dataSourceManager={dataStore}
+      include={['Name', 'City', 'CountryId', 'Segment', 'Revenue', 'Active']}
+      defaultPageSize={5}
+      // "Filter": a FilterBuilder in a popover (AND / OR groups) - combined with the column filters
+      advancedFilter
+      // the menu of saved filters of the entity
+      savedFilters
+      defaultAdvancedFilter={{
+        matchAll: false,
+        negate: false,
+        subTree: [],
+        predicates: [
+          { fieldName: 'CountryId', operator: 'in', valueSerialized: '[2,3]' },
+          { fieldName: 'Revenue', operator: '>=', valueSerialized: '200000' },
+        ],
+      }}
+    />
+  )
+}
+// #endregion DataSourceTableAdvancedFilter

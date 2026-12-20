@@ -8,6 +8,11 @@ This files contains a version history including all changes relevant for semanti
 
 ## Upcoming Changes
 
+ - New Feature: `FilterBuilder` - conditions in nested AND / OR groups, optionally negated ("Not"), as FUSE-fx `LogicalExpression`; operators and value inputs by field kind (text, number, date, yes/no, known values, lookups with search); incomplete conditions are left out and counted
+ - New Feature: filter model `filterGroupToExpression` / `expressionToFilterGroup` (both ways, also older expressions), `operatorsOf`, `filterFieldsOf(columns)`, `describeExpression` (readable text with labels), `lookupOptionsLoader`
+ - New Feature: `SavedFilters` (+ `loadSavedFilters`, `storeSavedFilters`) - filters saved per entity in the browser; same storage format as the guifad `QueryLibrary` (`QueryLib_<entity>`), existing saved queries stay available
+ - New Feature: `DataSourceTable` / `useDataSourceTable`: `advancedFilter` (a "Filter" button with a FilterBuilder in a popover, applied with "Apply", shown as chip, combined with AND), `defaultAdvancedFilter`, `savedFilters`; the hook returns `advancedFilter`, `setAdvancedFilter`, `advancedFilterDescription`, `filterFields`, `loadLookupOptions`; `clearFilters` also clears the advanced filter
+ - Docs: pages `FilterBuilder` (all variants) and `SavedFilters`, example "Advanced filter and saved filters" on `DataSourceTable`
  - New Feature: `TableOfContents` - "On this page" navigation for long pages (documentation, settings, long forms): collects the headings of a container (`h2[id], h3[id]`, re-collected when the content changes; areas marked `data-toc-ignore` are left out) or takes fixed `items`, marks the section in view (scroll spy, also at the end of the page), scrolls only its own scroll area to a section (smooth unless `prefers-reduced-motion`) and moves the focus there; levels, `collapseInactive`, `maxLevel`, sizes, optional title, `updateHash`
  - New Feature: `useTableOfContents` (entries, section in view, `scrollTo` - e.g. for a MenuButton or Select on narrow screens) and `collectTocItems`
  - Docs: every page has an "On this page" navigation (sticky on the right on wide screens, a menu next to the title on narrow ones); sections and examples got anchors

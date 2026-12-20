@@ -22,6 +22,8 @@ import {
 } from './columnFilters'
 import { SchemaColumn, columnLabel, columnsFromSchema, searchExpressionOf } from './schemaColumns'
 import ColumnFilterEditor from './ColumnFilterEditor'
+import { FilterField, describeExpression, filterFieldsOf } from './filterModel'
+import { LookupOption, lookupOptionsLoader } from './lookupOptions'
 import { formatCellValue } from '../controls/dataTableModel'
 
 /** how the search text is applied */
@@ -57,6 +59,8 @@ export interface UseDataSourceTableOptions<T = any> {
   defaultPageSize?: number
   /** initial column filters */
   defaultFilters?: { [columnKey: string]: ColumnFilterValue }
+  /** initial advanced filter (FilterBuilder): visible as chip, the user can change or remove it */
+  defaultAdvancedFilter?: LogicalExpression | null
   /** loads all records once and lets the table sort and page (small data sources) */
   clientSide?: boolean
   /** columns without filter button */
@@ -101,8 +105,18 @@ export interface DataSourceTableState<T = any> {
   setSearch: (text: string) => void
   filters: { [columnKey: string]: ColumnFilterValue }
   setFilter: (columnKey: string, value: ColumnFilterValue | null) => void
+  /** clears the column filters and the advanced filter */
   clearFilters: () => void
   activeFilters: ActiveColumnFilter[]
+  /** the filter of the FilterBuilder (combined with AND) */
+  advancedFilter: LogicalExpression | null
+  setAdvancedFilter: (expression: LogicalExpression | null) => void
+  /** readable text of the advanced filter */
+  advancedFilterDescription: string
+  /** the filterable fields (for a FilterBuilder) */
+  filterFields: FilterField[]
+  /** options of lookup fields (for a FilterBuilder) */
+  loadLookupOptions: (field: FilterField, search: string) => Promise<LookupOption[]>
   /** the expression sent to the data source (fixed filter, column filters, search) */
   expression?: LogicalExpression
   /** the backend search is used for the current search text */
@@ -161,6 +175,7 @@ export function useDataSourceTable<T = any>(
     defaultSorting,
     defaultPageSize = 20,
     defaultFilters,
+    defaultAdvancedFilter,
     clientSide = false,
     filterable = true,
     reloadKey,
@@ -174,6 +189,9 @@ export function useDataSourceTable<T = any>(
   const [sorting, setSorting] = useState<DataTableSort[]>(defaultSorting ?? [])
   const [paging, setPaging] = useState<DataTablePaging>({ page: 1, pageSize: defaultPageSize })
   const [filters, setFilters] = useState<{ [key: string]: ColumnFilterValue }>(defaultFilters ?? {})
+  const [advancedFilter, setAdvancedFilterState] = useState<LogicalExpression | null>(
+    defaultAdvancedFilter ?? null,
+  )
   const [searchState, setSearchState] = useState<string>('')
   const search: string = options.search ?? searchState
   const [reloadCounter, setReloadCounter] = useState(0)
@@ -202,6 +220,7 @@ export function useDataSourceTable<T = any>(
   useEffect(() => {
     setPaging((p) => ({ ...p, page: 1 }))
     setFilters(defaultFilters ?? {})
+    setAdvancedFilterState(defaultAdvancedFilter ?? null)
     setResult(null)
   }, [dataSource?.dataSourceUid])
 
@@ -237,25 +256,13 @@ export function useDataSourceTable<T = any>(
   }, [])
 
   const loadLookupOptions = useCallback(
-    (entityName: string) =>
-      (text: string): Promise<{ value: unknown; label: string }[]> => {
-        const ds: IDataSource | null | undefined = dataSourceManager?.tryGetDataSource(entityName)
-        if (!ds) return Promise.resolve([])
-        const searchFilter: LogicalExpression | undefined =
-          text && ds.entitySchema
-            ? (searchExpressionOf(ds.entitySchema, text) ?? undefined)
-            : undefined
-        return ds
-          .getEntityRefs(searchFilter, { pageNumber: 1, pageSize: 50 })
-          .then((r) =>
-            (r?.page ?? []).map((ref: any) => ({
-              value: ref.key,
-              label: String(ref.label ?? ref.key),
-            })),
-          )
-      },
+    (entityName: string) => lookupOptionsLoader(dataSourceManager, entityName),
     [dataSourceManager],
   )
+  const setAdvancedFilter = useCallback((expression: LogicalExpression | null) => {
+    setAdvancedFilterState(expression)
+    setPaging((p) => ({ ...p, page: 1 }))
+  }, [])
 
   const columns: SchemaColumn<T>[] = useMemo(
     () =>
@@ -294,7 +301,7 @@ export function useDataSourceTable<T = any>(
     [filters, baseColumns],
   )
   const trimmedSearch: string = search.trim()
-  const otherFilters: boolean = !!columnExpression || !!filter
+  const otherFilters: boolean = !!columnExpression || !!filter || !!advancedFilter
   const usesBackendSearch: boolean =
     !!trimmedSearch &&
     !!dataSource?.getRecordsBySearchExpression &&
@@ -305,11 +312,12 @@ export function useDataSourceTable<T = any>(
       combineExpressions([
         filter,
         columnExpression,
+        advancedFilter,
         !usesBackendSearch && trimmedSearch && entitySchema
           ? searchExpressionOf(entitySchema, trimmedSearch)
           : null,
       ]),
-    [filter, columnExpression, usesBackendSearch, trimmedSearch, entitySchema],
+    [filter, columnExpression, advancedFilter, usesBackendSearch, trimmedSearch, entitySchema],
   )
 
   const sortingFields: SortingField[] = useMemo(
@@ -376,18 +384,37 @@ export function useDataSourceTable<T = any>(
 
   // ---------------------------------------------------------------- lookup labels of the page
   useEffect(() => {
-    if (!dataSourceManager || records.length == 0) return
+    if (!dataSourceManager) return
+    // the keys in the advanced filter need labels too (its chip), also when not on the page
+    const filterKeys: { [field: string]: unknown[] } = {}
+    const walk = (e: LogicalExpression | null | undefined) => {
+      if (!e) return
+      ;(e.predicates ?? []).forEach((p) => {
+        let v: unknown
+        try {
+          v = JSON.parse(p.valueSerialized)
+        } catch {
+          v = p.valueSerialized
+        }
+        const key: string = (p.fieldName ?? '').toLocaleLowerCase()
+        filterKeys[key] = [...(filterKeys[key] ?? []), ...(Array.isArray(v) ? v : [v])]
+      })
+      ;(e.subTree ?? []).forEach(walk)
+    }
+    walk(advancedFilter)
+    if (records.length == 0 && Object.keys(filterKeys).length == 0) return
     let cancelled = false
     const lookupColumns = baseColumns.filter((c) => c.lookupEntityName)
     lookupColumns.forEach((c) => {
       const entityName: string = c.lookupEntityName!
       const known = lookupLabels[entityName] ?? {}
       const missing: unknown[] = []
-      records.forEach((r) => {
-        const k: unknown = getValue(r as any, c.fieldName)
+      const add = (k: unknown) => {
         if (k === null || k === undefined || String(k) in known) return
         if (!missing.some((m) => String(m) == String(k))) missing.push(k)
-      })
+      }
+      records.forEach((r) => add(getValue(r as any, c.fieldName)))
+      ;(filterKeys[c.fieldName.toLocaleLowerCase()] ?? []).forEach(add)
       if (missing.length == 0) return
       const ds: IDataSource | null = dataSourceManager.tryGetDataSource(entityName)
       if (!ds?.entitySchema) return
@@ -416,7 +443,7 @@ export function useDataSourceTable<T = any>(
     return () => {
       cancelled = true
     }
-  }, [records, baseColumns, dataSourceManager])
+  }, [records, baseColumns, dataSourceManager, advancedFilter])
 
   // ---------------------------------------------------------------- result
   const activeFilters: ActiveColumnFilter[] = useMemo(
@@ -441,6 +468,26 @@ export function useDataSourceTable<T = any>(
         })
         .filter((x): x is ActiveColumnFilter => !!x),
     [filters, baseColumns, lookupLabel, locale],
+  )
+
+  const filterFields: FilterField[] = useMemo(() => filterFieldsOf(baseColumns), [baseColumns])
+  const loadFieldOptions = useCallback(
+    (field: FilterField, text: string): Promise<LookupOption[]> =>
+      field.lookupEntityName
+        ? loadLookupOptions(field.lookupEntityName)(text)
+        : Promise.resolve([]),
+    [loadLookupOptions],
+  )
+  const advancedFilterDescription: string = useMemo(
+    () =>
+      describeExpression(advancedFilter, filterFields, (v, field) => {
+        if (field?.lookupEntityName) return lookupLabel(field.lookupEntityName, v) ?? String(v)
+        const choice = field?.choices?.find((c) => c.value === v || String(c.value) == String(v))
+        if (choice) return choice.label
+        if (typeof v == 'string') return `'${v}'`
+        return String(v)
+      }),
+    [advancedFilter, filterFields, lookupLabel],
   )
 
   const reload = useCallback(() => setReloadCounter((c) => c + 1), [])
@@ -489,9 +536,15 @@ export function useDataSourceTable<T = any>(
     setFilter,
     clearFilters: () => {
       setFilters({})
+      setAdvancedFilterState(null)
       setPaging((p) => ({ ...p, page: 1 }))
     },
     activeFilters,
+    advancedFilter,
+    setAdvancedFilter,
+    advancedFilterDescription,
+    filterFields,
+    loadLookupOptions: loadFieldOptions,
     expression,
     usesBackendSearch,
     capabilities,

@@ -316,6 +316,20 @@ const entries: DocEntry[] = [
     render: () => <binding.UseDataSourceTablePage />,
   },
   {
+    id: 'filter-builder',
+    title: 'FilterBuilder',
+    section: 'Binding data',
+    status: 'new',
+    render: () => <binding.FilterBuilderPage />,
+  },
+  {
+    id: 'saved-filters',
+    title: 'SavedFilters',
+    section: 'Binding data',
+    status: 'new',
+    render: () => <binding.SavedFiltersPage />,
+  },
+  {
     id: 'filter-operators',
     title: 'Filters and FUSE operators',
     section: 'Binding data',

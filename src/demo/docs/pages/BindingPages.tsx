@@ -255,6 +255,13 @@ export const DataSourceTablePage = () => (
         </p>
       </Prose>
     </Section>
+    <Section title='Advanced filter and saved filters'>
+      <E
+        name='DataSourceTableAdvancedFilter'
+        title='advancedFilter, savedFilters'
+        description='"Filter" opens a FilterBuilder (AND / OR groups, not); applied with "Apply", shown as chip, combined with the column filters. "Saved filters" stores the current filter per entity.'
+      />
+    </Section>
     <Section title='Data volume'>
       <E
         name='DataSourceTableClientSide'
@@ -326,6 +333,9 @@ export const DataSourceTablePage = () => (
             description: 'overrides and extra columns',
           },
           { name: 'filter', type: 'LogicalExpression', description: 'fixed filter (AND)' },
+          { name: 'advancedFilter', type: 'boolean', default: 'false', description: 'a "Filter" button with a FilterBuilder (AND / OR groups, Not); applied as chip, combined with AND' },
+          { name: 'defaultAdvancedFilter', type: 'LogicalExpression', description: 'initial advanced filter (the user can change or remove it)' },
+          { name: 'savedFilters', type: 'boolean', default: 'false', description: 'the menu of the filters saved for the entity (SavedFilters)' },
           {
             name: 'defaultFilters',
             type: '{ [key]: ColumnFilterValue }',
@@ -585,6 +595,220 @@ export const FilterOperatorsPage = () => (
   columnFilterToExpression('Segment', { kind: 'choice', values: [3, 4] }),
 ])
 dataSource.getRecords(expression, { pageNumber: 1, pageSize: 20 }, [{ fieldName: 'Name', descending: false }])`}
+      />
+    </Section>
+  </DocPage>
+)
+
+// ================================================================== FilterBuilder
+
+export const FilterBuilderPage = () => (
+  <DocPage
+    title='FilterBuilder'
+    status='new'
+    lead='Conditions in nested AND / OR groups, optionally negated - the result is a FUSE-fx LogicalExpression. Operators and value inputs follow the field kinds: text, numbers, dates, yes/no, known values and referenced records with search.'
+    imports={[
+      'FilterBuilder',
+      'filterFieldsOf',
+      'columnsFromSchema',
+      'lookupOptionsLoader',
+      'describeExpression',
+    ]}
+  >
+    <Section title='Examples'>
+      <E
+        name='FilterBuilderBasic'
+        title='Fields from the schema'
+        description='filterFieldsOf(columnsFromSchema(...)); lookups load their options with lookupOptionsLoader.'
+      />
+      <E
+        name='FilterBuilderInitial'
+        title='Existing expression (controlled)'
+        description='value / onChange: an expression is shown as tree and edited.'
+      />
+      <E
+        name='FilterBuilderWithTable'
+        title='With a table'
+        description='the result as fixed filter of a DataSourceTable (see DataSourceTable advancedFilter for the built-in variant).'
+      />
+      <E
+        name='FilterBuilderFlat'
+        title='Flat'
+        description='maxDepth={1}: no sub groups; allowNegation={false}: no "Not".'
+      />
+      <E
+        name='FilterBuilderOwnFields'
+        title='Own fields'
+        description='FilterField[] without schema: name, label, kind, choices, required.'
+      />
+      <E
+        name='FilterBuilderSizes'
+        title='Size and disabled'
+        description="size='medium' (default 'small'); disabled."
+      />
+    </Section>
+    <Section title='Behaviour'>
+      <Prose>
+        <ul>
+          <li>
+            Every group combines its items with <b>All (and)</b> or <b>Any (or)</b>; <b>Not</b>{' '}
+            negates the group. A new sub group starts with the other combination.
+          </li>
+          <li>
+            Incomplete conditions (no field, operator or value) are left out of the expression;{' '}
+            <InlineCode>onChange</InlineCode> reports how many there are.
+          </li>
+          <li>
+            A group with one condition is flattened; choices and lookups with one value become{' '}
+            <InlineCode>==</InlineCode>, with several <InlineCode>in</InlineCode>.
+          </li>
+          <li>
+            "is empty" / "is not empty" become <InlineCode>== null</InlineCode> /{' '}
+            <InlineCode>!= null</InlineCode>; required fields do not offer them.
+          </li>
+          <li>Changing the field resets operator and value - the type may differ.</li>
+        </ul>
+      </Prose>
+    </Section>
+    <Section title='Operators by field kind'>
+      <Table
+        head={['Kind', 'Operators']}
+        rows={[
+          ['text', 'contains (>=), starts with (|*), ends with (*|), equals, does not equal'],
+          ['number', '=, ≠, >, ≥, <, ≤'],
+          ['date / datetime', 'is, is not, after, on or after, before, on or before'],
+          ['boolean', 'is'],
+          ['choice / lookup', 'is one of (in), is, is not'],
+          ['guid', '=, ≠'],
+          ['not required', '+ is empty, is not empty'],
+        ]}
+      />
+    </Section>
+    <Section title='Props'>
+      <PropsTable
+        rows={[
+          {
+            name: 'fields',
+            type: 'FilterField[]',
+            description:
+              '{ name, label, kind, choices?, lookupEntityName?, required? } - filterFieldsOf(columns) for schema columns',
+          },
+          {
+            name: 'value / defaultValue',
+            type: 'LogicalExpression | null',
+            description: 'the expression (controlled / initial)',
+          },
+          {
+            name: 'onChange',
+            type: '(expression, { incomplete, conditions }) => void',
+            description: 'the expression of the complete conditions (null: none)',
+          },
+          {
+            name: 'loadLookupOptions',
+            type: '(field, search) => Promise<LookupOption[]>',
+            description: 'options of lookup fields',
+          },
+          {
+            name: 'maxDepth',
+            type: 'number',
+            default: '3',
+            description: 'deepest nesting of groups (1 = no sub groups)',
+          },
+          {
+            name: 'allowNegation',
+            type: 'boolean',
+            default: 'true',
+            description: '"Not" for groups',
+          },
+          {
+            name: 'size',
+            type: "'small' | 'medium' | 'large'",
+            default: "'small'",
+            description: 'size of the inputs',
+          },
+          { name: 'disabled', type: 'boolean', description: 'read only' },
+          { name: 'locale', type: 'string', description: 'number input format' },
+          {
+            name: 'aria-label',
+            type: 'string',
+            default: "'Filter'",
+            description: 'name of the top group',
+          },
+        ]}
+      />
+    </Section>
+    <Section title='Accessibility'>
+      <Prose>
+        <ul>
+          <li>
+            Every group is a <InlineCode>group</InlineCode> with a name ("Filter", "Group 2"); the
+            combination is a radio group.
+          </li>
+          <li>
+            Field, operator and value of each condition have names ("Field of condition 1", "Age
+            value").
+          </li>
+          <li>All actions are buttons with names ("Remove condition 2", "Remove group 3").</li>
+        </ul>
+      </Prose>
+    </Section>
+    <Guidelines
+      dos={[
+        'Offer it as "advanced filter" next to the column filters - most users only need those.',
+        'Apply the expression with a button when the data comes from a server.',
+        'Show the applied filter as text (describeExpression).',
+      ]}
+      donts={[
+        'Do not nest deeper than needed (maxDepth).',
+        'Do not offer fields the backend cannot filter.',
+      ]}
+    />
+  </DocPage>
+)
+
+// ================================================================== SavedFilters
+
+export const SavedFiltersPage = () => (
+  <DocPage
+    title='SavedFilters'
+    status='new'
+    lead='A menu of the filters the user saved for an entity: apply, save the current filter under a name, delete. Stored in the browser in the format of the former guifad QueryLibrary - saved queries stay available.'
+    imports={['SavedFilters', 'loadSavedFilters', 'storeSavedFilters']}
+  >
+    <Section title='Examples'>
+      <E
+        name='SavedFiltersExample'
+        title='With a FilterBuilder'
+        description='current = the filter to save; onApply gets the saved expression.'
+      />
+      <E
+        name='DataSourceTableAdvancedFilter'
+        title='In a DataSourceTable'
+        description='savedFilters: saves the advanced filter together with the column filters.'
+      />
+    </Section>
+    <Section title='Props'>
+      <PropsTable
+        rows={[
+          {
+            name: 'entityName',
+            type: 'string',
+            description: "the filters are saved per entity ('QueryLib_<entityName>')",
+          },
+          {
+            name: 'current',
+            type: 'LogicalExpression | null',
+            description: 'what "Save" stores; null disables saving',
+          },
+          {
+            name: 'onApply',
+            type: '(expression, name) => void',
+            description: 'a saved filter was chosen (its parts combined with AND)',
+          },
+          { name: 'label', type: 'string', default: "'Saved filters'", description: 'button text' },
+          { name: 'size', type: 'ControlSize', default: "'small'", description: 'button size' },
+          { name: 'disabled', type: 'boolean', description: '' },
+        ]}
       />
     </Section>
   </DocPage>
