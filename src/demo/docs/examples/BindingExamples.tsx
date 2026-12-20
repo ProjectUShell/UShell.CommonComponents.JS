@@ -9,6 +9,7 @@ import {
   FilterField,
   SavedFilters,
   columnsFromSchema,
+  combineExpressions,
   describeExpression,
   filterFieldsOf,
   lookupOptionsLoader,
@@ -852,7 +853,9 @@ export function SavedFiltersExample() {
         <SavedFilters
           entityName='DocsCustomer'
           current={expression}
-          onApply={(e, name) => {
+          onApply={(parts, name) => {
+            // a saved filter may have several parts (one chip each in a DataSourceTable)
+            const e: LogicalExpression | null = combineExpressions(parts) ?? null
             setLoaded({ expression: e, name })
             setExpression(e)
           }}
@@ -881,19 +884,28 @@ export function DataSourceTableAdvancedFilter() {
       dataSourceManager={dataStore}
       include={['Name', 'City', 'CountryId', 'Segment', 'Revenue', 'Active']}
       defaultPageSize={5}
-      // "Filter": a FilterBuilder in a popover (AND / OR groups) - combined with the column filters
+      // "Filter": adds a filter built in a FilterBuilder (AND / OR groups); one chip per filter,
+      // click a chip to edit it - all filters and the column filters are combined with AND
       advancedFilter
-      // the menu of saved filters of the entity
+      // the menu of saved filters of the entity (stores all current filters together)
       savedFilters
-      defaultAdvancedFilter={{
-        matchAll: false,
-        negate: false,
-        subTree: [],
-        predicates: [
-          { fieldName: 'CountryId', operator: 'in', valueSerialized: '[2,3]' },
-          { fieldName: 'Revenue', operator: '>=', valueSerialized: '200000' },
-        ],
-      }}
+      defaultAdvancedFilters={[
+        {
+          matchAll: false,
+          negate: false,
+          subTree: [],
+          predicates: [
+            { fieldName: 'CountryId', operator: 'in', valueSerialized: '[2,3]' },
+            { fieldName: 'Revenue', operator: '>=', valueSerialized: '200000' },
+          ],
+        },
+        {
+          matchAll: true,
+          negate: false,
+          subTree: [],
+          predicates: [{ fieldName: 'Active', operator: '==', valueSerialized: 'true' }],
+        },
+      ]}
     />
   )
 }

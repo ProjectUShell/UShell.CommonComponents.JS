@@ -6,7 +6,6 @@ import MenuButton from '../controls/MenuButton'
 import TextInput from '../controls/TextInput'
 import { ControlSize } from '../controls/controlStyles'
 import { loadJson, saveJson } from '../_Utilities/SafeStorage'
-import { combineExpressions } from './columnFilters'
 
 /**
  * Saved filters per entity in the browser storage. The format is the one of the former guifad
@@ -30,10 +29,10 @@ export function storeSavedFilters(entityName: string, filters: SavedFilterMap): 
 export interface SavedFiltersProps {
   /** the filters are saved per entity */
   entityName: string
-  /** the filter that "Save" stores (null: nothing to save) */
-  current: LogicalExpression | null | undefined
-  /** a saved filter was chosen (its parts combined with AND) */
-  onApply: (expression: LogicalExpression | null, name: string) => void
+  /** the filters that "Save" stores together (empty: nothing to save) */
+  current: LogicalExpression[] | LogicalExpression | null | undefined
+  /** a saved filter was chosen: its parts (combine them with AND, or show one chip each) */
+  onApply: (expressions: LogicalExpression[], name: string) => void
   size?: ControlSize
   label?: string
   disabled?: boolean
@@ -86,9 +85,13 @@ const SavedFilters: React.FC<SavedFiltersProps> = ({
   }
   const names: string[] = Object.keys(filters).sort((a, b) => a.localeCompare(b))
   const trimmed: string = name.trim()
+  const parts: LogicalExpression[] = (Array.isArray(current) ? current : [current]).filter(
+    (e): e is LogicalExpression => !!e,
+  )
+  const hasCurrent: boolean = parts.length > 0
   const save = () => {
-    if (!trimmed || !current) return
-    update({ ...filters, [trimmed]: [current] })
+    if (!trimmed || !hasCurrent) return
+    update({ ...filters, [trimmed]: parts })
     setName('')
   }
 
@@ -115,7 +118,7 @@ const SavedFilters: React.FC<SavedFiltersProps> = ({
                     type='button'
                     className='min-w-0 flex-1 truncate rounded-control px-2 py-1 text-left text-sm text-fg outline-none hover:bg-hover focus-visible:ushell-focus'
                     onClick={() => {
-                      onApply(combineExpressions(filters[n] ?? []) ?? null, n)
+                      onApply((filters[n] ?? []).filter((e) => !!e), n)
                       close()
                     }}
                   >
@@ -139,9 +142,9 @@ const SavedFilters: React.FC<SavedFiltersProps> = ({
           <div className='flex items-center gap-2 border-t border-border pt-2'>
             <TextInput
               aria-label='Name of the filter'
-              placeholder={current ? 'Save current filter as …' : 'Set a filter to save it'}
+              placeholder={hasCurrent ? 'Save current filter as …' : 'Set a filter to save it'}
               size='small'
-              disabled={!current}
+              disabled={!hasCurrent}
               value={name}
               onChange={(v) => setName(v)}
               onKeyDown={(e: React.KeyboardEvent) => {
@@ -152,7 +155,7 @@ const SavedFilters: React.FC<SavedFiltersProps> = ({
               }}
               className='min-w-0 flex-1'
             />
-            <Button size='small' variant='primary' disabled={!current || !trimmed} onClick={save}>
+            <Button size='small' variant='primary' disabled={!hasCurrent || !trimmed} onClick={save}>
               Save
             </Button>
           </div>

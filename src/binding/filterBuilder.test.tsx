@@ -198,19 +198,29 @@ describe('SavedFilters', () => {
     subTree: [],
     predicates: [{ fieldName: 'Age', operator: '>', valueSerialized: '30' }],
   }
+  const expression2: LogicalExpression = {
+    matchAll: true,
+    negate: false,
+    subTree: [],
+    predicates: [{ fieldName: 'Name', operator: '>=', valueSerialized: '"a"' }],
+  }
 
   it('saves in the format of the former QueryLibrary, applies and deletes', async () => {
     // an old saved query (two filter tags) stays available
     localStorage.setItem(savedFiltersKey('Person'), JSON.stringify({ old: [expression, expression] }))
     const onApply = vi.fn()
-    render(<SavedFilters entityName='Person' current={expression} onApply={onApply} />)
+    render(<SavedFilters entityName='Person' current={[expression, expression2]} onApply={onApply} />)
     fireEvent.click(screen.getByRole('button', { name: /Saved filters/ }))
     fireEvent.change(await screen.findByRole('textbox', { name: 'Name of the filter' }), { target: { value: 'Adults' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-    expect(loadSavedFilters('Person')).toEqual({ old: [expression, expression], Adults: [expression] })
+    // all current filters are stored together (one filter tag each)
+    expect(loadSavedFilters('Person')).toEqual({
+      old: [expression, expression],
+      Adults: [expression, expression2],
+    })
     fireEvent.click(screen.getByRole('button', { name: 'old' }))
-    // the parts of a saved query are combined with AND
-    expect(onApply.mock.lastCall![0].subTree).toHaveLength(2)
+    // the parts of a saved query come back one by one
+    expect(onApply.mock.lastCall![0]).toEqual([expression, expression])
     expect(onApply.mock.lastCall![1]).toBe('old')
     fireEvent.click(screen.getByRole('button', { name: /Saved filters/ }))
     fireEvent.click(await screen.findByRole('button', { name: 'Delete saved filter Adults' }))

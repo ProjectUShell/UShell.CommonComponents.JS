@@ -402,6 +402,22 @@ describe('DataSourceTable', () => {
     await waitFor(() => expect(screen.queryByText('Anna')).toBeNull())
   })
 
+  const advanced: LogicalExpression = {
+    matchAll: false,
+    negate: false,
+    subTree: [],
+    predicates: [
+      { fieldName: 'Kind', operator: '==', valueSerialized: '2' },
+      { fieldName: 'CountryId', operator: '==', valueSerialized: '33' },
+    ],
+  }
+  const second: LogicalExpression = {
+    matchAll: true,
+    negate: false,
+    subTree: [],
+    predicates: [{ fieldName: 'Name', operator: '|*', valueSerialized: '"A"' }],
+  }
+
   it('shows the error of the data source', async () => {
     const { ds } = fakeDataSource({
       getRecords: () => Promise.reject(new Error('504 Gateway Timeout')),
@@ -411,23 +427,14 @@ describe('DataSourceTable', () => {
     expect(await screen.findByText('504 Gateway Timeout')).toBeInTheDocument()
     spy.mockRestore()
   })
-  it('advanced filter: combined with AND, shown as chip with labels, removable', async () => {
+  it('advanced filters: each one a chip, combined with AND, removable one by one', async () => {
     const { ds, getRecords } = fakeDataSource()
-    const advanced: LogicalExpression = {
-      matchAll: false,
-      negate: false,
-      subTree: [],
-      predicates: [
-        { fieldName: 'Kind', operator: '==', valueSerialized: '2' },
-        { fieldName: 'CountryId', operator: '==', valueSerialized: '33' },
-      ],
-    }
     render(
       <DataSourceTable
         dataSource={ds}
         dataSourceManager={manager}
         advancedFilter
-        defaultAdvancedFilter={advanced}
+        defaultAdvancedFilters={[advanced, second]}
         defaultFilters={{ Age: { kind: 'range', from: 18 } }}
       />,
     )
@@ -435,10 +442,39 @@ describe('DataSourceTable', () => {
     const e: LogicalExpression = getRecords.mock.lastCall![0] as any
     expect(e.matchAll).toBe(true)
     expect(e.subTree[1]).toEqual(advanced)
-    // the chip describes the filter with the labels of known values and lookups
+    expect(e.subTree[2]).toEqual(second)
+    // one chip per filter, described with the labels of known values and lookups
     expect(await screen.findByText("Kind is Supplier or Country is France", { exact: false })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Filter \(on\)/ })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Remove filter' }))
+    expect(screen.getByRole('button', { name: /Edit Filter 2/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Add filter (2 set)' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Filter 1' }))
+    await waitFor(() => expect((getRecords.mock.lastCall![0] as any).subTree[1]).toEqual(second))
+    expect(screen.queryByText("Kind is Supplier", { exact: false })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Filter' }))
     await waitFor(() => expect((getRecords.mock.lastCall![0] as any).predicates[0].fieldName).toBe('Age'))
+  })
+  it('advanced filters: "Filter" adds a new one, a chip opens its filter for editing', async () => {
+    const { ds, getRecords } = fakeDataSource()
+    render(
+      <DataSourceTable
+        dataSource={ds}
+        dataSourceManager={manager}
+        advancedFilter
+        defaultAdvancedFilters={[advanced]}
+      />,
+    )
+    await screen.findByText('Anna')
+    // edit the existing filter: the builder shows its conditions
+    fireEvent.click(screen.getByRole('button', { name: /Edit Filter/ }))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText(/Edit filter of/)).toBeInTheDocument()
+    expect(within(dialog).getAllByRole('combobox', { name: /Field of condition/ })).toHaveLength(2)
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Remove' }))
+    await waitFor(() => expect(getRecords.mock.lastCall![0]).toBeFalsy())
+    // a new filter: "Add" stays disabled until a condition is complete
+    fireEvent.click(screen.getByRole('button', { name: 'Add filter' }))
+    const dialog2 = await screen.findByRole('dialog')
+    expect(within(dialog2).getByText(/New filter for/)).toBeInTheDocument()
+    expect(within(dialog2).getByRole('button', { name: 'Add' })).toBeDisabled()
   })
 })

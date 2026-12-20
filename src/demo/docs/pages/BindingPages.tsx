@@ -259,7 +259,7 @@ export const DataSourceTablePage = () => (
       <E
         name='DataSourceTableAdvancedFilter'
         title='advancedFilter, savedFilters'
-        description='"Filter" opens a FilterBuilder (AND / OR groups, not); applied with "Apply", shown as chip, combined with the column filters. "Saved filters" stores the current filter per entity.'
+        description='"Filter" adds a filter built in a FilterBuilder (AND / OR groups, not). Every filter is its own chip: click it to edit or remove it, x removes it. All filters are combined with AND, together with the column filters and the search. "Saved filters" stores all current filters per entity and brings them back as chips.'
       />
     </Section>
     <Section title='Data volume'>
@@ -333,8 +333,8 @@ export const DataSourceTablePage = () => (
             description: 'overrides and extra columns',
           },
           { name: 'filter', type: 'LogicalExpression', description: 'fixed filter (AND)' },
-          { name: 'advancedFilter', type: 'boolean', default: 'false', description: 'a "Filter" button with a FilterBuilder (AND / OR groups, Not); applied as chip, combined with AND' },
-          { name: 'defaultAdvancedFilter', type: 'LogicalExpression', description: 'initial advanced filter (the user can change or remove it)' },
+          { name: 'advancedFilter', type: 'boolean', default: 'false', description: 'a "Filter" button that adds filters built with a FilterBuilder (AND / OR groups, Not); one chip per filter (click: edit), all combined with AND' },
+          { name: 'defaultAdvancedFilters', type: 'LogicalExpression[]', description: 'initial advanced filters, one chip each (the user can change or remove them)' },
           { name: 'savedFilters', type: 'boolean', default: 'false', description: 'the menu of the filters saved for the entity (SavedFilters)' },
           {
             name: 'defaultFilters',
@@ -470,6 +470,16 @@ export const UseDataSourceTablePage = () => (
             name: 'activeFilters',
             type: 'ActiveColumnFilter[]',
             description: 'label and description of every set filter (chips)',
+          },
+          {
+            name: 'advancedFilters / addAdvancedFilter / updateAdvancedFilter / removeAdvancedFilter / setAdvancedFilters',
+            type: 'LogicalExpression[]',
+            description: 'the filters built with a FilterBuilder (one chip each, combined with AND); advancedFilterDescriptions: their texts',
+          },
+          {
+            name: 'filterFields / loadLookupOptions',
+            type: 'FilterField[]',
+            description: 'what a FilterBuilder for this table needs',
           },
           {
             name: 'expression',
@@ -779,12 +789,12 @@ export const SavedFiltersPage = () => (
       <E
         name='SavedFiltersExample'
         title='With a FilterBuilder'
-        description='current = the filter to save; onApply gets the saved expression.'
+        description='current = the filters to save; onApply gets the saved parts (here combined with AND).'
       />
       <E
         name='DataSourceTableAdvancedFilter'
         title='In a DataSourceTable'
-        description='savedFilters: saves the advanced filter together with the column filters.'
+        description='savedFilters: saves all advanced filters together with the column filters; applying brings them back as chips.'
       />
     </Section>
     <Section title='Props'>
@@ -797,13 +807,13 @@ export const SavedFiltersPage = () => (
           },
           {
             name: 'current',
-            type: 'LogicalExpression | null',
-            description: 'what "Save" stores; null disables saving',
+            type: 'LogicalExpression[] | LogicalExpression | null',
+            description: 'what "Save" stores (all parts together); empty disables saving',
           },
           {
             name: 'onApply',
-            type: '(expression, name) => void',
-            description: 'a saved filter was chosen (its parts combined with AND)',
+            type: '(expressions: LogicalExpression[], name) => void',
+            description: 'a saved filter was chosen: its parts (one filter tag each in the former QueryLibrary)',
           },
           { name: 'label', type: 'string', default: "'Saved filters'", description: 'button text' },
           { name: 'size', type: 'ControlSize', default: "'small'", description: 'button size' },

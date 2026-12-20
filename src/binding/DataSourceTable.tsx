@@ -7,7 +7,7 @@ import Button from '../controls/Button'
 import Popover from '../controls/Popover'
 import FilterBuilder from './FilterBuilder'
 import SavedFilters from './SavedFilters'
-import { columnFiltersToExpression, combineExpressions } from './columnFilters'
+import { columnFiltersToExpression } from './columnFilters'
 import { cx } from '../controls/controlStyles'
 import {
   DataSourceTableState,
@@ -49,7 +49,10 @@ export interface DataSourceTableProps<T = any>
   toolbar?: React.ReactNode | ((state: DataSourceTableState<T>) => React.ReactNode)
   /** gets the state once and on every change (e.g. to reload from outside) */
   onStateChange?: (state: DataSourceTableState<T>) => void
-  /** a "Filter" button that opens a FilterBuilder (AND / OR groups) - combined with AND (default false) */
+  /**
+   * a "Filter" button that adds filters built with a FilterBuilder (AND / OR groups); each filter is a
+   * chip (click: edit, x: remove), all are combined with AND (default false)
+   */
   advancedFilter?: boolean
   /** the menu of the filters the user saved for the entity (default false) */
   savedFilters?: boolean
@@ -80,7 +83,7 @@ function DataSourceTable<T = any>(props: DataSourceTableProps<T>): React.ReactEl
     defaultSorting,
     defaultPageSize,
     defaultFilters,
-    defaultAdvancedFilter,
+    defaultAdvancedFilters,
     clientSide,
     filterable,
     reloadKey,
@@ -109,7 +112,7 @@ function DataSourceTable<T = any>(props: DataSourceTableProps<T>): React.ReactEl
     defaultSorting,
     defaultPageSize,
     defaultFilters,
-    defaultAdvancedFilter,
+    defaultAdvancedFilters,
     clientSide,
     filterable,
     reloadKey,
@@ -119,23 +122,40 @@ function DataSourceTable<T = any>(props: DataSourceTableProps<T>): React.ReactEl
     onStateChange?.(state)
   })
 
-  // the advanced filter is edited as a draft and applied with "Apply"
+  // an advanced filter is edited as a draft and applied with "Apply";
+  // editing: index of the edited filter, null: a new one
   const [filterOpen, setFilterOpen] = useState(false)
+  const [editing, setEditing] = useState<number | null>(null)
   const [draft, setDraft] = useState<{ expression: LogicalExpression | null; incomplete: number }>({
     expression: null,
     incomplete: 0,
   })
-  const openFilter = (open: boolean) => {
-    if (open) setDraft({ expression: state.advancedFilter, incomplete: 0 })
+  const openFilter = (open: boolean, index: number | null = null) => {
+    if (open) {
+      setEditing(index)
+      setDraft({
+        expression: index == null ? null : (state.advancedFilters[index] ?? null),
+        incomplete: 0,
+      })
+    }
     setFilterOpen(open)
   }
+  const applyDraft = () => {
+    if (editing == null) {
+      if (draft.expression) state.addAdvancedFilter(draft.expression)
+    } else state.updateAdvancedFilter(editing, draft.expression)
+  }
   const entityName: string = dataSource?.entitySchema?.name ?? ''
-  // what "Save" stores: the advanced filter and the column filters (as expression)
-  const savable: LogicalExpression | null =
-    combineExpressions([state.advancedFilter, columnFilterExpression(state)]) ?? null
+  // what "Save" stores: the advanced filters and the column filters (as one expression)
+  const columnExpression: LogicalExpression | null = columnFilterExpression(state)
+  const savable: LogicalExpression[] = [
+    ...state.advancedFilters,
+    ...(columnExpression ? [columnExpression] : []),
+  ]
+  const advancedCount: number = state.advancedFilters.length
 
   const ownToolbar: React.ReactNode = typeof toolbar == 'function' ? toolbar(state) : toolbar
-  const chipCount: number = state.activeFilters.length + (state.advancedFilter ? 1 : 0)
+  const chipCount: number = state.activeFilters.length + advancedCount
   const showTools: boolean = advancedFilter || (savedFilters && !!entityName)
   const hasToolbar: boolean =
     !!ownToolbar || showSearch || showTools || (showFilterChips && chipCount > 0)
@@ -155,11 +175,14 @@ function DataSourceTable<T = any>(props: DataSourceTableProps<T>): React.ReactEl
               role='dialog'
               content={(close) => (
                 <div className='flex max-h-[70vh] w-[44rem] max-w-[calc(100vw-2rem)] flex-col gap-2 overflow-auto p-3'>
-                  <div className='text-sm font-semibold'>Filter {entityLabel}</div>
+                  <div className='text-sm font-semibold'>
+                    {editing == null ? 'New filter for' : 'Edit filter of'} {entityLabel}
+                  </div>
                   <FilterBuilder
+                    key={editing ?? 'new'}
                     aria-label={`Filter ${entityLabel}`}
                     fields={state.filterFields}
-                    defaultValue={state.advancedFilter}
+                    defaultValue={draft.expression}
                     loadLookupOptions={state.loadLookupOptions}
                     onChange={(expression, info) =>
                       setDraft({ expression, incomplete: info.incomplete })
@@ -173,28 +196,31 @@ function DataSourceTable<T = any>(props: DataSourceTableProps<T>): React.ReactEl
                         will be ignored
                       </span>
                     )}
-                    <Button
-                      size='small'
-                      variant='subtle'
-                      onClick={() => {
-                        state.setAdvancedFilter(null)
-                        close()
-                      }}
-                    >
-                      Clear
-                    </Button>
+                    {editing != null && (
+                      <Button
+                        size='small'
+                        variant='subtle'
+                        onClick={() => {
+                          state.removeAdvancedFilter(editing)
+                          close()
+                        }}
+                      >
+                        Remove
+                      </Button>
+                    )}
                     <Button size='small' variant='secondary' onClick={close}>
                       Cancel
                     </Button>
                     <Button
                       size='small'
                       variant='primary'
+                      disabled={editing == null && !draft.expression}
                       onClick={() => {
-                        state.setAdvancedFilter(draft.expression)
+                        applyDraft()
                         close()
                       }}
                     >
-                      Apply
+                      {editing == null ? 'Add' : 'Apply'}
                     </Button>
                   </div>
                 </div>
@@ -202,11 +228,13 @@ function DataSourceTable<T = any>(props: DataSourceTableProps<T>): React.ReactEl
             >
               <Button
                 size='small'
-                variant={state.advancedFilter ? 'primary' : 'secondary'}
+                variant={advancedCount > 0 ? 'primary' : 'secondary'}
                 icon={<FunnelIcon />}
                 aria-haspopup='dialog'
+                aria-label={advancedCount > 0 ? `Add filter (${advancedCount} set)` : 'Add filter'}
+                onClick={() => setEditing(null)}
               >
-                Filter{state.advancedFilter ? ' (on)' : ''}
+                Filter{advancedCount > 0 ? ` (${advancedCount})` : ''}
               </Button>
             </Popover>
           )}
@@ -214,10 +242,10 @@ function DataSourceTable<T = any>(props: DataSourceTableProps<T>): React.ReactEl
             <SavedFilters
               entityName={entityName}
               current={savable}
-              onApply={(expression) => {
-                // a saved filter replaces the current one (it contains the column filters as well)
+              onApply={(expressions) => {
+                // a saved filter replaces the current ones (it contains the column filters as well)
                 state.clearFilters()
-                state.setAdvancedFilter(expression)
+                state.setAdvancedFilters(expressions)
               }}
             />
           )}
@@ -270,35 +298,44 @@ function DataSourceTable<T = any>(props: DataSourceTableProps<T>): React.ReactEl
               </button>
             </span>
           ))}
-          {state.advancedFilter && (
-            <span className='inline-flex max-w-[32rem] items-center gap-1 rounded-full border border-border bg-primary-subtle py-0.5 pl-2.5 pr-1 text-xs text-primary-text'>
-              <button
-                type='button'
-                className='truncate text-left'
-                title={state.advancedFilterDescription}
-                onClick={() => advancedFilter && openFilter(true)}
+          {state.advancedFilters.map((_, i) => {
+            const description: string = state.advancedFilterDescriptions[i] ?? ''
+            const name: string = advancedCount > 1 ? `Filter ${i + 1}` : 'Filter'
+            return (
+              <span
+                key={i}
+                className='inline-flex max-w-[32rem] items-center gap-1 rounded-full border border-border bg-primary-subtle py-0.5 pl-2.5 pr-1 text-xs text-primary-text'
               >
-                <span className='font-semibold'>Filter</span> {state.advancedFilterDescription}
-              </button>
-              <button
-                type='button'
-                aria-label='Remove filter'
-                onClick={() => state.setAdvancedFilter(null)}
-                className='inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full hover:bg-hover'
-              >
-                <svg
-                  viewBox='0 0 16 16'
-                  className='h-3 w-3'
-                  fill='none'
-                  stroke='currentColor'
-                  strokeWidth='2'
-                  aria-hidden='true'
+                <button
+                  type='button'
+                  className='truncate text-left'
+                  title={description}
+                  aria-label={advancedFilter ? `Edit ${name}: ${description}` : undefined}
+                  disabled={!advancedFilter}
+                  onClick={() => openFilter(true, i)}
                 >
-                  <path d='M4 4l8 8M12 4l-8 8' strokeLinecap='round'></path>
-                </svg>
-              </button>
-            </span>
-          )}
+                  <span className='font-semibold'>{name}</span> {description}
+                </button>
+                <button
+                  type='button'
+                  aria-label={`Remove ${name}`}
+                  onClick={() => state.removeAdvancedFilter(i)}
+                  className='inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full hover:bg-hover'
+                >
+                  <svg
+                    viewBox='0 0 16 16'
+                    className='h-3 w-3'
+                    fill='none'
+                    stroke='currentColor'
+                    strokeWidth='2'
+                    aria-hidden='true'
+                  >
+                    <path d='M4 4l8 8M12 4l-8 8' strokeLinecap='round'></path>
+                  </svg>
+                </button>
+              </span>
+            )
+          })}
           {chipCount > 1 && (
             <Button size='small' variant='subtle' onClick={state.clearFilters}>
               Clear all
