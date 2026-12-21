@@ -11,6 +11,8 @@ import {
   GuifadStructureTree,
   GuifadSubItemsList,
   LocalStoreDataSourceManager,
+  LookupField,
+  RecordUiProvider,
   getParentFilter,
   subEntitiesOf,
 } from '../../../index'
@@ -34,7 +36,12 @@ const f = (name: string, type: string, extra: any = {}) => ({
   knownValueRangeName: null,
   ...extra,
 })
-const entity = (name: string, namePlural: string, fields: any[], indices: any[] = []): EntitySchema =>
+const entity = (
+  name: string,
+  namePlural: string,
+  fields: any[],
+  indices: any[] = [],
+): EntitySchema =>
   ({
     name,
     namePlural,
@@ -68,7 +75,10 @@ const relation = (
 
 export const guifadSchema: SchemaRoot = {
   entities: [
-    entity('Country', 'Countries', [id(), f('Name', 'String', { identityLabel: true, required: true })]),
+    entity('Country', 'Countries', [
+      id(),
+      f('Name', 'String', { identityLabel: true, required: true }),
+    ]),
     entity(
       'Customer',
       'Customers',
@@ -84,9 +94,19 @@ export const guifadSchema: SchemaRoot = {
     entity(
       'Profile',
       'Profiles',
-      [id(), f('CustomerId', 'Int32', { required: true }), f('Motto', 'String'), f('Newsletter', 'Boolean')],
+      [
+        id(),
+        f('CustomerId', 'Int32', { required: true }),
+        f('Motto', 'String'),
+        f('Newsletter', 'Boolean'),
+      ],
       [{ name: 'FK_Customer', unique: true, memberFieldNames: ['CustomerId'] }],
     ),
+    entity('SalesRep', 'SalesReps', [
+      id(),
+      f('Name', 'String', { identityLabel: true, required: true, filterable: 2 }),
+      f('Region', 'String', { filterable: 2 }),
+    ]),
     entity(
       'Order',
       'Orders',
@@ -94,10 +114,14 @@ export const guifadSchema: SchemaRoot = {
         id(),
         f('Number', 'String', { identityLabel: true, required: true, filterable: 2 }),
         f('CustomerId', 'Int32', { required: true }),
+        f('SalesRepId', 'Int32'),
         f('OrderDate', 'DateTime'),
         f('Total', 'Decimal'),
       ],
-      [{ name: 'FK_Customer', unique: false, memberFieldNames: ['CustomerId'] }],
+      [
+        { name: 'FK_Customer', unique: false, memberFieldNames: ['CustomerId'] },
+        { name: 'FK_SalesRep', unique: false, memberFieldNames: ['SalesRepId'] },
+      ],
     ),
     entity(
       'OrderLine',
@@ -114,6 +138,7 @@ export const guifadSchema: SchemaRoot = {
   ],
   relations: [
     relation('Country', 'Customer', 'FK_Country', 'Customers', true, true),
+    relation('SalesRep', 'Order', 'FK_SalesRep', 'Orders', true, true),
     relation('Customer', 'Order', 'FK_Customer', 'Orders', true),
     relation('Customer', 'Profile', 'FK_Customer', 'Profile', false),
     relation('Order', 'OrderLine', 'FK_Order', 'Lines', true),
@@ -125,7 +150,14 @@ const countries = [
   { id: 2, name: 'Austria' },
   { id: 3, name: 'France' },
 ]
-const customerNames: string[] = ['Adler GmbH', 'Berger AG', 'Corvus KG', 'Delta SE', 'Ember & Co.', 'Falk Group']
+const customerNames: string[] = [
+  'Adler GmbH',
+  'Berger AG',
+  'Corvus KG',
+  'Delta SE',
+  'Ember & Co.',
+  'Falk Group',
+]
 const cities: string[] = ['Berlin', 'Vienna', 'Paris', 'Munich', 'Graz', 'Lyon']
 const articles: string[] = ['Desk', 'Chair', 'Lamp', 'Shelf', 'Monitor', 'Cable']
 
@@ -140,7 +172,12 @@ function seed() {
   // customer 6 has no profile (1:0..1)
   const profiles = customers
     .filter((c) => c.id != 6)
-    .map((c) => ({ id: 100 + c.id, customerId: c.id, motto: 'Motto of ' + c.name, newsletter: c.id % 2 == 0 }))
+    .map((c) => ({
+      id: 100 + c.id,
+      customerId: c.id,
+      motto: 'Motto of ' + c.name,
+      newsletter: c.id % 2 == 0,
+    }))
   const orders: any[] = []
   const lines: any[] = []
   customers.forEach((c) => {
@@ -153,10 +190,17 @@ function seed() {
         const quantity: number = 1 + ((orderId * l) % 4)
         const price: number = 20 + ((orderId * 7 + l * 13) % 180)
         total += quantity * price
-        lines.push({ id: orderId * 10 + l, orderId, article: articles[(orderId + l) % articles.length], quantity, price })
+        lines.push({
+          id: orderId * 10 + l,
+          orderId,
+          article: articles[(orderId + l) % articles.length],
+          quantity,
+          price,
+        })
       }
       orders.push({
         id: orderId,
+        salesRepId: 1 + ((orderId * 7) % 80),
         number: `SO-${2026}-${String(orderId).padStart(4, '0')}`,
         customerId: c.id,
         orderDate: new Date(Date.UTC(2026, (orderId * 5) % 12, 1 + (orderId % 27))).toISOString(),
@@ -164,7 +208,36 @@ function seed() {
       })
     }
   })
-  return { customers, profiles, orders, lines }
+  const regions: string[] = ['North', 'South', 'East', 'West']
+  const firstNames: string[] = [
+    'Anna',
+    'Ben',
+    'Carla',
+    'David',
+    'Eva',
+    'Felix',
+    'Greta',
+    'Hugo',
+    'Ida',
+    'Jonas',
+  ]
+  const lastNames: string[] = [
+    'Adler',
+    'Brandt',
+    'Conrad',
+    'Dietz',
+    'Engel',
+    'Fuchs',
+    'Graf',
+    'Hahn',
+  ]
+  // 80 sales reps: more than the lookup dialog threshold (50) - the lookup gets the [...] search dialog
+  const salesReps = Array.from({ length: 80 }, (_, i) => ({
+    id: i + 1,
+    name: `${firstNames[i % firstNames.length]} ${lastNames[Math.floor(i / firstNames.length) % lastNames.length]}`,
+    region: regions[i % regions.length],
+  }))
+  return { customers, profiles, orders, lines, salesReps }
 }
 
 let guifadManager: LocalStoreDataSourceManager | null = null
@@ -172,18 +245,22 @@ let guifadManager: LocalStoreDataSourceManager | null = null
 export function useGuifadDatabase(): LocalStoreDataSourceManager {
   return useMemo(() => {
     if (guifadManager) return guifadManager
-    guifadManager = new LocalStoreDataSourceManager(guifadSchema, 'docs-guifad')
+    guifadManager = new LocalStoreDataSourceManager(guifadSchema, 'docs-guifad-2')
     const data = seed()
     ;(guifadManager.tryGetDataSource('Country') as any).setAllRecords(countries)
     ;(guifadManager.tryGetDataSource('Customer') as any).setAllRecords(data.customers)
     ;(guifadManager.tryGetDataSource('Profile') as any).setAllRecords(data.profiles)
     ;(guifadManager.tryGetDataSource('Order') as any).setAllRecords(data.orders)
     ;(guifadManager.tryGetDataSource('OrderLine') as any).setAllRecords(data.lines)
+    ;(guifadManager.tryGetDataSource('SalesRep') as any).setAllRecords(data.salesReps)
     return guifadManager
   }, [])
 }
 
-const Frame: React.FC<{ children: React.ReactNode; height?: number }> = ({ children, height = 520 }) => (
+const Frame: React.FC<{ children: React.ReactNode; height?: number }> = ({
+  children,
+  height = 520,
+}) => (
   <div className='overflow-hidden rounded-panel border border-border' style={{ height }}>
     {children}
   </div>
@@ -206,15 +283,34 @@ export function GuifadLayout() {
   // labels and the columns of the lists come from the layout
   const layoutDescription: any = {
     entityLayouts: [
-      { entityName: 'Customer', displayLabel: 'Client', displayLabelPlural: 'Clients', tableFields: ['Name', 'City', 'Active'] },
-      { entityName: 'Order', displayLabel: 'Sales order', displayLabelPlural: 'Sales orders', tableFields: ['Number', 'OrderDate', 'Total'] },
-      { entityName: 'OrderLine', displayLabel: 'Position', displayLabelPlural: 'Positions', tableFields: ['Article', 'Quantity'] },
+      {
+        entityName: 'Customer',
+        displayLabel: 'Client',
+        displayLabelPlural: 'Clients',
+        tableFields: ['Name', 'City', 'Active'],
+      },
+      {
+        entityName: 'Order',
+        displayLabel: 'Sales order',
+        displayLabelPlural: 'Sales orders',
+        tableFields: ['Number', 'OrderDate', 'Total'],
+      },
+      {
+        entityName: 'OrderLine',
+        displayLabel: 'Position',
+        displayLabelPlural: 'Positions',
+        tableFields: ['Article', 'Quantity'],
+      },
       { entityName: 'Profile', displayLabel: 'Client profile' },
     ],
   }
   return (
     <Frame>
-      <Guifad dataSourceManager={db} rootEntityName='Customer' layoutDescription={layoutDescription} />
+      <Guifad
+        dataSourceManager={db}
+        rootEntityName='Customer'
+        layoutDescription={layoutDescription}
+      />
     </Frame>
   )
 }
@@ -224,7 +320,10 @@ export function GuifadLayout() {
 export function GuifadRecord() {
   const db = useGuifadDatabase()
   // start with the details of a record (e.g. a use case "open customer 2")
-  const record = useMemo(() => ({ id: 2, name: 'Berger AG', city: 'Vienna', countryId: 2, active: true }), [])
+  const record = useMemo(
+    () => ({ id: 2, name: 'Berger AG', city: 'Vienna', countryId: 2, active: true }),
+    [],
+  )
   return (
     <Frame>
       <Guifad dataSourceManager={db} rootEntityName='Customer' record={record} />
@@ -238,7 +337,12 @@ export function GuifadLabelsLeft() {
   const db = useGuifadDatabase()
   return (
     <Frame>
-      <Guifad dataSourceManager={db} rootEntityName='Order' labelPosition='left' pageSizes={[5, 10]} />
+      <Guifad
+        dataSourceManager={db}
+        rootEntityName='Order'
+        labelPosition='left'
+        pageSizes={[5, 10]}
+      />
     </Frame>
   )
 }
@@ -253,13 +357,21 @@ export function GuifadUnitOfWork() {
   return (
     <div className='flex flex-col gap-2'>
       <label className='flex items-center gap-2 text-sm'>
-        <input type='checkbox' checked={visible} onChange={(e) => setVisible(e.target.checked)} /> mounted
+        <input type='checkbox' checked={visible} onChange={(e) => setVisible(e.target.checked)} />{' '}
+        mounted
       </label>
       <Frame>
         {visible ? (
-          <Guifad dataSourceManager={db} rootEntityName='Customer' uow={uow} persistUow={() => {}} />
+          <Guifad
+            dataSourceManager={db}
+            rootEntityName='Customer'
+            uow={uow}
+            persistUow={() => {}}
+          />
         ) : (
-          <p className='p-3 text-sm text-fg-muted'>Unmounted - mount again: the navigation comes back.</p>
+          <p className='p-3 text-sm text-fg-muted'>
+            Unmounted - mount again: the navigation comes back.
+          </p>
         )}
       </Frame>
     </div>
@@ -284,8 +396,15 @@ export function BreadcrumbsExample() {
         disabled
         disabledReason='Save or discard the changes first.'
       />
-      <GuifadBreadcrumbs levels={[{ typeLabel: 'Customer', recordLabel: null }]} onAscend={() => {}} />
-      <button type='button' className='self-start text-sm text-primary-text underline' onClick={() => setDepth(3)}>
+      <GuifadBreadcrumbs
+        levels={[{ typeLabel: 'Customer', recordLabel: null }]}
+        onAscend={() => {}}
+      />
+      <button
+        type='button'
+        className='self-start text-sm text-primary-text underline'
+        onClick={() => setDepth(3)}
+      >
         Reset
       </button>
     </div>
@@ -343,12 +462,21 @@ export function StructureTreeExample() {
 
 // #region StackExample
 export function StackExample() {
-  const entries: GuifadStackEntry[] = customerNames.map((label, i) => ({ key: String(i + 1), label, record: { id: i + 1 } }))
+  const entries: GuifadStackEntry[] = customerNames.map((label, i) => ({
+    key: String(i + 1),
+    label,
+    record: { id: i + 1 },
+  }))
   const [current, setCurrent] = useState<string | null>('2')
   return (
     <div className='grid gap-4 md:grid-cols-3'>
       <div className='rounded-panel border border-border'>
-        <GuifadStack entries={entries} currentKey={current} onSelect={(e) => setCurrent(e.key)} typeLabel='Customers' />
+        <GuifadStack
+          entries={entries}
+          currentKey={current}
+          onSelect={(e) => setCurrent(e.key)}
+          typeLabel='Customers'
+        />
       </div>
       <div className='rounded-panel border border-border'>
         <GuifadStack
@@ -374,7 +502,12 @@ export function MiniDetailsExample() {
   return (
     <div className='grid gap-4 md:grid-cols-3'>
       <div className='rounded-panel border border-border'>
-        <GuifadMiniDetails dataSource={db.tryGetDataSource('Customer')!} dataSourceManager={db} schemaRoot={guifadSchema} record={record} />
+        <GuifadMiniDetails
+          dataSource={db.tryGetDataSource('Customer')!}
+          dataSourceManager={db}
+          schemaRoot={guifadSchema}
+          record={record}
+        />
       </div>
       <div className='rounded-panel border border-border'>
         <GuifadMiniDetails
@@ -386,7 +519,11 @@ export function MiniDetailsExample() {
         />
       </div>
       <div className='rounded-panel border border-border'>
-        <GuifadMiniDetails dataSource={db.tryGetDataSource('Customer')!} record={null} emptyText='No customer selected.' />
+        <GuifadMiniDetails
+          dataSource={db.tryGetDataSource('Customer')!}
+          record={null}
+          emptyText='No customer selected.'
+        />
       </div>
     </div>
   )
@@ -471,6 +608,170 @@ export function SearchListRules() {
         />
       </div>
     </div>
+  )
+}
+// #endregion
+
+// #region GuifadEmbedded
+export function GuifadEmbedded() {
+  const db = useGuifadDatabase()
+  // the profile (1:0..1, a leaf entity) is embedded in the customer details instead of a 🗎 node
+  const layoutDescription: any = {
+    entityLayouts: [{ entityName: 'Customer', embeddedRelations: ['Profile'] }],
+  }
+  const record = useMemo(
+    () => ({ id: 6, name: 'Falk Group', city: 'Lyon', countryId: 3, active: true }),
+    [],
+  )
+  return (
+    <Frame height={600}>
+      <Guifad
+        dataSourceManager={db}
+        rootEntityName='Customer'
+        layoutDescription={layoutDescription}
+        record={record}
+      />
+    </Frame>
+  )
+}
+// #endregion
+
+// #region GuifadReferrers
+export function GuifadReferrers() {
+  const db = useGuifadDatabase()
+  // Country is a lookup entity: its tree shows the referring customers (italic, dashed folder)
+  return (
+    <Frame>
+      <Guifad dataSourceManager={db} rootEntityName='Country' />
+    </Frame>
+  )
+}
+// #endregion
+
+// #region GuifadEnterRecord
+export function GuifadEnterRecord() {
+  const db = useGuifadDatabase()
+  const [log, setLog] = useState<string[]>([])
+  // a host (e.g. the shell) opens records as new use cases - here: a guifad started with a record, like the
+  // use case the shell opens. Its lookups get open links, the sales rep lookup (80 entries) the [...] dialog.
+  const [order, setOrder] = useState<any>(null)
+  React.useEffect(() => {
+    db.tryGetDataSource('Order')!
+      .getRecord(21 as any)
+      .then(setOrder)
+  }, [db])
+  const enterRecord = (record: any, schema: any) =>
+    setLog((l) =>
+      [`open ${schema.name} ${record.name ?? record.number ?? record.id}`, ...l].slice(0, 5),
+    )
+  return (
+    <div className='flex flex-col gap-2'>
+      <Frame height={600}>
+        {order && (
+          <Guifad
+            dataSourceManager={db}
+            rootEntityName='Order'
+            record={order}
+            enterRecord={enterRecord}
+          />
+        )}
+      </Frame>
+      <p className='m-0 text-xs text-fg-muted'>
+        {log.length ? log.join(' · ') : 'Open the customer or the sales rep of the order.'}
+      </p>
+    </div>
+  )
+}
+// #endregion
+
+// #region LookupFieldFew
+export function LookupFieldFew() {
+  const db = useGuifadDatabase()
+  const [value, setValue] = useState<unknown>(2)
+  return (
+    <div className='max-w-sm'>
+      <LookupField
+        dataSourceManager={db}
+        entityName='Country'
+        value={value}
+        onChange={setValue}
+        aria-label='Country'
+      />
+    </div>
+  )
+}
+// #endregion
+
+// #region LookupFieldMany
+export function LookupFieldMany() {
+  const db = useGuifadDatabase()
+  const [value, setValue] = useState<unknown>(null)
+  return (
+    <div className='flex max-w-sm flex-col gap-1'>
+      <LookupField
+        dataSourceManager={db}
+        entityName='SalesRep'
+        entityLabel='Sales rep'
+        value={value}
+        onChange={setValue}
+        aria-label='Sales rep'
+      />
+      <span className='text-xs text-fg-muted'>key: {String(value)}</span>
+    </div>
+  )
+}
+// #endregion
+
+// #region LookupFieldThreshold
+export function LookupFieldThreshold() {
+  const db = useGuifadDatabase()
+  const [value, setValue] = useState<unknown>(1)
+  return (
+    <div className='max-w-sm'>
+      <LookupField
+        dataSourceManager={db}
+        entityName='Country'
+        value={value}
+        onChange={setValue}
+        dialogThreshold={2}
+        aria-label='Country'
+      />
+    </div>
+  )
+}
+// #endregion
+
+// #region LookupFieldLink
+export function LookupFieldLink() {
+  const db = useGuifadDatabase()
+  const [value, setValue] = useState<unknown>(3)
+  const [opened, setOpened] = useState('')
+  return (
+    <RecordUiProvider
+      openRecord={(entity, key) => setOpened(`${entity} ${key}`)}
+      canOpenRecord={(entity) => entity == 'Country'}
+    >
+      <div className='grid max-w-2xl gap-3 sm:grid-cols-2'>
+        <LookupField
+          dataSourceManager={db}
+          entityName='Country'
+          value={value}
+          onChange={setValue}
+          aria-label='Country'
+        />
+        <LookupField
+          dataSourceManager={db}
+          entityName='Country'
+          value={value}
+          onChange={() => {}}
+          readOnly
+          aria-label='Country (read only)'
+        />
+        <span className='text-xs text-fg-muted'>
+          {opened ? 'opened: ' + opened : 'Click the open link.'}
+        </span>
+      </div>
+    </RecordUiProvider>
   )
 }
 // #endregion

@@ -59,3 +59,11 @@ export const DetailsIcon = () =>
   )
 /** ← back */
 export const BackIcon = () => svg(<path d='M13.5 8h-11M6.5 4l-4 4 4 4' />)
+/** ⮌ entities referring to a lookup entity (looks different from the sub entity folders) */
+export const ReferrerIcon = () =>
+  svg(
+    <>
+      <path d='M1.75 4.25h4l1.5 1.5h7v7.5H1.75z' strokeDasharray='2 1.5' />
+      <path d='M10.5 11.25H6.5M8 9.5l-1.75 1.75L8 13' />
+    </>,
+  )

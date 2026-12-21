@@ -14,6 +14,25 @@ const personSchema: any = {
   fields: [
     { name: 'Id', type: 'Int32', required: true, dbGeneratedIdentity: true, filterable: 0 },
     { name: 'Name', type: 'String', required: true, filterable: 0, setabilityFlags: 7 },
+    { name: 'CountryId', type: 'Int32', required: false, filterable: 0, setabilityFlags: 7 },
+  ],
+}
+personSchema.indices.push({ name: 'FK_Country', unique: false, memberFieldNames: ['CountryId'] })
+const countrySchema: any = {
+  name: 'Country',
+  namePlural: 'Countries',
+  primaryKeyIndexName: 'PK',
+  indices: [pk],
+  fields: [
+    { name: 'Id', type: 'Int32', required: true, filterable: 0 },
+    {
+      name: 'Name',
+      type: 'String',
+      required: true,
+      identityLabel: true,
+      filterable: 0,
+      setabilityFlags: 7,
+    },
   ],
 }
 const accountSchema: any = {
@@ -28,7 +47,14 @@ const accountSchema: any = {
   ],
   fields: [
     { name: 'Id', type: 'Int32', required: true, dbGeneratedIdentity: true, filterable: 0 },
-    { name: 'Number', type: 'String', required: true, identityLabel: true, filterable: 0, setabilityFlags: 7 },
+    {
+      name: 'Number',
+      type: 'String',
+      required: true,
+      identityLabel: true,
+      filterable: 0,
+      setabilityFlags: 7,
+    },
     { name: 'PersonId', type: 'Int32', required: true, filterable: 0, setabilityFlags: 7 },
   ],
 }
@@ -54,8 +80,21 @@ const relation = (foreign: string, nav: string, multiple: boolean): any => ({
   isLookupRelation: false,
 })
 const schemaRoot: any = {
-  entities: [personSchema, accountSchema, profileSchema],
-  relations: [relation('Account', 'Accounts', true), relation('Profile', 'Profile', false)],
+  entities: [personSchema, accountSchema, profileSchema, countrySchema],
+  relations: [
+    relation('Account', 'Accounts', true),
+    relation('Profile', 'Profile', false),
+    {
+      name: 'CountryPerson',
+      primaryEntityName: 'Country',
+      foreignEntityName: 'Person',
+      foreignKeyIndexName: 'FK_Country',
+      primaryNavigationName: '',
+      foreignNavigationName: 'Country',
+      foreignEntityIsMultiple: true,
+      isLookupRelation: true,
+    },
+  ],
 }
 
 /** in-memory data source that understands equality predicates (enough for parent filters) */
@@ -75,11 +114,15 @@ function memory(entitySchema: any, records: any[]): any {
     entitySchema,
     getRecords: vi.fn((filter: any, paging: any) => {
       const all = records.filter((r) => matches(filter, r))
-      const page = paging ? all.slice((paging.pageNumber - 1) * paging.pageSize, paging.pageNumber * paging.pageSize) : all
+      const page = paging
+        ? all.slice((paging.pageNumber - 1) * paging.pageSize, paging.pageNumber * paging.pageSize)
+        : all
       return Promise.resolve({ page, total: all.length })
     }),
     getEntityRefs: vi.fn(() => Promise.resolve({ page: [], total: 0 })),
-    getRecord: vi.fn((key: any) => Promise.resolve(records.find((r) => r.Id == (key?.Id ?? key)) ?? null)),
+    getRecord: vi.fn((key: any) =>
+      Promise.resolve(records.find((r) => r.Id == (key?.Id ?? key)) ?? null),
+    ),
     entityFactoryMethod: vi.fn(() => ({ Id: 0 })),
     entityInsertMethod: vi.fn((e: any) => Promise.resolve(e)),
     entityUpdateMethod: vi.fn((e: any) => Promise.resolve(e)),
@@ -87,11 +130,15 @@ function memory(entitySchema: any, records: any[]): any {
   }
 }
 
-function setup() {
+function setup(options: { root?: string; layouts?: any[]; enterRecord?: any } = {}) {
   const persons = memory(personSchema, [
-    { Id: 1, Name: 'Ada' },
-    { Id: 2, Name: 'Bob' },
-    { Id: 3, Name: 'Cleo' },
+    { Id: 1, Name: 'Ada', CountryId: 1 },
+    { Id: 2, Name: 'Bob', CountryId: 2 },
+    { Id: 3, Name: 'Cleo', CountryId: 1 },
+  ])
+  const countries = memory(countrySchema, [
+    { Id: 1, Name: 'Germany' },
+    { Id: 2, Name: 'France' },
   ])
   const accounts = memory(accountSchema, [
     { Id: 11, Number: 'A-11', PersonId: 1 },
@@ -99,21 +146,22 @@ function setup() {
     { Id: 21, Number: 'B-21', PersonId: 2 },
   ])
   const profiles = memory(profileSchema, [{ Id: 31, Motto: 'Carpe diem', PersonId: 1 }])
-  const byName: any = { Person: persons, Account: accounts, Profile: profiles }
+  const byName: any = { Person: persons, Account: accounts, Profile: profiles, Country: countries }
   const manager: any = {
     getSchemaRoot: () => schemaRoot,
     tryGetDataSource: (name: string) => byName[name] ?? null,
   }
   render(
     <Guifad1
-      rootNode={{ dataSource: persons, record: null, parent: null }}
+      rootNode={{ dataSource: byName[options.root ?? 'Person'], record: null, parent: null }}
       dataSourceManager={manager}
-      layoutDescription={{ entityLayouts: [] } as any}
+      layoutDescription={{ entityLayouts: options.layouts ?? [] } as any}
+      enterRecord={options.enterRecord}
       uow={{}}
       persistUow={undefined}
     />,
   )
-  return { persons, accounts, profiles }
+  return { persons, accounts, profiles, countries }
 }
 
 const sidePanel = () => screen.getByRole('complementary', { name: 'Side panel' })
@@ -145,7 +193,10 @@ describe('Guifad (GuiFAD 2025 anatomy)', () => {
     fireEvent.click(within(tree).getByText('Accounts'))
     expect(await within(sidePanel()).findByText('A-11')).toBeInTheDocument()
     expect(within(sidePanel()).queryByText('B-21')).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Search list' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Search list' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
 
     // click on the 1:1 node: mini details of the child
     fireEvent.click(within(tree).getByText('Profile'))
@@ -162,15 +213,25 @@ describe('Guifad (GuiFAD 2025 anatomy)', () => {
     await waitFor(() => expect(within(breadcrumbs()).getByText('Account')).toBeInTheDocument())
     expect(within(breadcrumbs()).getByText('Ada')).toBeInTheDocument()
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Details' })).toHaveAttribute('aria-pressed', 'true'),
+      expect(screen.getByRole('button', { name: 'Details' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      ),
     )
     expect(await within(mainPanel()).findByDisplayValue('A-11')).toBeInTheDocument()
 
     // ascend: Person level with Ada current again
     fireEvent.click(within(breadcrumbs()).getByRole('button', { name: /Person/ }))
-    await waitFor(() => expect(within(breadcrumbs()).queryByText('Account')).not.toBeInTheDocument())
-    expect(within(await within(sidePanel()).findByRole('tree')).getByText('Ada')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Search list' })).toHaveAttribute('aria-pressed', 'true')
+    await waitFor(() =>
+      expect(within(breadcrumbs()).queryByText('Account')).not.toBeInTheDocument(),
+    )
+    expect(
+      within(await within(sidePanel()).findByRole('tree')).getByText('Ada'),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Search list' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
   })
 
   it('double click in the sub-items list dives to that child', async () => {
@@ -186,12 +247,17 @@ describe('Guifad (GuiFAD 2025 anatomy)', () => {
   it('after diving straight into details the stack shows the sisters of the child', async () => {
     setup()
     await selectRow('Ada')
-    fireEvent.doubleClick(within(await within(sidePanel()).findByRole('tree')).getByText('Accounts'))
+    fireEvent.doubleClick(
+      within(await within(sidePanel()).findByRole('tree')).getByText('Accounts'),
+    )
     await within(mainPanel()).findByDisplayValue('A-11')
     fireEvent.click(screen.getByRole('tab', { name: /Stack/ }))
     const stack = await within(sidePanel()).findByRole('list', { name: /Stack/ })
     expect(await within(stack).findByRole('button', { name: 'A-12' })).toBeInTheDocument()
-    expect(within(stack).getByRole('button', { name: 'A-11' })).toHaveAttribute('aria-current', 'true')
+    expect(within(stack).getByRole('button', { name: 'A-11' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    )
     expect(within(stack).queryByRole('button', { name: 'B-21' })).not.toBeInTheDocument()
   })
 
@@ -202,7 +268,10 @@ describe('Guifad (GuiFAD 2025 anatomy)', () => {
     const input = await within(mainPanel()).findByDisplayValue('Ada')
     fireEvent.keyDown(input, { key: 'Escape' })
     await waitFor(() =>
-      expect(screen.getByRole('button', { name: 'Search list' })).toHaveAttribute('aria-pressed', 'true'),
+      expect(screen.getByRole('button', { name: 'Search list' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      ),
     )
   })
 
@@ -218,7 +287,9 @@ describe('Guifad (GuiFAD 2025 anatomy)', () => {
   it('empty sub list: dummy row "No items exist."; 1:1: "Only 1 item allowed here." and insert blocked', async () => {
     setup()
     await selectRow('Cleo')
-    fireEvent.doubleClick(within(await within(sidePanel()).findByRole('tree')).getByText('Accounts'))
+    fireEvent.doubleClick(
+      within(await within(sidePanel()).findByRole('tree')).getByText('Accounts'),
+    )
     expect(await within(mainPanel()).findByText('No items exist.')).toBeInTheDocument()
     fireEvent.click(within(breadcrumbs()).getByRole('button', { name: /Person/ }))
 
@@ -226,7 +297,9 @@ describe('Guifad (GuiFAD 2025 anatomy)', () => {
     fireEvent.doubleClick(within(await within(sidePanel()).findByRole('tree')).getByText('Profile'))
     await within(mainPanel()).findByDisplayValue('Carpe diem')
     fireEvent.click(screen.getByRole('button', { name: 'Search list' }))
-    expect(await within(mainPanel()).findByRole('button', { name: 'Only 1 item allowed here.' })).toBeDisabled()
+    expect(
+      await within(mainPanel()).findByRole('button', { name: 'Only 1 item allowed here.' }),
+    ).toBeDisabled()
   })
 
   it('the stack shows the result set of the search list and changes the current entity', async () => {
@@ -234,10 +307,72 @@ describe('Guifad (GuiFAD 2025 anatomy)', () => {
     await selectRow('Ada')
     fireEvent.click(screen.getByRole('tab', { name: /Stack/ }))
     const stack = await within(sidePanel()).findByRole('list', { name: /Stack/ })
-    expect(within(stack).getByRole('button', { name: 'Ada' })).toHaveAttribute('aria-current', 'true')
+    expect(within(stack).getByRole('button', { name: 'Ada' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    )
     fireEvent.click(within(stack).getByRole('button', { name: 'Bob' }))
     await waitFor(() =>
-      expect(within(stack).getByRole('button', { name: 'Bob' })).toHaveAttribute('aria-current', 'true'),
+      expect(within(stack).getByRole('button', { name: 'Bob' })).toHaveAttribute(
+        'aria-current',
+        'true',
+      ),
     )
+  })
+
+  it('a lookup entity shows its referrers as a different folder; a row opens the record via enterRecord', async () => {
+    const enterRecord = vi.fn()
+    setup({ root: 'Country', enterRecord })
+    await selectRow('Germany')
+    const tree = await within(sidePanel()).findByRole('tree')
+    const referrers = within(tree).getByText('Persons')
+    expect(referrers.className).toContain('italic')
+    fireEvent.click(referrers)
+    expect(await within(sidePanel()).findByText('Cleo')).toBeInTheDocument()
+    expect(within(sidePanel()).queryByText('Bob')).not.toBeInTheDocument()
+    const ada = within(sidePanel()).getByText('Ada')
+    fireEvent.doubleClick(ada.closest('[role="row"]')!)
+    expect(enterRecord).toHaveBeenCalledWith(expect.objectContaining({ Name: 'Ada' }), personSchema)
+  })
+
+  it('without host a double click on a referrer folder dives', async () => {
+    setup({ root: 'Country' })
+    await selectRow('Germany')
+    fireEvent.doubleClick(within(await within(sidePanel()).findByRole('tree')).getByText('Persons'))
+    await waitFor(() => expect(within(breadcrumbs()).getByText('Person')).toBeInTheDocument())
+    expect(await within(mainPanel()).findByDisplayValue('Ada')).toBeInTheDocument()
+  })
+
+  it('embeddedRelations: the 1:1 sub entity is embedded in the details with a checkbox, not a tree node', async () => {
+    const { profiles } = setup({
+      layouts: [{ entityName: 'Person', embeddedRelations: ['Profile'] }],
+    })
+    await selectRow('Ada')
+    const tree = await within(sidePanel()).findByRole('tree')
+    expect(within(tree).queryByText('Profile')).not.toBeInTheDocument()
+    expect(within(tree).getByText('Accounts')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Details' }))
+    const section = await within(mainPanel()).findByRole('region', { name: 'Profile' })
+    expect(await within(section).findByDisplayValue('Carpe diem')).toBeInTheDocument()
+    expect(within(section).getByRole('checkbox')).toBeChecked()
+
+    // Bob has no profile: unchecked; checking adds a new one, saving inserts it
+    fireEvent.click(screen.getByRole('button', { name: 'Search list' }))
+    await selectRow('Bob')
+    fireEvent.click(screen.getByRole('button', { name: 'Details' }))
+    const bobSection = await within(mainPanel()).findByRole('region', { name: 'Profile' })
+    await waitFor(() => expect(within(bobSection).getByRole('checkbox')).not.toBeDisabled())
+    expect(within(bobSection).getByRole('checkbox')).not.toBeChecked()
+    fireEvent.click(within(bobSection).getByRole('checkbox'))
+    expect(await within(bobSection).findByText('new - not saved yet')).toBeInTheDocument()
+    // unsaved embedded record blocks diving
+    expect(within(breadcrumbs()).queryAllByRole('button')).toHaveLength(0)
+    fireEvent.change(within(bobSection).getByRole('textbox', { name: /Motto/ }), {
+      target: { value: 'Hi' },
+    })
+    fireEvent.click(within(bobSection).getByRole('button', { name: /Create|Save/ }))
+    await waitFor(() => expect(profiles.entityInsertMethod).toHaveBeenCalled())
+    expect(profiles.entityInsertMethod.mock.calls[0][0]).toMatchObject({ Motto: 'Hi', PersonId: 2 })
   })
 })

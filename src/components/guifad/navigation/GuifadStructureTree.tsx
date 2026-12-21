@@ -1,13 +1,14 @@
 import React from 'react'
 import TreeView, { TreeItem } from '../../../controls/TreeView'
 import { GuifadSubEntity } from './guifadModel'
-import { AnchorIcon, SubEntityIcon, SubListIcon } from './GuifadIcons'
+import { AnchorIcon, ReferrerIcon, SubEntityIcon, SubListIcon } from './GuifadIcons'
 
 export const ANCHOR_NODE_ID = 'anchor'
 
 /**
  * GuiFAD entity structure tree (2025): the entity type as header, `⚫ {EntityLabel}` for the current entity,
- * below it `🗀` per 1:N and `🗎` per 1:1 sub entity. It only decides what the side panel shows (`onSelect`);
+ * below it `🗀` per 1:N and `🗎` per 1:1 sub entity, and (italic, dashed folder) the entities referring to a
+ * lookup entity. It only decides what the side panel shows (`onSelect`);
  * double click / Enter on a sub entity dives (`onDive`). Without a current entity only the header is shown.
  */
 const GuifadStructureTree: React.FC<{
@@ -21,7 +22,15 @@ const GuifadStructureTree: React.FC<{
   onDive: (subEntity: GuifadSubEntity) => void
   /** diving is not possible (e.g. unsaved changes) */
   diveDisabledReason?: string | null
-}> = ({ typeLabel, anchorLabel, subEntities, selectedId, onSelect, onDive, diveDisabledReason }) => {
+}> = ({
+  typeLabel,
+  anchorLabel,
+  subEntities,
+  selectedId,
+  onSelect,
+  onDive,
+  diveDisabledReason,
+}) => {
   const items: TreeItem[] =
     anchorLabel === null
       ? []
@@ -35,7 +44,14 @@ const GuifadStructureTree: React.FC<{
               id: s.id,
               label: s.label,
               text: s.label,
-              icon: s.kind == 'many' ? <SubListIcon /> : <SubEntityIcon />,
+              icon:
+                s.kind == 'many' ? (
+                  <SubListIcon />
+                ) : s.kind == 'one' ? (
+                  <SubEntityIcon />
+                ) : (
+                  <ReferrerIcon />
+                ),
               data: s,
             })),
           },
@@ -64,13 +80,19 @@ const GuifadStructureTree: React.FC<{
           }}
           renderLabel={(item) => (
             <span
-              className='truncate'
+              className={
+                (item.data as GuifadSubEntity | undefined)?.kind == 'referrer'
+                  ? 'truncate italic'
+                  : 'truncate'
+              }
               title={
                 item.id == ANCHOR_NODE_ID
                   ? 'Show the mini details'
                   : diveDisabledReason
                     ? diveDisabledReason
-                    : 'Double click or Enter: dive'
+                    : (item.data as GuifadSubEntity | undefined)?.kind == 'referrer'
+                      ? 'Referring records - double click or Enter: dive'
+                      : 'Double click or Enter: dive'
               }
             >
               {item.label}

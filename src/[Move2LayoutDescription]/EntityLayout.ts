@@ -44,4 +44,12 @@ export class EntityLayout {
   public partitions: LayoutPartition[] = []
   public tableFields?: string[] = []
   public dislpayRemainingFields: boolean = true
+  /**
+   * GuiFAD: 1:1 / 1:0..1 sub entities shown embedded in the details (with a checkbox: exists / not) instead of
+   * as a 🗎 node in the structure tree - by navigation name or entity name of the sub entity. Only for leaf
+   * entities (a sub entity with own sub entities stays a node).
+   */
+  public embeddedRelations?: string[] = []
+  /** GuiFAD: lookups with more entries get a [...] search dialog (default 50) */
+  public lookupDialogThreshold?: number
 }

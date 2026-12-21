@@ -137,7 +137,13 @@ export { default as GuifadStack } from './components/guifad/navigation/GuifadSta
 export type { GuifadStackEntry } from './components/guifad/navigation/GuifadStack'
 export { default as GuifadMiniDetails } from './components/guifad/navigation/GuifadMiniDetails'
 export { default as GuifadSubItemsList } from './components/guifad/navigation/GuifadSubItemsList'
-export { subEntitiesOf, typeLabelOf, recordLabelOf } from './components/guifad/navigation/guifadModel'
+export {
+  subEntitiesOf,
+  embeddedSubEntitiesOf,
+  typeLabelOf,
+  recordLabelOf,
+} from './components/guifad/navigation/guifadModel'
+export { default as GuifadEmbeddedSubEntity } from './components/guifad/navigation/GuifadEmbeddedSubEntity'
 export type { GuifadSubEntity } from './components/guifad/navigation/guifadModel'
 export { getParentFilter, getParentKey, setParentId } from './data/DataSourceService'
 export { LocalStoreDataSource } from './data/LocalStoreDataSource'

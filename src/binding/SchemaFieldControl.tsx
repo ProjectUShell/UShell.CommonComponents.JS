@@ -8,7 +8,7 @@ import Switch from '../controls/Switch'
 import Select from '../controls/Select'
 import Button from '../controls/Button'
 import { newGuid } from '../utils/Guid'
-import LookupSelect from './LookupSelect'
+import LookupField from './LookupField'
 import { SchemaFormField } from './schemaFields'
 
 export interface SchemaFieldControlProps {
@@ -77,7 +77,7 @@ const SchemaFieldControl: React.FC<SchemaFieldControlProps> = ({
     case 'lookup':
       if (dataSourceManager && field.lookupEntityName)
         return (
-          <LookupSelect
+          <LookupField
             dataSourceManager={dataSourceManager}
             entityName={field.lookupEntityName}
             value={value ?? null}

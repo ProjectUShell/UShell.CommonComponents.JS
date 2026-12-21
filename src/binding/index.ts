@@ -63,6 +63,10 @@ export type { SavedFiltersProps, SavedFilterMap } from './SavedFilters'
 export { flatTree } from './flatTree'
 export type { FlatTree } from './flatTree'
 export { default as LookupSelect } from './LookupSelect'
+export { default as LookupField, LookupSearchDialog } from './LookupField'
+export type { LookupFieldProps } from './LookupField'
+export { RecordUiProvider, useRecordUi, DEFAULT_LOOKUP_DIALOG_THRESHOLD } from './recordLinks'
+export type { RecordUiSettings } from './recordLinks'
 export type {
   LookupSelectProps,
   SingleLookupSelectProps,

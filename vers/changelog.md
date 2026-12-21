@@ -8,6 +8,9 @@ This files contains a version history including all changes relevant for semanti
 
 ## Upcoming Changes
 
+ - New Feature: guifad relations after the GuiFAD rules - entity layout `embeddedRelations` embeds 1:1 / 1:0..1 leaf sub entities in the details (group label with a checkbox: exists / not; checking creates, unchecking deletes after a confirmation; unsaved embedded changes block the navigation), lookup entities show the entities referring to them as a different folder (italic, dashed; rows open the record via `enterRecord`, without host they dive)
+ - New Feature: `LookupField` - the lookup of record forms: combobox, with more entries than the threshold (entity layout `lookupDialogThreshold`, default 50) a [...] button with a search list in a dialog (`LookupSearchDialog`), an open link for entities that can be administrated; `RecordUiProvider` / `useRecordUi` (`openRecord`, `canOpenRecord`, `lookupDialogThreshold`) - guifad provides it when the host has `enterRecord`
+ - New Feature: `embeddedSubEntitiesOf`, `GuifadEmbeddedSubEntity` exported; `subEntitiesOf` also returns the referrers (`kind: 'referrer'`)
  - New Feature: guifad search list after the GuiFAD rules - a click makes a row current (inverted), Ctrl / Shift select several rows (then no current entity), ↑ ↓ select the next row, no checkboxes; dummy rows "No items exist." / "Only 1 item allowed here." (1:1 levels, insert blocked); Escape in the details goes back to the search list
  - New Feature: `DataTable` `selectionStyle` ('checkbox' | 'row') and `activeStyle` ('subtle' | 'strong')
  - New Feature: `EntityTable` `selectionStyle` (default 'row'), `maxRecords`; with several `dataSourcesForm` the insert button opens the types; `onCreateRecord` gets the chosen type; `EntityTable1` exported
