@@ -3,7 +3,7 @@ import Icon from '../../../icons/Icon'
 import TopBarActions from '../_Molecules/TopBarActions'
 import { UShellThemeOptions } from '../../../theming/UShellTheme'
 import { LayoutMode, ColorMode, ShellSettings } from '../ShellSettings'
-import { TopBarItem } from '../ShellMenu'
+import { ShellUser, TopBarItem } from '../ShellMenu'
 import TopBarTabs from '../_Molecules/TopBarTabs'
 
 export class TopBarTab {
@@ -27,6 +27,8 @@ const TopBar: React.FC<{
   topBarElements?: TopBarItem[]
   tabItems?: TopBarTab[]
   initialActiveTabIndex: number
+  /** the signed-in user (avatar menu) */
+  user?: ShellUser
 }> = ({
   layoutMode,
   setLayoutMode,
@@ -40,6 +42,7 @@ const TopBar: React.FC<{
   effectiveTheme,
   tabItems,
   initialActiveTabIndex,
+  user,
 }) => {
   return (
     <header
@@ -75,6 +78,7 @@ const TopBar: React.FC<{
           allowThemeCustomizing={allowThemeCustomizing}
           effectiveTheme={effectiveTheme}
           topBarElements={topBarElements}
+          user={user}
         ></TopBarActions>
       </div>
     </header>

@@ -121,6 +121,7 @@ export {
 export type {
   MenuItemType as ShellMenuItemType,
   TopBarItem,
+  ShellUser,
 } from './components/shell-layout/ShellMenu'
 export {
   ShellMenuState,

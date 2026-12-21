@@ -514,34 +514,155 @@
  * 'modern' and 'vivid' color navigation and top bar. Inside, the same tokens get the values of a
  * dark area, so every control there stays readable without knowing about it.
  */
-[data-ushell-look='modern'] [data-ushell-region],
-[data-ushell-look='vivid'] [data-ushell-region='topbar'] {
-  color-scheme: dark;
-  --us-nav: var(--us-region);
-  --us-topbar: var(--us-region);
-  --us-surface: var(--us-region);
-  --us-surface-raised: color-mix(in oklab, white 8%, var(--us-region));
-  --us-surface-sunken: rgb(255 255 255 / 0.14);
-  --us-hover: rgb(255 255 255 / 0.1);
-  --us-selected: rgb(255 255 255 / 0.16);
-  --us-border: rgb(255 255 255 / 0.12);
-  --us-border-strong: rgb(255 255 255 / 0.24);
-  --us-input: rgb(255 255 255 / 0.08);
-  --us-input-border: rgb(255 255 255 / 0.2);
-  --us-fg: #ffffff;
-  --us-fg-muted: rgb(255 255 255 / 0.82);
-  --us-fg-subtle: rgb(255 255 255 / 0.66);
-  --us-primary-subtle: color-mix(in oklab, var(--ushell-primary) 40%, var(--us-region));
-  --us-primary-subtle-hover: color-mix(in oklab, var(--ushell-primary) 52%, var(--us-region));
-  --us-primary-text: color-mix(in oklab, var(--ushell-primary) 35%, white);
-  --us-focus: color-mix(in oklab, var(--ushell-primary) 45%, white);
-  color: var(--us-fg);
+/*
+ * Every look element says how its regions look (--usn-* navigation, --ust-* top bar): the normal
+ * tokens, or those of a dark area. The regions read them, so the NEAREST look decides - a picture
+ * in another look (settings, designer) keeps its own regions.
+ */
+:root,
+[data-ushell-look] {
+  --usn-scheme: normal;
+  --usn-nav: var(--us-nav);
+  --usn-topbar: var(--us-topbar);
+  --usn-surface: var(--us-surface);
+  --usn-surface-raised: var(--us-surface-raised);
+  --usn-surface-sunken: var(--us-surface-sunken);
+  --usn-hover: var(--us-hover);
+  --usn-selected: var(--us-selected);
+  --usn-border: var(--us-border);
+  --usn-border-strong: var(--us-border-strong);
+  --usn-input: var(--us-input);
+  --usn-input-border: var(--us-input-border);
+  --usn-fg: var(--us-fg);
+  --usn-fg-muted: var(--us-fg-muted);
+  --usn-fg-subtle: var(--us-fg-subtle);
+  --usn-primary-subtle: var(--us-primary-subtle);
+  --usn-primary-subtle-hover: var(--us-primary-subtle-hover);
+  --usn-primary-text: var(--us-primary-text);
+  --usn-focus: var(--us-focus);
+  --ust-scheme: normal;
+  --ust-nav: var(--us-nav);
+  --ust-topbar: var(--us-topbar);
+  --ust-surface: var(--us-surface);
+  --ust-surface-raised: var(--us-surface-raised);
+  --ust-surface-sunken: var(--us-surface-sunken);
+  --ust-hover: var(--us-hover);
+  --ust-selected: var(--us-selected);
+  --ust-border: var(--us-border);
+  --ust-border-strong: var(--us-border-strong);
+  --ust-input: var(--us-input);
+  --ust-input-border: var(--us-input-border);
+  --ust-fg: var(--us-fg);
+  --ust-fg-muted: var(--us-fg-muted);
+  --ust-fg-subtle: var(--us-fg-subtle);
+  --ust-primary-subtle: var(--us-primary-subtle);
+  --ust-primary-subtle-hover: var(--us-primary-subtle-hover);
+  --ust-primary-text: var(--us-primary-text);
+  --ust-focus: var(--us-focus);
+}
+[data-ushell-look='modern'] {
+  --usn-scheme: dark;
+  --usn-nav: var(--us-region);
+  --usn-topbar: var(--us-region);
+  --usn-surface: var(--us-region);
+  --usn-surface-raised: color-mix(in oklab, white 8%, var(--us-region));
+  --usn-surface-sunken: rgb(255 255 255 / 0.14);
+  --usn-hover: rgb(255 255 255 / 0.1);
+  --usn-selected: rgb(255 255 255 / 0.16);
+  --usn-border: rgb(255 255 255 / 0.12);
+  --usn-border-strong: rgb(255 255 255 / 0.24);
+  --usn-input: rgb(255 255 255 / 0.08);
+  --usn-input-border: rgb(255 255 255 / 0.2);
+  --usn-fg: #ffffff;
+  --usn-fg-muted: rgb(255 255 255 / 0.82);
+  --usn-fg-subtle: rgb(255 255 255 / 0.66);
+  --usn-primary-subtle: color-mix(in oklab, var(--ushell-primary) 40%, var(--us-region));
+  --usn-primary-subtle-hover: color-mix(in oklab, var(--ushell-primary) 52%, var(--us-region));
+  --usn-primary-text: color-mix(in oklab, var(--ushell-primary) 35%, white);
+  --usn-focus: color-mix(in oklab, var(--ushell-primary) 45%, white);
+  --ust-scheme: dark;
+  --ust-nav: var(--us-region);
+  --ust-topbar: var(--us-region);
+  --ust-surface: var(--us-region);
+  --ust-surface-raised: color-mix(in oklab, white 8%, var(--us-region));
+  --ust-surface-sunken: rgb(255 255 255 / 0.14);
+  --ust-hover: rgb(255 255 255 / 0.1);
+  --ust-selected: rgb(255 255 255 / 0.16);
+  --ust-border: rgb(255 255 255 / 0.12);
+  --ust-border-strong: rgb(255 255 255 / 0.24);
+  --ust-input: rgb(255 255 255 / 0.08);
+  --ust-input-border: rgb(255 255 255 / 0.2);
+  --ust-fg: #ffffff;
+  --ust-fg-muted: rgb(255 255 255 / 0.82);
+  --ust-fg-subtle: rgb(255 255 255 / 0.66);
+  --ust-primary-subtle: color-mix(in oklab, var(--ushell-primary) 40%, var(--us-region));
+  --ust-primary-subtle-hover: color-mix(in oklab, var(--ushell-primary) 52%, var(--us-region));
+  --ust-primary-text: color-mix(in oklab, var(--ushell-primary) 35%, white);
+  --ust-focus: color-mix(in oklab, var(--ushell-primary) 45%, white);
 }
 /* on the primary color itself, the current item is lighter instead of colored */
-[data-ushell-look='vivid'] [data-ushell-region='topbar'] {
-  --us-primary-subtle: rgb(255 255 255 / 0.22);
-  --us-primary-subtle-hover: rgb(255 255 255 / 0.3);
-  --us-primary-text: #ffffff;
-  --us-focus: #ffffff;
-  --us-border: transparent;
+[data-ushell-look='vivid'] {
+  --ust-scheme: dark;
+  --ust-nav: var(--us-region);
+  --ust-topbar: var(--us-region);
+  --ust-surface: var(--us-region);
+  --ust-surface-raised: color-mix(in oklab, white 8%, var(--us-region));
+  --ust-surface-sunken: rgb(255 255 255 / 0.14);
+  --ust-hover: rgb(255 255 255 / 0.1);
+  --ust-selected: rgb(255 255 255 / 0.16);
+  --ust-border: transparent;
+  --ust-border-strong: rgb(255 255 255 / 0.24);
+  --ust-input: rgb(255 255 255 / 0.08);
+  --ust-input-border: rgb(255 255 255 / 0.2);
+  --ust-fg: #ffffff;
+  --ust-fg-muted: rgb(255 255 255 / 0.82);
+  --ust-fg-subtle: rgb(255 255 255 / 0.66);
+  --ust-primary-subtle: rgb(255 255 255 / 0.22);
+  --ust-primary-subtle-hover: rgb(255 255 255 / 0.3);
+  --ust-primary-text: #ffffff;
+  --ust-focus: #ffffff;
+}
+[data-ushell-region='nav'] {
+  color-scheme: var(--usn-scheme);
+  --us-nav: var(--usn-nav);
+  --us-topbar: var(--usn-topbar);
+  --us-surface: var(--usn-surface);
+  --us-surface-raised: var(--usn-surface-raised);
+  --us-surface-sunken: var(--usn-surface-sunken);
+  --us-hover: var(--usn-hover);
+  --us-selected: var(--usn-selected);
+  --us-border: var(--usn-border);
+  --us-border-strong: var(--usn-border-strong);
+  --us-input: var(--usn-input);
+  --us-input-border: var(--usn-input-border);
+  --us-fg: var(--usn-fg);
+  --us-fg-muted: var(--usn-fg-muted);
+  --us-fg-subtle: var(--usn-fg-subtle);
+  --us-primary-subtle: var(--usn-primary-subtle);
+  --us-primary-subtle-hover: var(--usn-primary-subtle-hover);
+  --us-primary-text: var(--usn-primary-text);
+  --us-focus: var(--usn-focus);
+  color: var(--us-fg);
+}
+[data-ushell-region='topbar'] {
+  color-scheme: var(--ust-scheme);
+  --us-nav: var(--ust-nav);
+  --us-topbar: var(--ust-topbar);
+  --us-surface: var(--ust-surface);
+  --us-surface-raised: var(--ust-surface-raised);
+  --us-surface-sunken: var(--ust-surface-sunken);
+  --us-hover: var(--ust-hover);
+  --us-selected: var(--ust-selected);
+  --us-border: var(--ust-border);
+  --us-border-strong: var(--ust-border-strong);
+  --us-input: var(--ust-input);
+  --us-input-border: var(--ust-input-border);
+  --us-fg: var(--ust-fg);
+  --us-fg-muted: var(--ust-fg-muted);
+  --us-fg-subtle: var(--ust-fg-subtle);
+  --us-primary-subtle: var(--ust-primary-subtle);
+  --us-primary-subtle-hover: var(--ust-primary-subtle-hover);
+  --us-primary-text: var(--ust-primary-text);
+  --us-focus: var(--ust-focus);
+  color: var(--us-fg);
 }

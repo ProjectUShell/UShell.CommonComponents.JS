@@ -8,6 +8,8 @@ This files contains a version history including all changes relevant for semanti
 
 ## Upcoming Changes
 
+ - New Feature: top bar of `ShellLayout`: avatar menu (`ShellMenu.user`: name with initials, sign in/out) with dark mode and an "Appearance" side panel (color mode, menu or page template and look as pictures, primary color, density, reset) instead of the settings cog; `TopBarItem.label` and `badge`; all entries are buttons of control height with names, tooltips and focus ring, one click switches from one menu to the next
+ - Fix: looks `modern` and `vivid` colored the navigation and top bar of pictures in other looks (the nearest look decides now, `--usn-*` / `--ust-*`)
  - New Feature: `PageTemplatePreview`: small inert picture of a page template in a look, for choosing a template or look (settings, designer)
  - New Feature: looks `modern` (dark navigation and top bar, large radii), `elegant` (warm, much space, serif headings) and `vivid` (top bar in the primary color); navigation and top bar of the page templates are marked with `data-ushell-region`, inline popups there keep the normal colors
  - New Feature: `allowTemplateChange` of the CI description lets users choose the page template in the settings

@@ -1,12 +1,84 @@
 import React from 'react'
-import SettingsDropdown from './SettingsDropdown'
+import Popover from '../../../controls/Popover'
 import { UShellThemeOptions } from '../../../theming/UShellTheme'
 import { PageTemplate } from '../../../frame/pageTemplates'
 import { LayoutMode, ColorMode, ShellSettings } from '../ShellSettings'
-import { TopBarItem } from '../ShellMenu'
-import Dropdown from '../../../_Atoms/Dropdown'
+import { ShellUser, TopBarItem } from '../ShellMenu'
+import AppearanceSettings from './AppearanceSettings'
+import UserMenu, { TriggerButton } from './UserMenu'
 
-/** right side of the top bar: the entries of the application and the settings */
+/** small marker on a top bar button (count); nothing for 0, '' or undefined */
+const Badge: React.FC<{ value: React.ReactNode }> = ({ value }) =>
+  value === undefined || value === null || value === 0 || value === '' ? null : (
+    <span
+      aria-hidden='true'
+      className='pointer-events-none absolute empty:hidden -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[0.625rem] leading-none font-semibold text-primary-fg ring-2 ring-[var(--us-surface)]'
+    >
+      {value}
+    </span>
+  )
+
+/** one entry of the application: a button with menu (dropdown), a button (command) or own controls */
+const TopBarEntry: React.FC<{ item: TopBarItem }> = ({ item }) => {
+  const label: string =
+    item.label ?? item.id.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[-_]/g, ' ') // 'UsecaseInstanceDropdown' -> words
+  // an element as badge (e.g. a live count) has no text for the name
+  const badge: string =
+    (typeof item.badge == 'number' && item.badge != 0) ||
+    (typeof item.badge == 'string' && item.badge != '')
+      ? ` (${item.badge})`
+      : ''
+  // older entries bring their own <button> as icon: only its content goes into ours
+  const icon: React.ReactNode =
+    React.isValidElement(item.icon) && item.icon.type == 'button'
+      ? (item.icon.props as { children?: React.ReactNode }).children
+      : item.icon
+  const content = (
+    <>
+      <span className='flex items-center [&_svg]:size-[18px]'>{icon}</span>
+      <Badge value={item.badge} />
+    </>
+  )
+  if (item.dropdown)
+    return (
+      <Popover
+        placement='bottom-end'
+        unstyled
+        content={(close) => (
+          // a click on an entry of the menu closes it
+          <div
+            className='max-h-[70vh] min-w-56 overflow-auto rounded-panel border border-border bg-surface-raised text-fg shadow-overlay'
+            onClick={(e) => {
+              if ((e.target as HTMLElement).closest('button, a, [role="menuitem"]')) close()
+            }}
+          >
+            {item.dropdown}
+          </div>
+        )}
+      >
+        <TriggerButton label={label + badge} id={item.id}>
+          {content}
+        </TriggerButton>
+      </Popover>
+    )
+  if (item.command)
+    return (
+      <TriggerButton label={label + badge} id={item.id} onClick={item.command}>
+        {content}
+      </TriggerButton>
+    )
+  // own controls (e.g. the application scope selectors)
+  return (
+    <div id={item.id} className='flex items-center'>
+      {item.icon}
+    </div>
+  )
+}
+
+/**
+ * Right side of the top bar: the entries of the application, then the avatar menu with dark mode,
+ * appearance settings and signing in or out.
+ */
 const TopBarActions: React.FC<{
   /** without it the user cannot choose between vertical and horizontal */
   setLayoutMode?: (layoutMode: LayoutMode) => void
@@ -19,6 +91,8 @@ const TopBarActions: React.FC<{
   template?: PageTemplate
   /** users may choose the page template */
   setTemplate?: (template: PageTemplate) => void
+  /** the signed-in user (avatar menu) */
+  user?: ShellUser
 }> = ({
   setLayoutMode,
   setColorMode,
@@ -29,75 +103,34 @@ const TopBarActions: React.FC<{
   topBarElements,
   template,
   setTemplate,
+  user,
 }) => {
-  const [dropdownOpen, setDropdownOpen] = React.useState(
-    topBarElements ? topBarElements.map(() => false) : [],
-  )
-  const [settingsOpen, setSettingsOpen] = React.useState(false)
-
+  const hasAppearance: boolean =
+    !!setLayoutMode || !!setTemplate || (!!updateShellSettings && allowThemeCustomizing)
   return (
-    <div className='flex items-center gap-1 justify-between py-1'>
-      {topBarElements &&
-        topBarElements!.map((e: TopBarItem, index: number) => (
-          <div className='items-center flex flex-row' key={index} id={e.id}>
-            {/* the dropdown is rendered next to the button (not inside it): its content may contain buttons */}
-            <button
-              type='button'
-              className='p-2 font-normal h-auto rounded-sm 
-                hover:bg-hover'
-              aria-haspopup={e.dropdown ? 'true' : undefined}
-              aria-expanded={e.dropdown ? !!dropdownOpen[index] : undefined}
-              onClick={
-                e.dropdown
-                  ? () => {
-                      const newDropdownOpen = [...dropdownOpen]
-                      newDropdownOpen[index] = !dropdownOpen[index]
-                      setDropdownOpen(newDropdownOpen)
-                    }
-                  : e.command
-              }
-            >
-              <div className='flex items-center'>{e.icon}</div>
-            </button>
-            {e.dropdown && dropdownOpen[index] && (
-              <Dropdown
-                refId={e.id}
-                setIsOpen={() => {
-                  const newDropdownOpen = [...dropdownOpen]
-                  newDropdownOpen[index] = false
-                  setDropdownOpen(newDropdownOpen)
-                }}
-              >
-                {/* a click inside the dropdown closes it (as before, when the click bubbled to the button) */}
-                <div
-                  onClick={() => {
-                    const newDropdownOpen = [...dropdownOpen]
-                    newDropdownOpen[index] = false
-                    setDropdownOpen(newDropdownOpen)
-                  }}
-                >
-                  {e.dropdown}
-                </div>
-              </Dropdown>
-            )}
-          </div>
-        ))}
-      <div className='items-center flex flex-row'>
-        <SettingsDropdown
-          shellSettings={shellSettings}
-          setLayoutMode={setLayoutMode}
-          setColorMode={setColorMode}
-          updateShellSettings={updateShellSettings}
-          allowThemeCustomizing={allowThemeCustomizing}
-          effectiveTheme={effectiveTheme}
-          template={template}
-          setTemplate={setTemplate}
-          setIsOpen={(o) => setSettingsOpen(o)}
-          isOpen={settingsOpen}
-          buttonClassName='p-2 font-normal h-auto rounded-sm flex items-center
-                hover:bg-hover'
-        ></SettingsDropdown>
-      </div>
+    <div className='flex items-center gap-1 py-1'>
+      {topBarElements?.map((e: TopBarItem, index: number) => (
+        <TopBarEntry key={e.id || index} item={e} />
+      ))}
+      <UserMenu
+        user={user}
+        colorMode={shellSettings.colorMode}
+        setColorMode={setColorMode}
+        appearance={
+          hasAppearance ? (
+            <AppearanceSettings
+              shellSettings={shellSettings}
+              setColorMode={setColorMode}
+              setLayoutMode={setLayoutMode}
+              updateShellSettings={updateShellSettings}
+              allowThemeCustomizing={allowThemeCustomizing}
+              effectiveTheme={effectiveTheme}
+              template={template}
+              setTemplate={setTemplate}
+            />
+          ) : undefined
+        }
+      />
     </div>
   )
 }

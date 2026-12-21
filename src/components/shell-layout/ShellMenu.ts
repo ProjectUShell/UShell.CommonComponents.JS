@@ -1,4 +1,4 @@
-import { ReactElement } from 'react'
+import React, { ReactElement } from 'react'
 
 export type MenuItemType = 'Command' | 'Group' | 'Folder'
 
@@ -16,12 +16,29 @@ export interface TopBarItem {
   dropdown?: ReactElement
   command?: (e: any) => void
   id: string
+  /** name of the button (tooltip, screen readers); without it the id */
+  label?: string
+  /** small number or marker on the button, e.g. a count; nothing for 0, '' or an element rendering nothing */
+  badge?: React.ReactNode
+}
+
+/** the signed-in user, shown as avatar menu in the top bar (with the appearance settings) */
+export interface ShellUser {
+  signedIn: boolean
+  /** shown name; its initials are the avatar */
+  name?: string
+  /** second line, e.g. the e-mail address or the account id */
+  detail?: string
+  onSignIn?: () => void
+  onSignOut?: () => void
 }
 
 export class ShellMenu {
   items: MenuItem[] = []
   subItems?: Map<string, MenuItem[]> = new Map()
   topBarItems?: TopBarItem[] = []
+  /** without it the avatar menu shows only the settings */
+  user?: ShellUser
 }
 
 export function findMenuItem(items: MenuItem[], id: string): MenuItem | undefined {

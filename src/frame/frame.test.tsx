@@ -62,6 +62,13 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+/** the appearance settings: avatar menu -> Appearance (side panel) */
+const openAppearance = async (): Promise<HTMLElement> => {
+  fireEvent.click(screen.getByRole('button', { name: 'Settings' }))
+  fireEvent.click(await screen.findByRole('menuitem', { name: /Appearance/ }))
+  return screen.findByRole('dialog', { name: 'Appearance' })
+}
+
 describe('menu model', () => {
   it('knows path, pages and neighbours', () => {
     expect(pathTo(menu, 'units').map((i) => i.id)).toEqual(['crm', 'setup', 'units'])
@@ -301,7 +308,7 @@ describe('ShellLayout with template', () => {
     expect(container).toBeTruthy()
   })
 
-  it('lets users choose the template only when the product allows it', () => {
+  it('lets users choose the template only when the product allows it', async () => {
     const show = (allowTemplateChange?: boolean) =>
       render(
         <ShellLayout
@@ -313,17 +320,14 @@ describe('ShellLayout with template', () => {
         </ShellLayout>,
       )
     show()
-    fireEvent.click(screen.getByLabelText('Settings'))
-    expect(screen.queryByRole('radiogroup', { name: 'Page template' })).toBeNull()
+    let panel = await openAppearance()
+    expect(within(panel).queryByRole('group', { name: 'Page template' })).toBeNull()
     cleanup()
 
     show(true)
-    fireEvent.click(screen.getByLabelText('Settings'))
-    const choice = screen.getByRole('radiogroup', { name: 'Page template' })
-    expect(within(choice).getByRole('radio', { name: 'Areas' })).toHaveAttribute(
-      'aria-checked',
-      'true',
-    )
+    panel = await openAppearance()
+    const choice = within(panel).getByRole('group', { name: 'Page template' })
+    expect(within(choice).getByRole('radio', { name: 'Areas' })).toBeChecked()
     fireEvent.click(within(choice).getByRole('radio', { name: 'Menu bar' }))
     expect(document.querySelector('[data-template]')).toHaveAttribute('data-template', 'menu-bar')
     cleanup()
@@ -376,14 +380,14 @@ describe('ShellLayout with template', () => {
     expect(nav('Main menu').queryByRole('button', { name: 'one' })).toBeNull()
   })
 
-  it('stays as it was without template', () => {
+  it('stays as it was without template', async () => {
     render(
       <ShellLayout title='Shell' shellMenu={shellMenu()}>
         content
       </ShellLayout>,
     )
     expect(screen.queryByRole('navigation', { name: 'Areas' })).toBeNull()
-    fireEvent.click(screen.getByLabelText('Settings'))
-    expect(screen.getByText('Layout Mode')).toBeInTheDocument()
+    const panel = await openAppearance()
+    expect(within(panel).getByRole('group', { name: 'Menu' })).toBeInTheDocument()
   })
 })

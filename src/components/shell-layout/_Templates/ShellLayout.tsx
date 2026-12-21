@@ -183,6 +183,7 @@ const ShellLayout: React.FC<{
                 allowThemeCustomizing={ciDescription.allowUserCustomizing !== false}
                 effectiveTheme={effectiveTheme}
                 topBarElements={shellMenu.topBarItems}
+                user={shellMenu.user}
                 template={template}
                 setTemplate={
                   ciDescription.allowTemplateChange
@@ -217,6 +218,7 @@ const ShellLayout: React.FC<{
           effectiveTheme={effectiveTheme}
           toggleSidebarOpen={toggleSidebarOpen}
           topBarElements={shellMenu.topBarItems}
+          user={shellMenu.user}
           tabItems={topBarTabs}
           title={title}
           initialActiveTabIndex={topBarTabs.findIndex((t) => t.label == activeMenuItemsKey)}
