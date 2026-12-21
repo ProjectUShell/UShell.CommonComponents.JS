@@ -3,7 +3,10 @@ import { UsecaseState } from 'ushell-modulebase'
 import { Button, findStandardModule, Tabs } from '../../..'
 import { useDemoDatabase } from './BindingExamples'
 import { useAbsences } from './CalendarExamples'
+import { demoFileService, useDocumentDatabase } from './FileExamples'
 import { useGuifadDatabase, useSalesDatabase } from './GuifadExamples'
+import { useImportData } from './ImportExamples'
+import { useStaffData } from './WizardExamples'
 
 /** the parts of a module description an example needs */
 export interface ModuleDemoDescription {
@@ -16,7 +19,9 @@ export interface ModuleDemoDescription {
   }[]
   commands?: any[]
   /** example data; default: customers with orders */
-  database?: 'segments' | 'absences' | 'sales'
+  database?: 'segments' | 'absences' | 'sales' | 'staff' | 'import' | 'files'
+  /** rows to try an import with */
+  sampleRows?: string
 }
 
 const pick = (source: any, path: string): any =>
@@ -46,17 +51,24 @@ const ModuleDemo: React.FC<ModuleDemoDescription & { height?: number }> = ({
   usecases,
   commands = [],
   database,
+  sampleRows,
   height = 380,
 }) => {
   const crm: any = useGuifadDatabase()
   const segments: any = useDemoDatabase()
   const absences: any = useAbsences()
   const sales: any = useSalesDatabase()
-  const manager: any = { segments, absences, sales, crm }[database ?? 'crm']
+  const staff: any = useStaffData().manager
+  const imported: any = useImportData().manager
+  const files: any = useDocumentDatabase()
+  const manager: any = { segments, absences, sales, staff, import: imported, files, crm }[
+    database ?? 'crm'
+  ]
   const [, render] = useState(0)
   const [message, setMessage] = useState('')
   const [active, setActive] = useState('0')
   const nextId = useRef(1)
+  const root = useRef<HTMLDivElement>(null)
   const start = (usecaseKey: string, values: any, fixed: boolean, id: string): UsecaseState => {
     const usecase = usecases.find((u) => u.usecaseKey == usecaseKey)!
     return {
@@ -74,7 +86,8 @@ const ModuleDemo: React.FC<ModuleDemoDescription & { height?: number }> = ({
 
   const close = (id: string) => {
     states.current = states.current.filter((s) => s.usecaseInstanceUid != id)
-    setActive('0')
+    // a command may have opened another tab already
+    setActive((current) => (current == id ? '0' : current))
   }
   const run = (command: any, args: any, unitOfWork: any) => {
     if (command.commandType != 'start-usecase') return
@@ -94,6 +107,10 @@ const ModuleDemo: React.FC<ModuleDemoDescription & { height?: number }> = ({
   const hostOf = (state: UsecaseState): any => ({
     tryGetDataSource: (name: string) => manager.tryGetDataSource(name),
     getSchemaRoot: () => manager.getSchemaRoot(),
+    getServiceByName: (name: string) => {
+      if (name != 'docs.files') throw new Error(`No service '${name}' is declared by the modules`)
+      return demoFileService
+    },
     populateChangedState: () => undefined,
     closeUsecase: () => close(state.usecaseInstanceUid),
     fireEvent: (name: string, args: any) => {
@@ -134,8 +151,27 @@ const ModuleDemo: React.FC<ModuleDemoDescription & { height?: number }> = ({
     () => states.current.find((s) => s.usecaseInstanceUid == active) ?? states.current[0],
     [active, states.current],
   )
+  // the example documents are stored first
+  if (!manager) return null
   return (
-    <div className='flex flex-col gap-2'>
+    <div ref={root} className='flex flex-col gap-2'>
+      {sampleRows && (
+        <Button
+          size='small'
+          className='self-start'
+          onClick={() => {
+            // like a chosen file
+            const input = root.current?.querySelector<HTMLInputElement>('input[type=file]')
+            if (!input) return
+            const transfer = new DataTransfer()
+            transfer.items.add(new File([sampleRows], 'sample.csv', { type: 'text/csv' }))
+            input.files = transfer.files
+            input.dispatchEvent(new Event('change', { bubbles: true }))
+          }}
+        >
+          Use sample rows
+        </Button>
+      )}
       <div
         className='flex flex-col overflow-hidden rounded-panel border border-border'
         style={{ height }}

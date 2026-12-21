@@ -422,7 +422,7 @@ const root: SchemaRoot = {
 } as any
 
 let manager: LocalStoreDataSourceManager | null = null
-function useData() {
+export function useStaffData() {
   return useMemo(() => {
     if (!manager) {
       manager = new LocalStoreDataSourceManager(root, 'docs-wizard')
@@ -483,7 +483,7 @@ const layout: any = {
 
 // #region RecordNew
 export const RecordNew = () => {
-  const { manager, employees } = useData()
+  const { manager, employees } = useStaffData()
   return (
     <DataSourceWizard
       dataSource={employees}
@@ -500,7 +500,7 @@ export const RecordNew = () => {
 
 // #region RecordEdit
 export const RecordEdit = () => {
-  const { manager, employees } = useData()
+  const { manager, employees } = useStaffData()
   return (
     <DataSourceWizard
       dataSource={employees}
@@ -517,7 +517,7 @@ export const RecordEdit = () => {
 
 // #region RecordMixed
 export const RecordMixed = () => {
-  const { manager, employees } = useData()
+  const { manager, employees } = useStaffData()
   const mixed: WizardStep[] = [
     {
       id: 'person',

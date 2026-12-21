@@ -623,3 +623,295 @@ export const reportsFixedValues = reports({
   report: 'Turnover per month',
 })
 export const reportsStorage = reports({ storageKey: 'docs-second-list' })
+
+// ---------------------------------------------------------------- assistant
+const staffLayout = {
+  entityLayouts: [
+    {
+      entityName: 'Employee',
+      displayLabel: 'Employee',
+      identityLabelPattern: '{FirstName} {LastName}',
+      fieldLayouts: [
+        { fieldName: 'CountryId', displayLabel: 'Country' },
+        { fieldName: 'WorkPermit', displayLabel: 'Number of the permit' },
+        { fieldName: 'Salary', valueFormat: 'currency', currency: 'EUR' },
+        { fieldName: 'ValidFrom', displayLabel: 'Starts on', showTimePortion: false },
+        { fieldName: 'Iban', displayLabel: 'IBAN', valueFormat: 'iban' },
+      ],
+    },
+  ],
+}
+const staffSteps = [
+  { title: 'Person', fields: ['FirstName', 'LastName', 'CountryId'] },
+  { title: 'Work permit', fields: ['WorkPermit'], when: { CountryId: 3 } },
+  { title: 'Contract', fields: ['Salary', 'ValidFrom'] },
+  { title: 'Bank account', fields: ['Iban'], optional: true },
+  { title: 'Check', summary: true },
+]
+const wizard = (parameters: any): ModuleDemoDescription => ({
+  database: 'staff',
+  usecases: [
+    {
+      usecaseKey: 'hr.hire',
+      title: 'New employee',
+      widgetClass: 'wizard',
+      unitOfWorkDefaults: {
+        entityName: 'Employee',
+        layoutDescription: staffLayout,
+        steps: staffSteps,
+        ...parameters,
+      },
+    },
+  ],
+})
+export const wizardBasic = wizard({})
+export const wizardSections = wizard({
+  steps: undefined,
+  layoutDescription: {
+    entityLayouts: [
+      {
+        ...staffLayout.entityLayouts[0],
+        partitions: [
+          { name: 'Person', type: 'group', fields: ['FirstName', 'LastName', 'CountryId'] },
+          { name: 'Contract', type: 'group', fields: ['WorkPermit', 'Salary', 'ValidFrom'] },
+        ],
+      },
+    ],
+  },
+})
+export const wizardStepTexts = wizard({
+  steps: [
+    {
+      title: 'Person',
+      icon: 'user',
+      description: 'As written in the passport.',
+      fields: ['FirstName', 'LastName', 'CountryId', 'WorkPermit'],
+    },
+    { title: 'Contract', icon: 'file-text', fields: ['Salary', 'ValidFrom'] },
+    { title: 'Check', icon: 'check', summary: true },
+  ],
+})
+export const wizardDefaults = wizard({ defaultValues: { CountryId: 3, Salary: 3500 } })
+export const wizardEdit = wizard({ recordKey: 1, navigation: 'free' })
+export const wizardVertical = wizard({ orientation: 'vertical' })
+export const wizardLabelsLeft = wizard({ labelPosition: 'left', columns: 1 })
+export const wizardColumns1 = wizard({ columns: 1 })
+export const wizardColumns2 = wizard({ columns: 2 })
+export const wizardColumns3 = wizard({ columns: 3 })
+export const wizardTexts = wizard({
+  title: 'Hire somebody',
+  finishLabel: 'Hire',
+  finishedText: 'The payroll office gets a message.',
+})
+export const wizardCommands: ModuleDemoDescription = {
+  database: 'staff',
+  usecases: [
+    {
+      usecaseKey: 'hr.employees',
+      title: 'Employees',
+      widgetClass: 'table',
+      unitOfWorkDefaults: {
+        entityName: 'Employee',
+        layoutDescription: staffLayout,
+        events: { newRecord: 'hr.start-hire' },
+      },
+    },
+    {
+      usecaseKey: 'hr.hire',
+      title: 'New employee',
+      widgetClass: 'wizard',
+      unitOfWorkDefaults: {
+        entityName: 'Employee',
+        layoutDescription: staffLayout,
+        steps: staffSteps,
+        closeAfterSave: true,
+        events: { saved: 'hr.open-employee' },
+      },
+    },
+    {
+      usecaseKey: 'hr.employee',
+      title: '{recordLabel}',
+      widgetClass: 'form',
+      unitOfWorkDefaults: { entityName: 'Employee', layoutDescription: staffLayout },
+    },
+  ],
+  commands: [
+    {
+      uniqueCommandKey: 'hr.start-hire',
+      commandType: 'start-usecase',
+      targetUsecaseKey: 'hr.hire',
+      initUnitOfWork: { mapDynamic: [{ use: 'commandArgs://values', for: 'defaultValues' }] },
+    },
+    {
+      uniqueCommandKey: 'hr.open-employee',
+      commandType: 'start-usecase',
+      targetUsecaseKey: 'hr.employee',
+      initUnitOfWork: {
+        mapDynamic: [
+          { use: 'commandArgs://key', for: 'recordKey' },
+          { use: 'commandArgs://label', for: 'recordLabel' },
+        ],
+      },
+    },
+  ],
+}
+
+// ---------------------------------------------------------------- import
+const importRows =
+  'Last name;E-Mail;Salary;Start;Bank\n' +
+  'Miller;miller@example.com;4.500,00;01.04.2026;First Bank\n' +
+  'Smith;smith@example.com;3.100,00;15.04.2026;SECOXX22\n' +
+  'Brown;brown@example.com;2.900,00;01.05.2026;Unknown Bank\n'
+const importer = (parameters: any, sampleRows = importRows): ModuleDemoDescription => ({
+  database: 'import',
+  sampleRows,
+  usecases: [
+    {
+      usecaseKey: 'hr.import',
+      title: 'Import',
+      widgetClass: 'import',
+      unitOfWorkDefaults: { entityName: 'Employee', ...parameters },
+    },
+  ],
+})
+export const importBasic = importer({})
+export const importUpdate = importer({ allowUpdate: true, existing: 'update' })
+export const importKeys = importer({ allowUpdate: true, keyFields: ['LastName', 'Email'] })
+export const importColumns = importer(
+  { columnNames: [{ field: 'LastName', names: ['Employee', 'Mitarbeiter'] }] },
+  'Mitarbeiter;E-Mail\nGreen;green@example.com\nWhite;white@example.com\n',
+)
+export const importFields = importer({ fields: ['LastName', 'Email'] })
+export const importHidden = importer({ hiddenFields: ['Salary'] })
+export const importFixed = importer({
+  title: 'Staff of the First Bank',
+  fixedValues: { BankId: 1 },
+})
+export const importLayout = importer({
+  layoutDescription: {
+    entityLayouts: [
+      {
+        entityName: 'Employee',
+        fieldLayouts: [
+          { fieldName: 'LastName', displayLabel: 'Surname' },
+          { fieldName: 'Start', displayLabel: 'Starts on', showTimePortion: false },
+        ],
+      },
+    ],
+  },
+})
+export const importWarn = importer({ warnRows: 2 })
+export const importEvents = importer({ events: { imported: 'hr.imported' } })
+
+// ---------------------------------------------------------------- documents
+const documentLayout = {
+  entityLayouts: [
+    {
+      entityName: 'PersonDocument',
+      fieldLayouts: [
+        {
+          fieldName: 'Category',
+          dropdownStaticEntries: {
+            Contract: 'Contract',
+            Identity: 'Identity card',
+            Other: 'Other',
+          },
+        },
+      ],
+    },
+  ],
+}
+const documents = (parameters: any): ModuleDemoDescription => ({
+  database: 'files',
+  usecases: [
+    {
+      usecaseKey: 'hr.documents',
+      title: 'Documents',
+      widgetClass: 'documents',
+      unitOfWorkDefaults: {
+        entityName: 'PersonDocument',
+        fileService: 'docs.files',
+        fixedValues: { PersonId: 1 },
+        layoutDescription: documentLayout,
+        ...parameters,
+      },
+    },
+  ],
+})
+export const documentsBasic = documents({})
+export const documentsDetail: ModuleDemoDescription = {
+  database: 'files',
+  usecases: [
+    {
+      usecaseKey: 'hr.people',
+      title: 'People',
+      widgetClass: 'list-detail',
+      unitOfWorkDefaults: {
+        entityName: 'Person',
+        details: [
+          {
+            title: 'Documents',
+            widgetClass: 'documents',
+            keyField: 'PersonId',
+            unitOfWorkDefaults: {
+              entityName: 'PersonDocument',
+              fileService: 'docs.files',
+              layoutDescription: documentLayout,
+            },
+          },
+          { title: 'Data', widgetClass: 'form' },
+        ],
+      },
+    },
+  ],
+}
+export const documentsCategory = documents({
+  title: 'Contracts',
+  fixedValues: { PersonId: 1, Category: 'Contract' },
+})
+export const documentsAll = documents({ fixedValues: undefined })
+export const documentsFilter = documents({
+  filter: {
+    matchAll: true,
+    predicates: [{ fieldName: 'Category', operator: '!=', valueSerialized: '"Contract"' }],
+  },
+})
+export const documentsFieldNames = documents({
+  documentFields: { name: 'FileName', key: 'FileKey', size: 'FileSize', modified: 'UploadedAt' },
+})
+export const documentsTiles = documents({ view: 'tiles' })
+export const documentsPanel = documents({ preview: 'panel' })
+export const documentsNoPreview = documents({ preview: 'none' })
+export const documentsPlain = documents({ showSearch: false, showViewSwitch: false })
+export const documentsRules = documents({ accept: '.pdf,image/*', maxSizeMb: 5, maxFiles: 6 })
+export const documentsRename = documents({ duplicates: 'rename' })
+export const documentsAllow = documents({ duplicates: 'allow' })
+export const documentsPaste = documents({ pasteAnywhere: true })
+export const documentsReadOnly = documents({ readOnly: true })
+
+// ---------------------------------------------------------------- file explorer
+const files = (parameters: any): ModuleDemoDescription => ({
+  database: 'files',
+  usecases: [
+    {
+      usecaseKey: 'office.files',
+      title: 'Files',
+      widgetClass: 'files',
+      unitOfWorkDefaults: {
+        fileService: 'docs.files',
+        directory: '/shared',
+        rootLabel: 'Shared files',
+        ...parameters,
+      },
+    },
+  ],
+})
+export const filesBasic = files({})
+export const filesRoot = files({ directory: undefined, rootLabel: undefined })
+export const filesFolder = files({ folder: '/2026/invoices' })
+export const filesTiles = files({ title: 'Pictures', folder: '/images', view: 'tiles' })
+export const filesPanel = files({ preview: 'panel' })
+export const filesNoPreview = files({ preview: 'none' })
+export const filesPlain = files({ showSearch: false, showViewSwitch: false })
+export const filesRules = files({ accept: '.pdf,.txt', maxSizeMb: 10 })
+export const filesReadOnly = files({ readOnly: true })

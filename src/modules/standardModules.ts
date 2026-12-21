@@ -1,7 +1,9 @@
 import { calendarModule } from './CalendarModule'
 import { chartModule } from './ChartModule'
 import { dashboardModule } from './DashboardModule'
+import { documentsModule } from './DocumentsModule'
 import { figureModule } from './FigureModule'
+import { filesModule } from './FilesModule'
 import { formModule } from './FormModule'
 import { guifadModule } from './GuifadStandardModule'
 import { kanbanModule } from './KanbanModule'
@@ -9,7 +11,9 @@ import { listDetailModule } from './ListDetailModule'
 import { StandardModule } from './moduleDescription'
 import { findModule, registerModules } from './registry'
 import { reportsModule } from './ReportsModule'
+import { importModule } from './ImportModule'
 import { tableModule } from './TableModule'
+import { wizardModule } from './WizardModule'
 import { timelineModule } from './TimelineModule'
 
 /** all modules that a use case can name in `widgetClass` without own code */
@@ -25,6 +29,10 @@ export const standardModules: StandardModule[] = registerModules([
   figureModule,
   dashboardModule,
   reportsModule,
+  wizardModule,
+  importModule,
+  documentsModule,
+  filesModule,
 ])
 
 /** the module of a `widgetClass`, also by its older names; upper and lower case do not matter */

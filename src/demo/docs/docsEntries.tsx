@@ -683,6 +683,30 @@ export const entries: DocEntry[] = [
     render: () => <modulePages.ReportsModulePage />,
   },
   {
+    id: 'module-wizard',
+    title: 'Assistant',
+    section: 'Standard modules',
+    render: () => <modulePages.WizardModulePage />,
+  },
+  {
+    id: 'module-import',
+    title: 'Import',
+    section: 'Standard modules',
+    render: () => <modulePages.ImportModulePage />,
+  },
+  {
+    id: 'module-documents',
+    title: 'Documents',
+    section: 'Standard modules',
+    render: () => <modulePages.DocumentsModulePage />,
+  },
+  {
+    id: 'module-files',
+    title: 'File explorer',
+    section: 'Standard modules',
+    render: () => <modulePages.FilesModulePage />,
+  },
+  {
     id: 'guifad-engine',
     title: 'Guifad',
     section: 'Guifad',

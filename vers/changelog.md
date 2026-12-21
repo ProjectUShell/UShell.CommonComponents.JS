@@ -8,6 +8,10 @@ This files contains a version history including all changes relevant for semanti
 
 ## Upcoming Changes
 
+ - New Feature: standard modules `wizard` (record step by step, steps depending on values, continues where the user stopped), `import` (CSV, Excel, copied cells), `documents` (files of a record, also as detail of `list-detail`) and `files` (file explorer)
+ - New Feature: `documents` and `files` get their service by name (`fileService`) from `services` of the module description
+ - New Feature: `DataSourceDocuments`: `filter` and `chooseCategory`
+ - New Feature: standard modules also check the fields named inside of lists (steps, cards, column names) and the key fields
  - New Feature: standard modules `chart`, `figure` (key figure with comparison and trend), `dashboard` (standard modules as cards the user arranges) and `reports` (own and given reports); a click on a value shows its records or starts a command
  - New Feature: `DataSourceChart`, `DataSourceReportService`, `ReportEditor` and `ReportChartEditor` take a `layout` (labels, static dropdown entries)
  - New Feature: `ReportManager1`: `openReport` and `onOpenReport`; `ReportManager`: `onOpenReport`; `canDeleteReport` of a report repository hides "Delete"

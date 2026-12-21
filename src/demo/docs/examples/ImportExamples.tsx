@@ -319,7 +319,7 @@ const root: SchemaRoot = {
   knownValueRanges: [],
 } as any
 
-const employeesCsv =
+export const employeesCsv =
   'Last name;E-Mail;Salary;Start;Bank\n' +
   'Miller;miller@example.com;4.500,00;01.04.2026;First Bank\n' +
   'Smith;smith@example.com;3.100,00;15.04.2026;SECOXX22\n' +
@@ -327,7 +327,7 @@ const employeesCsv =
   'Jones;;3.000,00;01.05.2026;First Bank\n'
 
 let manager: LocalStoreDataSourceManager | null = null
-function useData() {
+export function useImportData() {
   return useMemo(() => {
     if (!manager) {
       manager = new LocalStoreDataSourceManager(root, 'docs-import')
@@ -352,7 +352,7 @@ function useData() {
 
 // #region SourceImport
 export const SourceImport = () => {
-  const { manager, employees } = useData()
+  const { manager, employees } = useImportData()
   const [file, setFile] = useState<File | null>(null)
   const [version, setVersion] = useState(0)
   return (
@@ -374,7 +374,7 @@ export const SourceImport = () => {
 // #region SourceFields
 const importFields = [{ name: 'LastName', label: 'Name', aliases: ['Employee', 'Mitarbeiter'] }]
 export const SourceFields = () => {
-  const { manager, employees } = useData()
+  const { manager, employees } = useImportData()
   const [file, setFile] = useState<File | null>(null)
   return (
     <div className='flex flex-col gap-4'>

@@ -838,3 +838,225 @@ export const ReportsModulePage = () => (
     <Reference module={findStandardModule('reports')!} />
   </DocPage>
 )
+
+const serviceCode = `"services": [
+  {
+    "serviceName": "crm.files",
+    "providerClass": "proxy",
+    "providerArguments": { "url": "api/v1/files", "tokenSourceUid": "..." }
+  }
+]`
+
+const FileServiceSection = () => (
+  <Section title='The service with the files'>
+    <Prose>
+      <p>
+        <InlineCode>fileService</InlineCode> is the name of an entry in{' '}
+        <InlineCode>services</InlineCode> of the module description. The url belongs to a UJMW
+        endpoint for <InlineCode>IAfsRepository</InlineCode>; a relative one starts at the folder of
+        the module.json. With <InlineCode>tokenSourceUid</InlineCode> the token of this logon is
+        sent with every call.
+      </p>
+    </Prose>
+    <CodeBlock code={serviceCode} />
+    <Callout tone='warning' title='The server decides'>
+      Folder, allowed files and the largest size are only convenience in the browser. The service
+      has to check them and the rights of the user itself.
+    </Callout>
+  </Section>
+)
+
+export const WizardModulePage = () => (
+  <DocPage
+    title='Assistant'
+    lead='Creates or edits a record step by step.'
+    imports={['WizardModule']}
+  >
+    <Section title='Steps'>
+      <E
+        name='wizardBasic'
+        title='Create a record'
+        description='The step "Work permit" only appears for Brazil, the bank account can be skipped.'
+        height={520}
+      />
+      <E
+        name='wizardSections'
+        title='Without steps'
+        description='The sections of the layout become the steps, a summary follows.'
+        height={520}
+      />
+      <E name='wizardStepTexts' title='Icons and descriptions' height={520} />
+    </Section>
+    <Section title='Which record'>
+      <E name='wizardDefaults' title='Start values' height={520} />
+      <E
+        name='wizardEdit'
+        title='Edit a record, free order'
+        description='With recordKey. Every step can be chosen directly.'
+        height={520}
+      />
+    </Section>
+    <Section title='Display'>
+      <E name='wizardVertical' title='Steps on the left' height={480} />
+      <E name='wizardColumns1' title='One column' height={520} />
+      <E name='wizardColumns2' title='Two columns' height={480} />
+      <E name='wizardColumns3' title='Three columns' height={480} />
+      <E name='wizardLabelsLeft' title='Labels on the left' height={480} />
+      <E name='wizardTexts' title='Heading and texts' height={560} />
+    </Section>
+    <Section title='Event examples'>
+      <E
+        name='wizardCommands'
+        title='Start with "New", then open the record'
+        description='"New" in the table starts the assistant. It closes after saving, and the command opens the new employee.'
+        height={520}
+      />
+    </Section>
+    <Guidelines
+      dos={[
+        'Use it for records that are created rarely or have many fields.',
+        'Put values that decide about later steps into an early step.',
+      ]}
+      donts={['No assistant for five fields, a form is faster.']}
+    />
+    <Reference module={findStandardModule('wizard')!} />
+  </DocPage>
+)
+
+export const ImportModulePage = () => (
+  <DocPage
+    title='Import'
+    lead='Reads records from CSV and Excel files or copied cells.'
+    imports={['ImportModule']}
+  >
+    <Section title='Import'>
+      <E
+        name='importBasic'
+        title='New records'
+        description='Use the sample rows or an own file. Copied cells can be pasted with Ctrl+V.'
+        height={620}
+      />
+      <E
+        name='importColumns'
+        title='Other headings'
+        description='The file says "Mitarbeiter", the field is LastName.'
+        height={620}
+      />
+      <E name='importLayout' title='Labels of the layout' height={620} />
+    </Section>
+    <Section title='Existing records'>
+      <E
+        name='importUpdate'
+        title='Change existing records'
+        description='Miller exists already.'
+        height={620}
+      />
+      <E name='importKeys' title='Known by name and e-mail' height={620} />
+    </Section>
+    <Section title='Which fields'>
+      <E name='importFixed' title='Fixed values and heading' height={620} />
+      <E name='importFields' title='Only some fields' height={620} />
+      <E name='importHidden' title='Hidden fields' height={620} />
+    </Section>
+    <Section title='Behavior'>
+      <E
+        name='importWarn'
+        title='Hint for large files'
+        description='Here above 2 rows.'
+        height={620}
+      />
+      <E name='importEvents' title='Event after the import' height={620} />
+    </Section>
+    <Reference module={findStandardModule('import')!} />
+  </DocPage>
+)
+
+export const DocumentsModulePage = () => (
+  <DocPage
+    title='Documents'
+    lead='The files that belong to a record.'
+    imports={['DocumentsModule']}
+  >
+    <Section title='Whose documents'>
+      <E name='documentsBasic' title='Of one record' height={520} />
+      <E
+        name='documentsDetail'
+        title='Of the selected record'
+        description='As a detail of list-detail; keyField passes on the person.'
+        height={520}
+      />
+      <E
+        name='documentsCategory'
+        title='Only one category'
+        description='New documents get it as well.'
+        height={480}
+      />
+      <E
+        name='documentsAll'
+        title='Of all records'
+        description='Nothing can be added, because the person is missing.'
+        height={420}
+      />
+      <E name='documentsFilter' title='Fixed filter' height={480} />
+    </Section>
+    <FileServiceSection />
+    <Section title='Display'>
+      <E name='documentsTiles' title='Tiles' height={560} />
+      <E name='documentsPanel' title='Preview next to the list' height={520} />
+      <E
+        name='documentsNoPreview'
+        title='Without preview'
+        description='A click downloads the file.'
+        height={480}
+      />
+      <E name='documentsPlain' title='Without search and switch' height={480} />
+    </Section>
+    <Section title='What the user may do'>
+      <E name='documentsRules' title='Allowed files, size and number' height={520} />
+      <E name='documentsRename' title='Same name again: gets a number' height={480} />
+      <E name='documentsAllow' title='Same name again: is stored as well' height={480} />
+      <E name='documentsPaste' title='Paste with Ctrl+V' height={480} />
+      <E name='documentsReadOnly' title='Read only' height={420} />
+    </Section>
+    <Section title='Fields of the entity'>
+      <E
+        name='documentsFieldNames'
+        title='Named fields'
+        description='Only necessary when the names differ from the usual ones.'
+        height={480}
+      />
+    </Section>
+    <Reference module={findStandardModule('documents')!} />
+  </DocPage>
+)
+
+export const FilesModulePage = () => (
+  <DocPage
+    title='File explorer'
+    lead='Folders and files of a service, without a database.'
+    imports={['FilesModule']}
+  >
+    <Section title='Which folder'>
+      <E name='filesBasic' title='Below a folder' height={480} />
+      <E name='filesRoot' title='Everything of the service' height={480} />
+      <E name='filesFolder' title='Start in a folder' height={480} />
+    </Section>
+    <FileServiceSection />
+    <Section title='Display'>
+      <E name='filesTiles' title='Tiles and heading' height={480} />
+      <E name='filesPanel' title='Preview next to the files' height={480} />
+      <E
+        name='filesNoPreview'
+        title='Without preview'
+        description='A double click downloads the file.'
+        height={480}
+      />
+      <E name='filesPlain' title='Without search and switch' height={440} />
+    </Section>
+    <Section title='What the user may do'>
+      <E name='filesRules' title='Allowed files and size' height={480} />
+      <E name='filesReadOnly' title='Read only' height={440} />
+    </Section>
+    <Reference module={findStandardModule('files')!} />
+  </DocPage>
+)

@@ -10,7 +10,7 @@ import { parseReportValue } from '../components/report/reportEvaluation'
  * Type of a parameter; decides the editor in the designer:
  * 'entity' (name of an entity), 'field' / 'fields' (names of its fields), 'layout' (LayoutDescriptionRoot),
  * 'filter' (LogicalExpression), 'sorting' ([{ key, descending }]), 'values' ({ field: value }),
- * 'recordKey' (key of a record), 'numbers' (list of numbers), 'choices' (several of the choices),
+ * 'recordKey' (key of a record), 'numbers' (list of numbers), 'texts' (list of texts), 'service' (name of an entry in `services`), 'choices' (several of the choices),
  * 'range' ({ from, to } as numbers), 'object' (one object, described by `items`),
  * 'groups' (field or period like month(OrderDate), also a list), 'aggregates' (count(1), sum(Field), also a list), 'items' (list of objects, described by `items`),
  * 'value' (any value of a field), 'module' (`widgetClass` of a standard module), 'moduleParameters' (parameters of that module)
@@ -21,6 +21,8 @@ export type ModuleParameterType =
   | 'boolean'
   | 'choice'
   | 'numbers'
+  | 'texts'
+  | 'service'
   | 'entity'
   | 'field'
   | 'fields'
@@ -126,6 +128,7 @@ function expected(p: ModuleParameter, value: unknown): string | undefined {
   switch (p.type) {
     case 'text':
     case 'entity':
+    case 'service':
     case 'module':
     case 'field':
       return typeof value == 'string' ? undefined : 'a text'
@@ -135,6 +138,8 @@ function expected(p: ModuleParameter, value: unknown): string | undefined {
       return typeof value == 'boolean' ? undefined : 'true or false'
     case 'numbers':
       return isListOf(value, 'number') ? undefined : 'a list of numbers'
+    case 'texts':
+      return isListOf(value, 'string') ? undefined : 'a list of texts'
     case 'fields':
       return isListOf(value, 'string') ? undefined : 'a list of field names'
     case 'choice':

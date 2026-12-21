@@ -32,11 +32,12 @@ export const ModuleProblems: React.FC<{ problems: ModuleProblem[]; usecaseKey?: 
 )
 
 /** the fields a parameter names */
-function fieldNamesOf(d: ModuleParameter, value: unknown): string[] {
+function fieldNamesOf(d: ModuleParameter, value: unknown, inside: boolean): string[] {
   const texts: string[] = (Array.isArray(value) ? value : [value]).filter(
     (v) => typeof v == 'string',
   )
-  if (d.type == 'field') return texts
+  // a list of columns ignores unknown fields, a step or key would be useless
+  if (d.type == 'field' || (d.type == 'fields' && (inside || d.name == 'keyFields'))) return texts
   if (d.type == 'groups') return texts.map((t) => parseReportField(t).field)
   if (d.type == 'aggregates')
     return texts.map((t) => parseReportValue(t)?.field).filter((f): f is string => !!f)
@@ -59,17 +60,26 @@ export function moduleProblems(
   const fields: string[] | undefined = dataSource?.entitySchema?.fields.map((f) =>
     f.name.toLowerCase(),
   )
-  descriptions.forEach((d) => {
+  const checkFields = (d: ModuleParameter, value: unknown, inside = '') => {
     if (d.fieldOf || !fields) return
-    fieldNamesOf(d, parameterValue(d, widget.state.unitOfWork))
+    // the fields of entries and objects, e.g. of the steps of an assistant
+    d.items?.forEach((item) =>
+      ([] as any[]).concat(value ?? []).forEach((entry, index) => {
+        const at: string = d.type == 'items' ? `${d.name}[${index}].` : `${d.name}.`
+        if (entry && typeof entry == 'object')
+          checkFields(item, parameterValue(item, entry), inside + at)
+      }),
+    )
+    fieldNamesOf(d, value, !!inside)
       .filter((name) => !fields.includes(name.toLowerCase()))
       .forEach((name) =>
         problems.push({
-          parameter: `${d.name}.${name}`,
-          message: `'${d.name}': the entity '${entityName}' has no field '${name}'.`,
+          parameter: `${inside}${d.name}.${name}`,
+          message: `'${inside}${d.name}': the entity '${entityName}' has no field '${name}'.`,
         }),
       )
-  })
+  }
+  descriptions.forEach((d) => checkFields(d, parameterValue(d, widget.state.unitOfWork)))
   return problems
 }
 

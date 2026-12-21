@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { IDataSourceCapabilities } from 'ushell-modulebase'
-import { SortingField } from 'fusefx-repositorycontract'
+import { LogicalExpression, SortingField } from 'fusefx-repositorycontract'
 import { EntityLayout } from '../[Move2LayoutDescription]/EntityLayout'
 import { LayoutDescriptionRoot } from '../[Move2LayoutDescription]/LayoutDescriptionRoot'
 import DataSourceForm from '../binding/DataSourceForm'
 import { fieldsFromSchema, propertyKeyOf } from '../binding/schemaFields'
+import { combineExpressions } from '../binding/columnFilters'
 import Alert from '../controls/Alert'
 import Dialog from '../controls/Dialog'
 import Select from '../controls/Select'
@@ -50,6 +51,10 @@ export interface DataSourceDocumentsProps<T = any>
   dataSource: DocumentTarget['dataSource'] | null | undefined
   /** labels and values of the category and the other fields */
   layout?: EntityLayout | LayoutDescriptionRoot | null
+  /** only these documents, in addition to the ones of the parent; new ones need fitting `values` */
+  filter?: LogicalExpression | null
+  /** false: new documents get the category of `values`, the user does not choose it (default true) */
+  chooseCategory?: boolean
   /** only show and download */
   readOnly?: boolean
   /** pictures of images in the tiles are loaded up to this size (default 2 MB, 0: only icons) */
@@ -74,7 +79,7 @@ const maxDocuments = 500
  */
 function DataSourceDocuments<T = any>(props: DataSourceDocumentsProps<T>): React.ReactElement {
   const { dataSource, dataSourceManager, store, layout, readOnly = false, reloadKey } = props
-  const { maxThumbnailSize = 2 * 1024 * 1024, onChanged } = props
+  const { maxThumbnailSize = 2 * 1024 * 1024, chooseCategory = true, onChanged } = props
   const schema = dataSource?.entitySchema
   const givenFields: string = JSON.stringify(props.fields ?? {})
   const fields: DocumentFields = useMemo(
@@ -89,7 +94,7 @@ function DataSourceDocuments<T = any>(props: DataSourceDocumentsProps<T>): React
   let ready = false
   if (target) {
     try {
-      filter = documentFilterOf(target)
+      filter = combineExpressions([documentFilterOf(target), props.filter]) ?? undefined
       ready = hasParentKey(target)
     } catch (e: any) {
       setupError = e.message
@@ -208,7 +213,7 @@ function DataSourceDocuments<T = any>(props: DataSourceDocumentsProps<T>): React
     <div className={cx('flex min-w-0 flex-col gap-3', props.className)}>
       {!readOnly && capabilities.canAdd !== false && (
         <div className='flex min-w-0 flex-col gap-2'>
-          {choices && choices.length > 0 && (
+          {choices && choices.length > 0 && chooseCategory && (
             <label className='flex items-center gap-2 text-sm text-fg'>
               Category of new documents
               <Select

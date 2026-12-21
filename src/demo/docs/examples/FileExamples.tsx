@@ -490,13 +490,13 @@ const layout: any = {
 }
 
 const contentsOfDocs: FileStore = createMemoryFileStore({ duration: 400 })
-let data: Promise<LocalStoreDataSourceManager> | null = null
+const loaded: { [key: string]: Promise<LocalStoreDataSourceManager> } = {}
 /** two persons; the contents are only in memory, so the records start again with every load */
-function useData() {
+function useData(key = 'docs-files', contents: FileStore = contentsOfDocs) {
   const [manager, setManager] = useState<LocalStoreDataSourceManager | null>(null)
   useEffect(() => {
-    data ??= (async () => {
-      const m = new LocalStoreDataSourceManager(root, 'docs-files')
+    loaded[key] ??= (async () => {
+      const m = new LocalStoreDataSourceManager(root, key)
       const people = [
         { Id: 1, Name: 'Anna Müller' },
         { Id: 2, Name: 'Ben Schulz' },
@@ -507,14 +507,14 @@ function useData() {
         await saveDocument(file, {
           dataSource: m.tryGetDataSource('PersonDocument')!,
           dataSourceManager: m,
-          store: contentsOfDocs,
+          store: contents,
           parent: { entityName: 'Person', record: people[0] },
           values: { Category: i == 0 ? 'Contract' : 'Other' },
         })
       return m
     })()
     let current = true
-    data.then((m) => current && setManager(m))
+    loaded[key].then((m) => current && setManager(m))
     return () => {
       current = false
     }
@@ -636,7 +636,7 @@ const allFolders = () => {
 }
 const open = (key: string) => key + '|' + Math.random()
 const keyOf = (otp: string) => otp.split('|')[0]
-const demoService = {
+export const demoFileService = {
   getCapabilities: async () => ({
     return: {
       canCreateNewFile: true,
@@ -709,16 +709,20 @@ const demoService = {
   },
 }
 
+const documentStore = createAfsFileStore(demoFileService)
+/** the persons and documents of above, with the contents behind the service */
+export const useDocumentDatabase = () => useData('docs-module-files', documentStore)
+
 // #region AfsFolder
 export const AfsFolder = () => {
   // in a module: host.createServiceProxy(moduleUrl + '/api/v1/files', tokenSourceUid)
-  const store = useMemo(() => createAfsFileStore(demoService, { uniqueFolders: false }), [])
+  const store = useMemo(() => createAfsFileStore(demoFileService, { uniqueFolders: false }), [])
   return <AfsDocuments store={store} directory='/templates' maxSize={10 * MB} />
 }
 // #endregion
 // #region AfsReadOnly
 export const AfsReadOnly = () => {
-  const store = useMemo(() => createAfsFileStore(demoService, { uniqueFolders: false }), [])
+  const store = useMemo(() => createAfsFileStore(demoFileService, { uniqueFolders: false }), [])
   return (
     <AfsDocuments
       store={store}
@@ -734,7 +738,7 @@ export const AfsReadOnly = () => {
 
 // #region ExplorerFull
 export const ExplorerFull = () => {
-  const store = useMemo(() => createAfsFileStore(demoService, { uniqueFolders: false }), [])
+  const store = useMemo(() => createAfsFileStore(demoFileService, { uniqueFolders: false }), [])
   return (
     <AfsExplorer store={store} directory='/shared' rootLabel='Shared files' maxSize={10 * MB} />
   )
@@ -742,7 +746,7 @@ export const ExplorerFull = () => {
 // #endregion
 // #region ExplorerTiles
 export const ExplorerTiles = () => {
-  const store = useMemo(() => createAfsFileStore(demoService, { uniqueFolders: false }), [])
+  const store = useMemo(() => createAfsFileStore(demoFileService, { uniqueFolders: false }), [])
   return (
     <AfsExplorer
       store={store}
@@ -758,7 +762,7 @@ export const ExplorerTiles = () => {
 // #endregion
 // #region ExplorerReadOnly
 export const ExplorerReadOnly = () => {
-  const store = useMemo(() => createAfsFileStore(demoService, { uniqueFolders: false }), [])
+  const store = useMemo(() => createAfsFileStore(demoFileService, { uniqueFolders: false }), [])
   return (
     <AfsExplorer
       store={store}
@@ -774,7 +778,7 @@ export const ExplorerReadOnly = () => {
 // #endregion
 // #region ExplorerPath
 export const ExplorerPath = () => {
-  const store = useMemo(() => createAfsFileStore(demoService, { uniqueFolders: false }), [])
+  const store = useMemo(() => createAfsFileStore(demoFileService, { uniqueFolders: false }), [])
   const [path, setPath] = useState('/2026/invoices')
   const [selected, setSelected] = useState<AfsItem[]>([])
   return (
@@ -799,7 +803,7 @@ export const ExplorerPath = () => {
 // #endregion
 // #region ExplorerActions
 export const ExplorerActions = () => {
-  const store = useMemo(() => createAfsFileStore(demoService, { uniqueFolders: false }), [])
+  const store = useMemo(() => createAfsFileStore(demoFileService, { uniqueFolders: false }), [])
   return (
     <AfsExplorer
       store={store}

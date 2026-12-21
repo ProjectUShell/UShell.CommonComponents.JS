@@ -22,7 +22,7 @@ function getFieldValue(entity: any, fieldName: string): any {
   return undefined
 }
 
-function findChildToParentRelation(
+export function findChildToParentRelation(
   schemaRoot: SchemaRoot,
   parentSchema: EntitySchema,
   childSchema: EntitySchema,
@@ -47,7 +47,7 @@ function getParentKeyFieldNames(parentSchema: EntitySchema): string[] {
  * (memberFieldNames, paired by position with the members of the parent's primary key).
  * If the child schema has no index with that name, the index name is used as field name.
  */
-function getForeignKeyFieldMapping(
+export function getForeignKeyFieldMapping(
   parentSchema: EntitySchema,
   childSchema: EntitySchema,
   relation: RelationSchema,

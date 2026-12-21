@@ -328,7 +328,7 @@ export const listDetailModule: StandardModule = {
           type: 'module',
           required: true,
           description:
-            'form for the record itself; table, kanban, calendar or timeline for what belongs to it.',
+            'form for the record itself; table, documents, kanban, calendar or timeline for what belongs to it.',
         },
         {
           name: 'keyField',
