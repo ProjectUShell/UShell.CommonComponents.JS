@@ -107,7 +107,7 @@ const GuifadEmbeddedSubEntity: React.FC<{
   return (
     <section
       aria-label={sub.label}
-      className='UShell_GuifadEmbedded mx-2 mb-3 rounded-panel border border-border'
+      className='UShell_GuifadEmbedded mt-4 rounded-panel border border-border'
     >
       <div className='flex items-center gap-2 border-b border-border px-3 py-2'>
         <Checkbox

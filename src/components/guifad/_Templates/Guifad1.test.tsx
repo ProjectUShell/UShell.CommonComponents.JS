@@ -355,6 +355,8 @@ describe('Guifad (GuiFAD 2025 anatomy)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Details' }))
     const section = await within(mainPanel()).findByRole('region', { name: 'Profile' })
     expect(await within(section).findByDisplayValue('Carpe diem')).toBeInTheDocument()
+    // directly below the fields, in the scroll area of the form (not behind the full-height form)
+    expect(section.closest('.UShell_EntityForm_Body')).not.toBeNull()
     expect(within(section).getByRole('checkbox')).toBeChecked()
 
     // Bob has no profile: unchecked; checking adds a new one, saving inserts it

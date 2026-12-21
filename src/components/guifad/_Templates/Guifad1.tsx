@@ -661,9 +661,10 @@ const Guifad1: React.FC<{
                       Back to Search List
                     </Button>
                   }
-                ></EntityForm>
+                >
+                  {embeddedSections}
+                </EntityForm>
               )}
-              {embeddedSections}
             </div>
           </section>
         </SplitPane>

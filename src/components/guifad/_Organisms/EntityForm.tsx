@@ -55,6 +55,8 @@ export interface EntityFormProps {
   minWidthInput?: number
   /** own content at the start of the top toolbar */
   toolbarItems?: any
+  /** own content below the fields, in the same scroll area (e.g. embedded sub entities) */
+  children?: React.ReactNode
 }
 
 export type EntityForm1Props = Omit<EntityFormProps, 'dataSource' | 'entityLayout'> & {
@@ -87,6 +89,7 @@ export const EntityForm1: React.FC<EntityForm1Props> = ({
   persistUow,
   isCreation = false,
   toolbarItems = <></>,
+  children,
 }) => {
   const guessDataSource = (e: any): IDataSource => {
     if (e) {
@@ -251,6 +254,7 @@ export const EntityForm1: React.FC<EntityForm1Props> = ({
           warnOnUnload={false}
           aria-label={layout?.displayLabel || currentDataSource?.entitySchema?.name}
         />
+        {children}
       </div>
       {toolbar == 'bottom' && (
         <div className='UShell_EntityForm_ToolbarBottom flex justify-end gap-2 border-t border-border p-2'>
