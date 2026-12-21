@@ -5,6 +5,7 @@ import { NavMenuItem } from '../controls/NavMenu'
 import ShellLayout from '../components/shell-layout/_Templates/ShellLayout'
 import { ShellMenu } from '../components/shell-layout/ShellMenu'
 import AppFrame, { AppFrameProps } from './AppFrame'
+import PageTemplatePreview from './PageTemplatePreview'
 import { filterMenu, pagesNextTo, pagesOf, pathTo } from './menuModel'
 
 const menu: NavMenuItem[] = [
@@ -333,6 +334,15 @@ describe('ShellLayout with template', () => {
     cleanup()
     show(false)
     expect(document.querySelector('[data-template]')).toHaveAttribute('data-template', 'areas')
+  })
+
+  it('draws a picture of a template that nobody can reach', () => {
+    const { container } = render(<PageTemplatePreview template='areas' look='vivid' />)
+    const picture = container.firstElementChild!
+    expect(picture).toHaveAttribute('aria-hidden', 'true')
+    expect(picture).toHaveAttribute('data-ushell-look', 'vivid')
+    expect(picture.querySelector('[data-template]')).toHaveAttribute('data-template', 'areas')
+    expect(picture.querySelector('[inert]')).not.toBeNull()
   })
 
   it('marks top bar and navigation for the looks', () => {

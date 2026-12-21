@@ -8,6 +8,7 @@ This files contains a version history including all changes relevant for semanti
 
 ## Upcoming Changes
 
+ - New Feature: `PageTemplatePreview`: small inert picture of a page template in a look, for choosing a template or look (settings, designer)
  - New Feature: looks `modern` (dark navigation and top bar, large radii), `elegant` (warm, much space, serif headings) and `vivid` (top bar in the primary color); navigation and top bar of the page templates are marked with `data-ushell-region`, inline popups there keep the normal colors
  - New Feature: `allowTemplateChange` of the CI description lets users choose the page template in the settings
  - New Feature: looks define heading font, panel padding and gap (`--us-look-heading-font`, `--us-look-panel-p`, `--us-look-gap`); h1-h3 use the heading font

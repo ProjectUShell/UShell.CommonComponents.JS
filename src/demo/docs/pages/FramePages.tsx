@@ -11,15 +11,19 @@ import {
   region,
   Section,
 } from '../docsKit'
-import { RadioGroup, pageTemplates, PageTemplate, ushellLooks, UShellLook } from '../../..'
+import {
+  PageTemplatePreview,
+  RadioGroup,
+  pageTemplates,
+  PageTemplate,
+  ushellLooks,
+  UShellLook,
+} from '../../..'
 import * as ex from '../examples/FrameExamples'
-import { TemplatePreview } from '../examples/FrameExamples'
 
 const raw: string = require('!!raw-loader!../examples/FrameExamples.tsx').default
 
-type Name = Exclude<keyof typeof ex, 'TemplatePreview'>
-
-const E: React.FC<{ name: Name; title: string; description?: React.ReactNode }> = ({
+const E: React.FC<{ name: keyof typeof ex; title: string; description?: React.ReactNode }> = ({
   name,
   title,
   description,
@@ -40,7 +44,7 @@ export const PageTemplateGalleryPage = () => {
       title='Gallery'
       status='new'
       lead='Every page template in every look. Template and look combine freely.'
-      imports={['AppFrame', 'pageTemplates', 'ushellLooks']}
+      imports={['PageTemplatePreview', 'pageTemplates', 'ushellLooks']}
     >
       <Section title='One look, all templates'>
         <RadioGroup
@@ -54,7 +58,7 @@ export const PageTemplateGalleryPage = () => {
         <div className='grid grid-cols-1 gap-4 lg:grid-cols-2'>
           {pageTemplates.map((t) => (
             <figure key={t.id} className='m-0 flex flex-col gap-1'>
-              <TemplatePreview template={t.id} look={look} large />
+              <PageTemplatePreview template={t.id} look={look} large />
               <figcaption className='text-sm font-semibold'>{t.label}</figcaption>
             </figure>
           ))}
@@ -71,7 +75,7 @@ export const PageTemplateGalleryPage = () => {
         <div className='grid grid-cols-1 gap-4 lg:grid-cols-2'>
           {ushellLooks.map((l) => (
             <figure key={l.id} className='m-0 flex flex-col gap-1'>
-              <TemplatePreview template={template} look={l.id} large />
+              <PageTemplatePreview template={template} look={l.id} large />
               <figcaption className='text-sm'>
                 <span className='font-semibold'>{l.label}</span>
                 <span className='text-fg-muted'> - {l.description}</span>
@@ -119,7 +123,7 @@ export const PageTemplatesPage = () => (
                 ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
             }
           >
-            <TemplatePreview template={t.id} />
+            <PageTemplatePreview template={t.id} />
             <span className='font-semibold'>{t.label}</span>
             <span className='text-sm text-fg-muted'>{t.description}</span>
           </button>
@@ -220,6 +224,11 @@ export const PageTemplatesPage = () => (
         name='ClosedFolders'
         title='Closed folders'
         description='collapsed and onCollapsedChange, for example to store them.'
+      />
+      <E
+        name='Pictures'
+        title='Pictures of the templates'
+        description='PageTemplatePreview: template, look, options and large - for choosing a template. Hidden from screen readers, put a label next to it.'
       />
       <E
         name='Search'
