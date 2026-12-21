@@ -3,6 +3,7 @@ import { EntitySchema, SchemaRoot } from 'fusefx-modeldescription'
 import {
   AfsDocuments,
   AfsExplorer,
+  AfsItem,
   Button,
   createAfsFileStore,
   createMemoryFileStore,
@@ -739,6 +740,22 @@ export const ExplorerFull = () => {
   )
 }
 // #endregion
+// #region ExplorerTiles
+export const ExplorerTiles = () => {
+  const store = useMemo(() => createAfsFileStore(demoService, { uniqueFolders: false }), [])
+  return (
+    <AfsExplorer
+      store={store}
+      directory='/shared'
+      rootLabel='Shared files'
+      defaultPath='/images'
+      defaultView='tiles'
+      preview='panel'
+      height={400}
+    />
+  )
+}
+// #endregion
 // #region ExplorerReadOnly
 export const ExplorerReadOnly = () => {
   const store = useMemo(() => createAfsFileStore(demoService, { uniqueFolders: false }), [])
@@ -748,10 +765,9 @@ export const ExplorerReadOnly = () => {
       directory='/shared'
       rootLabel='Shared files'
       readOnly
-      defaultPath='/images'
-      defaultView='tiles'
-      preview='panel'
-      height={360}
+      showSearch={false}
+      showViewSwitch={false}
+      height={320}
     />
   )
 }
@@ -760,16 +776,41 @@ export const ExplorerReadOnly = () => {
 export const ExplorerPath = () => {
   const store = useMemo(() => createAfsFileStore(demoService, { uniqueFolders: false }), [])
   const [path, setPath] = useState('/2026/invoices')
+  const [selected, setSelected] = useState<AfsItem[]>([])
   return (
     <div className='flex flex-col gap-3'>
-      <div className='flex items-center gap-2 text-sm'>
+      <div className='flex flex-wrap items-center gap-2 text-sm'>
         <Button size='small' onClick={() => setPath('/2026')}>
           Go to 2026
         </Button>
-        Open folder: {path}
+        Open folder: {path}, selected: {selected.map((i) => i.name).join(', ') || 'nothing'}
       </div>
-      <AfsExplorer store={store} directory='/shared' path={path} onPathChange={setPath} />
+      <AfsExplorer
+        store={store}
+        directory='/shared'
+        path={path}
+        onPathChange={setPath}
+        onSelectionChange={setSelected}
+        height={360}
+      />
     </div>
+  )
+}
+// #endregion
+// #region ExplorerActions
+export const ExplorerActions = () => {
+  const store = useMemo(() => createAfsFileStore(demoService, { uniqueFolders: false }), [])
+  return (
+    <AfsExplorer
+      store={store}
+      directory='/shared'
+      height={320}
+      canChange={(d) => d.name != 'readme.txt'}
+      actions={(d) => [{ label: 'Send by mail', onClick: () => showToast(`${d.name} sent`) }]}
+      columns={[
+        { key: 'owner', header: 'Owner', value: (d) => (d.name == 'readme.txt' ? 'Admin' : 'Me') },
+      ]}
+    />
   )
 }
 // #endregion

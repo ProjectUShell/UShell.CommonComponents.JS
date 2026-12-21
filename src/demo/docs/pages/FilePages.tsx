@@ -609,20 +609,26 @@ export const AfsExplorerPage = () => (
   <DocPage
     title='AfsExplorer'
     status='new'
-    lead='File explorer over an IAfsRepository: folders as tree, files with upload, preview and moving.'
+    lead='File explorer over an IAfsRepository: folder tree, multiple selection, search, preview, move and copy.'
     imports={['AfsExplorer', 'createAfsFileStore']}
   >
     <Section title='Examples'>
       <E
         name='ExplorerFull'
         title='Complete'
-        description='Drag a file by its name to a folder, or use "Move to…" in its menu.'
+        description='Drag files and folders (Ctrl copies), use the right mouse button or the keyboard. Files of the computer can be dropped on any folder.'
       />
-      <E name='ExplorerReadOnly' title='Read only, tiles, preview beside' />
+      <E name='ExplorerTiles' title='Tiles, preview beside' />
+      <E name='ExplorerReadOnly' title='Read only, without search and view switch' />
       <E
         name='ExplorerPath'
-        title='Open folder from outside'
-        description='E.g. to keep it in the unit of work.'
+        title='Open folder and selection from outside'
+        description='E.g. to keep the folder in the unit of work.'
+      />
+      <E
+        name='ExplorerActions'
+        title='Own commands, own column, protected file'
+        description='"Send by mail" is in the menu of a file, readme.txt cannot be changed.'
       />
     </Section>
     <Section title='Good to know'>
@@ -632,12 +638,23 @@ export const AfsExplorerPage = () => (
           read or change is decided by the server.
         </span>
       </Callout>
+      <Callout tone='info' title='Folders are moved file by file'>
+        <span>
+          IAfsRepository has no command for folders and none for copying: folders are moved file by
+          file, copies go through the browser. After a cancellation or a failure a folder can be in
+          both places, but every file is complete in one of them.
+        </span>
+      </Callout>
       <Prose>
         <ul>
-          <li>Folders are loaded when they are opened.</li>
-          <li>Only empty folders can be deleted. Folders cannot be renamed or moved.</li>
-          <li>Moving never replaces a file with the same name.</li>
-          <li>Uploads go on when another folder is opened.</li>
+          <li>
+            Name exists already: replace, keep both or skip, once or for all. A replaced file is
+            only deleted when the new one is stored.
+          </li>
+          <li>Deleting a folder first shows how many files are inside.</li>
+          <li>The search includes all folders below the open one; * and ? are possible.</li>
+          <li>Uploads and longer operations go on when another folder is opened.</li>
+          <li>What the repository does not support is not offered (GetCapabilities).</li>
           <li>
             Several sources in one tree: the server combines them (AfsAggregationPipe of the
             AbstractFileSystem).
@@ -652,9 +669,16 @@ export const AfsExplorerPage = () => (
     <Section title='Keyboard'>
       <KeyboardTable
         rows={[
-          ['ArrowUp / ArrowDown', 'Previous and next folder in the tree.'],
-          ['ArrowRight / ArrowLeft', 'Opens and closes the folder in the tree.'],
-          ['Enter / Space', 'Shows the files of the folder.'],
+          ['Arrow keys / Home / End', 'Selects. With Shift a range, with Ctrl only the focus.'],
+          ['Space', 'Adds or removes the item.'],
+          ['Ctrl+A / Escape', 'Selects all, nothing.'],
+          ['Enter / Backspace', 'Opens the item, goes to the folder above.'],
+          ['Alt+ArrowLeft / Alt+ArrowRight', 'Back and forward.'],
+          ['F2 / Delete', 'Renames, deletes. Also in the tree.'],
+          ['Ctrl+C / Ctrl+X / Ctrl+V', 'Copies, cuts, pastes. Ctrl+V also uploads a screenshot.'],
+          ['Ctrl+F / Ctrl+L / F5', 'Search, enter a path, refresh.'],
+          ['Shift+F10', 'Opens the menu.'],
+          ['Letters', 'Jumps to the name.'],
         ]}
       />
     </Section>
@@ -680,8 +704,71 @@ export const AfsExplorerPage = () => (
             default: '/',
             description: 'The open folder, relative to the start folder.',
           },
+          {
+            name: 'onSelectionChange',
+            type: '(items: AfsItem[]) => void',
+            description: 'The selected files and folders.',
+          },
+          {
+            name: 'readOnly',
+            type: 'boolean',
+            default: 'false',
+            description: 'Only show and download.',
+          },
+          ...ruleRows.filter((r) => r.name != 'maxFiles' && r.name != 'duplicates'),
+          {
+            name: 'preview',
+            type: "'dialog' | 'panel' | 'none'",
+            default: "'dialog'",
+            description: "'none': opening a file downloads it.",
+          },
+          {
+            name: 'actions',
+            type: '(document) => MenuItem[]',
+            description: 'Further entries of the menu of a file.',
+          },
+          {
+            name: 'canChange',
+            type: '(document) => boolean',
+            description: 'false: the file can neither be renamed, moved nor deleted.',
+          },
+          {
+            name: 'columns',
+            type: 'DataTableColumn[]',
+            description: 'Further columns of the list, empty for folders.',
+          },
+          {
+            name: 'view, defaultView, onViewChange',
+            type: "'list' | 'tiles'",
+            default: "'list'",
+            description: '',
+          },
+          {
+            name: 'showSearch, showViewSwitch',
+            type: 'boolean',
+            default: 'true',
+            description: '',
+          },
+          { name: 'emptyTitle', type: 'string', description: 'Title of an empty folder.' },
+          {
+            name: 'maxThumbnailSize',
+            type: 'number',
+            default: '2 MB',
+            description: 'Images up to this size are loaded for the tiles, 0: only icons.',
+          },
+          {
+            name: 'parallel',
+            type: 'number',
+            default: '3',
+            description: 'Uploads at the same time.',
+          },
           { name: 'height', type: 'number | string', default: '480', description: '' },
-          ...listRows.filter((r) => r.name != 'reloadKey'),
+          {
+            name: 'storageKey',
+            type: 'string',
+            description: 'Remembers view, sorting and the width of the tree.',
+          },
+          { name: 'onChanged', type: '() => void', description: 'After every change.' },
         ]}
       />
     </Section>

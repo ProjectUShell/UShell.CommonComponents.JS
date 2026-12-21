@@ -34,7 +34,7 @@ export interface FileDropZoneProps {
 }
 
 /** files of a drop without folders: the browser gives folders as unreadable files */
-function filesOfDrop(data: DataTransfer): { files: File[]; folders: number } {
+export function filesOfDrop(data: DataTransfer): { files: File[]; folders: number } {
   const entries: DataTransferItem[] = Array.from(data.items ?? []).filter((i) => i.kind == 'file')
   if (entries.length == 0) return { files: Array.from(data.files ?? []), folders: 0 }
   const files: File[] = []

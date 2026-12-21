@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import Icon from '../icons/Icon'
 import Button from '../controls/Button'
 import confirmDialog from '../controls/confirmDialog'
@@ -135,14 +135,26 @@ const RenameDialog: React.FC<{
   )
 }
 
-const Thumbnail: React.FC<{
+/** a picture of the file, loaded when it becomes visible, or the icon of its type */
+export const Thumbnail: React.FC<{
   document: DocumentInfo
   load?: (document: DocumentInfo) => Promise<Blob | null>
 }> = ({ document, load }) => {
   const [url, setUrl] = useState<string | null>(null)
   const isImage: boolean = fileKindOf(document.name, document.contentType) == 'image'
+  const place = useRef<HTMLSpanElement>(null)
+  const [visible, setVisible] = useState(typeof IntersectionObserver == 'undefined')
   useEffect(() => {
-    if (!load) return
+    if (visible || !load || !place.current) return
+    const observer = new IntersectionObserver(
+      (entries) => entries.some((e) => e.isIntersecting) && setVisible(true),
+      { rootMargin: '200px' },
+    )
+    observer.observe(place.current)
+    return () => observer.disconnect()
+  }, [visible, !load])
+  useEffect(() => {
+    if (!load || !visible) return
     let current = true
     let created: string | undefined
     load(document)
@@ -165,7 +177,7 @@ const Thumbnail: React.FC<{
       if (created) URL.revokeObjectURL(created)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [document.id, document.key, !load])
+  }, [document.id, document.key, !load, visible])
   return url ? (
     <img
       src={url}
@@ -175,11 +187,13 @@ const Thumbnail: React.FC<{
       className={cx('h-full w-full', isImage ? 'object-cover' : 'object-contain')}
     />
   ) : (
-    <Icon
-      name={fileIconOf(document.name, document.contentType)}
-      size={36}
-      className='text-fg-muted'
-    />
+    <span ref={place} className='flex'>
+      <Icon
+        name={fileIconOf(document.name, document.contentType)}
+        size={36}
+        className='text-fg-muted'
+      />
+    </span>
   )
 }
 

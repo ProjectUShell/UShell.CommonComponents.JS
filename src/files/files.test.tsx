@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { createEvent, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { EntitySchema, SchemaRoot } from 'fusefx-modeldescription'
 import FormField from '../controls/FormField'
 import { LocalStoreDataSource } from '../data/LocalStoreDataSource'
@@ -12,6 +12,7 @@ import FileInput from './FileInput'
 import FileUpload from './FileUpload'
 import { FilePreviewContent } from './FilePreview'
 import { afsPath, createAfsFileStore } from './afsFileStore'
+import { fileItem, folderItem, nameMatcher, transferItems } from './explorer/afsOperations'
 import { deleteDocument, documentFieldsOf, saveDocument, saveDocuments } from './documentRecords'
 import {
   checkFile,
@@ -652,6 +653,73 @@ describe('AfsDocuments', () => {
   })
 })
 
+describe('afsOperations', () => {
+  const setup = (keys: string[]) => {
+    const afs = fakeAfs()
+    keys.forEach((k, i) => afs.files.set(k, [65 + i]))
+    const store = createAfsFileStore(afs.service, { uniqueFolders: false })
+    const documentOf = (key: string) => ({ id: key, key, name: key.split('/').pop()! })
+    const at = (key: string) => fileItem(key.slice(0, key.lastIndexOf('/')) || '/', documentOf(key))
+    return { afs, store, at, keys: () => Array.from(afs.files.keys()).sort() }
+  }
+
+  it('merges folders and asks for files with the same name', async () => {
+    const t = setup(['/a/x.txt', '/a/sub/y.txt', '/b/a/x.txt', '/b/a/z.txt'])
+    t.afs.folders.add('/a/empty')
+    const resolve = vi.fn(async () => 'keepBoth' as const)
+    const result = await transferItems([folderItem('/a')], '/b', 'move', {
+      store: t.store,
+      resolve,
+    })
+    expect(result).toEqual({ done: 2, skipped: 0, failed: [], cancelled: false })
+    expect(resolve).toHaveBeenCalledTimes(1)
+    expect(t.keys()).toEqual(['/b/a/sub/y.txt', '/b/a/x (2).txt', '/b/a/x.txt', '/b/a/z.txt'])
+    expect(Array.from(t.afs.folders)).toContain('/b/a/empty')
+    expect(t.afs.removed).toEqual(expect.arrayContaining(['/a/sub', '/a/empty', '/a']))
+  })
+
+  it('keeps the folder of a skipped file and never puts a folder into itself', async () => {
+    const t = setup(['/a/x.txt', '/b/a/x.txt'])
+    const skipped = await transferItems([folderItem('/a')], '/b', 'move', { store: t.store })
+    expect([skipped.skipped, skipped.failed]).toEqual([1, []])
+    expect(t.keys()).toEqual(['/a/x.txt', '/b/a/x.txt'])
+    const inside = await transferItems([folderItem('/a')], '/a/c', 'copy', { store: t.store })
+    expect(inside.failed[0].message).toMatch(/into itself/)
+  })
+
+  it('replaces only when the new file is stored', async () => {
+    const t = setup(['/a/x.txt', '/b/x.txt'])
+    const operation = { store: t.store, resolve: async () => 'replace' as const }
+    const create = t.afs.methods.tryBeginCreateNewFile
+    t.afs.methods.tryBeginCreateNewFile = () => ({ fault: 'Disk full' })
+    const failed = await transferItems([t.at('/a/x.txt')], '/b', 'copy', operation)
+    expect(failed.failed).toEqual([{ name: 'x.txt', message: 'Disk full' }])
+    expect(t.afs.files.get('/b/x.txt')).toEqual([66])
+    t.afs.methods.tryBeginCreateNewFile = create
+    await transferItems([t.at('/a/x.txt')], '/b', 'copy', operation)
+    expect(t.keys()).toEqual(['/a/x.txt', '/b/x.txt'])
+    expect(t.afs.files.get('/b/x.txt')).toEqual([65])
+  })
+
+  it('stops between two files when it is cancelled', async () => {
+    const t = setup(['/a/1.txt', '/a/2.txt', '/b/9.txt'])
+    const controller = new AbortController()
+    const result = await transferItems([folderItem('/a')], '/b', 'move', {
+      store: t.store,
+      signal: controller.signal,
+      onProgress: (done) => done == 1 && controller.abort(),
+    })
+    expect([result.cancelled, result.failed]).toEqual([true, []])
+    expect(t.keys()).toEqual(['/a/2.txt', '/b/9.txt', '/b/a/1.txt'])
+  })
+
+  it('finds words and patterns', () => {
+    expect(nameMatcher('plan 26')('Plan 2026.csv')).toBe(true)
+    expect(nameMatcher('*.csv')('Plan.csv')).toBe(true)
+    expect(nameMatcher('*.csv')('Plan.csv.txt')).toBe(false)
+  })
+})
+
 describe('AfsExplorer', () => {
   const setup = (props: object = {}) => {
     const afs = fakeAfs()
@@ -663,73 +731,154 @@ describe('AfsExplorer', () => {
     return { afs, store }
   }
   const folder = (name: string) => screen.findByRole('treeitem', { name: new RegExp(name) })
+  const row = (name: string) => screen.findByRole('row', { name: new RegExp(name) })
+  const button = (name: string, inside: HTMLElement = document.body) =>
+    fireEvent.click(within(inside).getByRole('button', { name }))
+  const dataTransfer = { setData: () => undefined, types: [] }
+  const drag = (source: HTMLElement, target: HTMLElement, options: object = {}) => {
+    fireEvent.dragStart(source, { dataTransfer })
+    // jsdom has no DragEvent: the keys have to be added
+    ;(['dragOver', 'drop'] as const).forEach((type) => {
+      const event = createEvent[type](target, { dataTransfer })
+      Object.entries(options).forEach(([k, value]) => Object.defineProperty(event, k, { value }))
+      fireEvent(target, event)
+    })
+  }
 
   it('shows the folders below the start folder and navigates', async () => {
     const onPathChange = vi.fn()
     setup({ onPathChange })
-    expect(await screen.findByRole('button', { name: 'b.txt' })).toBeTruthy()
+    await row('b.txt')
     fireEvent.click(await folder('2026'))
     expect(onPathChange).toHaveBeenLastCalledWith('/2026')
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'b.txt' })).toBeNull())
-    // the subfolder in the content opens it as well, the tree follows
-    fireEvent.click(await screen.findByRole('button', { name: 'empty' }))
-    expect(await screen.findByText('No files in this folder')).toBeTruthy()
+    await waitFor(() => expect(screen.queryByRole('row', { name: /b.txt/ })).toBeNull())
+    // a double click opens a folder of the list as well, the tree follows
+    fireEvent.doubleClick(await row('empty'))
+    expect(await screen.findByText('This folder is empty')).toBeTruthy()
     expect((await folder('empty')).getAttribute('aria-selected')).toBe('true')
-    const path = within(screen.getByRole('navigation', { name: 'Folder' }))
-    fireEvent.click(path.getByRole('button', { name: 'Shared' }))
-    expect(await screen.findByRole('button', { name: 'b.txt' })).toBeTruthy()
+    button('Back (Alt+Left)')
+    expect(onPathChange).toHaveBeenLastCalledWith('/2026')
+    fireEvent.keyDown(await row('a.txt'), { key: 'ArrowUp', altKey: true })
+    await row('b.txt')
     expect(screen.queryByText('private')).toBeNull()
   })
 
-  it('creates a folder and deletes only empty ones', async () => {
-    const { afs } = setup()
-    fireEvent.click(await screen.findByRole('button', { name: 'New folder' }))
-    const input = screen.getByLabelText('Name')
-    fireEvent.change(input, { target: { value: '2026' } })
-    expect(screen.getByText(/exists already/)).toBeTruthy()
-    fireEvent.change(input, { target: { value: 'New' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Create' }))
-    fireEvent.click(await folder('New'))
-    expect(afs.folders.has('/shared/New')).toBe(true)
-
-    const remove = async () => {
-      fireEvent.click(await screen.findByRole('button', { name: 'Delete folder' }))
-      const question = await screen.findByRole('alertdialog')
-      fireEvent.click(within(question).getByRole('button', { name: 'Delete' }))
-    }
-    await remove()
-    await waitFor(() => expect(screen.queryByRole('treeitem', { name: /New/ })).toBeNull())
-    fireEvent.click(await folder('2026'))
-    await remove()
-    expect(await screen.findByText(/Is it empty/)).toBeTruthy()
-    expect(afs.files.has('/shared/2026/a.txt')).toBe(true)
+  it('selects with mouse and keyboard', async () => {
+    const onSelectionChange = vi.fn()
+    setup({ onSelectionChange })
+    const names = () => onSelectionChange.mock.lastCall![0].map((i: any) => i.name)
+    // folders first
+    fireEvent.click(await row('2026'))
+    fireEvent.click(await row('b.txt'), { shiftKey: true })
+    expect(names()).toEqual(['2026', 'a.txt', 'b.txt'])
+    fireEvent.click(await row('a.txt'), { ctrlKey: true })
+    expect(names()).toEqual(['2026', 'b.txt'])
+    expect(screen.getByText(/2 selected/)).toBeTruthy()
+    const first = await row('2026')
+    first.focus()
+    fireEvent.keyDown(first, { key: 'Home' })
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' })
+    expect(names()).toEqual(['a.txt'])
+    fireEvent.keyDown(document.activeElement!, { key: 'b' })
+    expect(names()).toEqual(['b.txt'])
+    fireEvent.keyDown(document.activeElement!, { key: 'a', ctrlKey: true })
+    expect(names().length).toBe(3)
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+    expect(names()).toEqual([])
   })
 
-  it('moves files by drag and drop and with the dialog, never over another file', async () => {
+  it('creates, renames and deletes folders with their content', async () => {
     const { afs } = setup()
-    const dataTransfer = { setData: () => undefined }
-    const drag = async (name: string) => {
-      const target = await folder('2026')
-      fireEvent.dragStart(await screen.findByRole('button', { name }), { dataTransfer })
-      fireEvent.dragOver(target, { dataTransfer })
-      fireEvent.drop(target, { dataTransfer })
-    }
-    await drag('b.txt')
+    await row('b.txt')
+    button('New folder')
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: '2026' } })
+    expect(screen.getByText(/exists already/)).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'New' } })
+    button('Create')
+    await row('New')
+    expect(afs.folders.has('/shared/New')).toBe(true)
+
+    fireEvent.click(await row('2026'))
+    fireEvent.keyDown(await row('2026'), { key: 'F2' })
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: '2027' } })
+    button('Rename', screen.getByRole('dialog'))
+    const renamed = await row('2027')
+    expect(afs.files.has('/shared/2027/a.txt')).toBe(true)
+    expect(screen.queryByRole('row', { name: /2026/ })).toBeNull()
+
+    fireEvent.click(renamed)
+    fireEvent.keyDown(renamed, { key: 'Delete' })
+    const question = await screen.findByRole('alertdialog')
+    expect(within(question).getByText(/1 file and 2 folders/)).toBeTruthy()
+    button('Delete', question)
+    await waitFor(() => expect(screen.queryByRole('row', { name: /2027/ })).toBeNull())
+    expect(Array.from(afs.files.keys())).toEqual(
+      expect.arrayContaining(['/private/x.txt', '/shared/a.txt', '/shared/b.txt']),
+    )
+    expect(afs.files.size).toBe(3)
+  })
+
+  it('moves by drag and drop and asks when the name exists', async () => {
+    const { afs } = setup()
+    drag(await row('b.txt'), await folder('2026'))
     await waitFor(() => expect(afs.files.has('/shared/2026/b.txt')).toBe(true))
-    await drag('a.txt')
-    expect(await screen.findByText(/exist there already/)).toBeTruthy()
-    expect(afs.files.has('/shared/a.txt')).toBe(true)
+    await waitFor(() => expect(screen.queryByRole('row', { name: /b.txt/ })).toBeNull())
+    drag(await row('a.txt'), await row('2026'))
+    button('Keep both', await screen.findByRole('alertdialog'))
+    await waitFor(() => expect(afs.files.has('/shared/2026/a (2).txt')).toBe(true))
+    expect(afs.files.has('/shared/a.txt')).toBe(false)
+  })
+
+  it('copies with Ctrl while dragging and with the clipboard', async () => {
+    const { afs } = setup()
+    drag(await row('b.txt'), await folder('2026'), { ctrlKey: true })
+    await waitFor(() => expect(afs.files.get('/shared/2026/b.txt')).toEqual([65]))
+    expect(afs.files.has('/shared/b.txt')).toBe(true)
+    await waitFor(() => expect(screen.queryByText(/Copying/)).toBeNull())
+    fireEvent.click(await row('b.txt'))
+    fireEvent.copy(await row('b.txt'))
+    fireEvent.paste(await row('b.txt'))
+    await waitFor(() => expect(afs.files.has('/shared/b (2).txt')).toBe(true))
+  })
+
+  it('searches below the open folder', async () => {
+    setup()
+    await row('b.txt')
+    fireEvent.change(screen.getByLabelText('Search in Shared'), { target: { value: 'a.txt' } })
+    expect(await screen.findByText('2 found')).toBeTruthy()
+    const found = screen.getByRole('grid', { name: 'Search results' })
+    expect(within(found).getByText('Shared / 2026')).toBeTruthy()
   })
 
   it('offers nothing that changes files when it is read only', async () => {
     setup({ readOnly: true })
-    const row = await screen.findByRole('button', { name: 'b.txt' })
-    expect(screen.queryByRole('button', { name: 'New folder' })).toBeNull()
-    expect(screen.queryByTestId('file-input')).toBeNull()
-    expect(row.closest('[draggable=true]')).toBeNull()
+    const item = await row('b.txt')
+    fireEvent.contextMenu(item)
+    const menu = await screen.findByRole('menu')
+    const entries = within(menu).getAllByRole('menuitem')
+    expect(entries.map((e) => e.textContent)).toEqual([
+      'OpenEnter',
+      'Download',
+      'Copy pathCtrl+Shift+C',
+    ])
+    ;['Upload', 'New folder', 'Move', 'Copy', 'Rename', 'Delete'].forEach((name) =>
+      expect(screen.queryByRole('button', { name })).toBeNull(),
+    )
+    fireEvent.click(item)
+    fireEvent.keyDown(item, { key: 'Delete' })
+    expect(screen.queryByRole('alertdialog')).toBeNull()
   })
 
-  it('finishes uploads in the folder they were started in', async () => {
+  it('uploads into the open folder', async () => {
+    const { afs } = setup({ defaultPath: '/2026' })
+    await row('a.txt')
+    button('Upload')
+    choose([file('up.txt', 'new')])
+    await row('up.txt')
+    expect(afs.files.has('/shared/2026/up.txt')).toBe(true)
+  })
+
+  it('asks before an upload replaces a file and stores it in the folder it was started in', async () => {
     const { afs } = setup()
     let release: () => void = () => undefined
     const gate = new Promise<void>((r) => (release = r))
@@ -739,13 +888,21 @@ describe('AfsExplorer', () => {
         return t[name](a)
       },
     })
-    const store = createAfsFileStore(service, { uniqueFolders: false })
-    const { container } = render(<AfsExplorer store={store} directory='shared' />)
-    const own = within(container)
-    fireEvent.change(await own.findByTestId('file-input'), { target: { files: [file('up.txt')] } })
-    fireEvent.click(await own.findByRole('button', { name: '2026' }))
+    document.body.innerHTML = ''
+    render(
+      <AfsExplorer
+        store={createAfsFileStore(service, { uniqueFolders: false })}
+        directory='shared'
+      />,
+    )
+    await row('b.txt')
+    choose([file('up.txt', 'new'), file('a.txt', 'new')])
+    button('Replace', await screen.findByRole('alertdialog'))
+    fireEvent.click(await folder('2026'))
     release()
-    await waitFor(() => expect(afs.files.has('/shared/up.txt')).toBe(true))
-    expect(afs.files.has('/shared/2026/up.txt')).toBe(false)
+    await waitFor(() => expect(afs.files.get('/shared/a.txt')?.length).toBe(3))
+    await waitFor(() => expect(afs.files.get('/shared/up.txt')?.length).toBe(3))
+    expect(afs.files.get('/shared/2026/a.txt')).toEqual([65])
+    await waitFor(() => expect(afs.files.size).toBe(5))
   })
 })

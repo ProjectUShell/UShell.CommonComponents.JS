@@ -47,7 +47,8 @@ export interface FileUploadController {
   items: FileUploadItem[]
   /** files are waiting or being uploaded */
   busy: boolean
-  add: (files: ArrayLike<File>) => void
+  /** `context`: instead of the one of the options */
+  add: (files: ArrayLike<File>, context?: unknown) => void
   cancel: (id: string) => void
   retry: (id: string) => void
   /** removes a finished, failed or rejected entry from the list */
@@ -131,7 +132,7 @@ export function useFileUpload(options: UseFileUploadOptions): FileUploadControll
   }, [])
 
   const add = useCallback(
-    (files: ArrayLike<File>) => {
+    (files: ArrayLike<File>, context?: unknown) => {
       const o = optionsRef.current
       const added: FileUploadItem[] = []
       Array.from(files).forEach((file) => {
@@ -151,7 +152,7 @@ export function useFileUpload(options: UseFileUploadOptions): FileUploadControll
           state: error ? 'rejected' : 'waiting',
           progress: 0,
           error: error ?? undefined,
-          context: o.context,
+          context: context ?? o.context,
         })
       })
       update([...itemsRef.current, ...added])

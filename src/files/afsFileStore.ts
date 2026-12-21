@@ -53,8 +53,8 @@ export interface AfsFileStore extends FileStore {
   list(directory?: string): Promise<DocumentInfo<AfsAttributes>[]>
   /** renames a file and returns the new key */
   rename(key: string, newName: string): Promise<string>
-  /** moves a file to another folder (created when missing) and returns the new key */
-  move(key: string, directory: string): Promise<string>
+  /** moves a file to another folder (created when missing), optionally with a new name; returns the new key */
+  move(key: string, directory: string, newName?: string): Promise<string>
   folders(directory?: string): Promise<AfsFolders>
   createFolder(directory: string): Promise<void>
   /** only an empty folder can be deleted */
@@ -291,12 +291,16 @@ export function createAfsFileStore(
       return read(changed, names[0]) ?? key
     },
 
-    async move(key, directory) {
+    async move(key, directory, newName) {
       const names: string[] = await getAttributeNames()
       const target: string = afsPath(options.directory, directory)
       // the answer only contains what differs from the request
       const changed: any = await result('updateAttributes', {
-        attributes: { [names[0]]: key, Directory: target },
+        attributes: {
+          [names[0]]: key,
+          Directory: target,
+          ...(newName ? { FileName: newName } : {}),
+        },
       })
       if (!changed) throw new Error('The file cannot be moved. Does the name exist there already?')
       if ((read(changed, 'Directory') ?? target) != target)

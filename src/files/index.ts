@@ -23,6 +23,7 @@ export { default as AfsDocuments } from './AfsDocuments'
 export type { AfsDocumentsProps } from './AfsDocuments'
 export { default as AfsExplorer } from './AfsExplorer'
 export type { AfsExplorerProps } from './AfsExplorer'
+export type { AfsItem } from './explorer/afsOperations'
 export { deleteDocument, documentFieldsOf, saveDocument, saveDocuments } from './documentRecords'
 export type {
   DocumentFields,

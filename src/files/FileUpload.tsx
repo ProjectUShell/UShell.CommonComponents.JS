@@ -175,7 +175,7 @@ const FileUpload: React.FC<FileUploadProps> = (props) => {
         }
         buttonLabel={buttonLabel}
         pasteAnywhere={pasteAnywhere}
-        onFiles={upload.add}
+        onFiles={(files) => upload.add(files)}
       />
       <FileUploadList upload={upload} />
     </div>
