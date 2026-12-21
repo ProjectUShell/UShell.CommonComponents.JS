@@ -152,7 +152,7 @@ function DataSourceForm<T = any>(props: DataSourceFormProps<T>) {
   const renderFields = (names: string[]) => {
     const list: SchemaFormField[] = names
       .map(fieldByName)
-      .filter((f): f is SchemaFormField => !!f && !f.hidden)
+      .filter((f): f is SchemaFormField => !!f && !f.hidden && form.applies(f.name))
     if (list.length == 0) return null
     return <div className={['gap-x-4 gap-y-3', gridClass[String(columns)]].join(' ')}>{list.map(renderField)}</div>
   }

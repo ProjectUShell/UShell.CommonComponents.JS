@@ -125,6 +125,11 @@ export const DataSourceFormPage = () => (
         description='From schema and layout (required, length, whole numbers and their range, min / max, pattern) plus own rules per field. Errors show when a field is left or on Save; the focus goes to the first invalid field.'
       />
       <E
+        name='FormFieldApplies'
+        title='Fields that do not always apply'
+        description='fieldApplies: the e-mail address only appears with the newsletter. A hidden field is not checked and keeps the value it had before.'
+      />
+      <E
         name='FormServerErrors'
         title='Server errors'
         description='Field errors of the server (ASP.NET validation problem: errors by field name) appear at the field and disappear when it changes; other errors above the form.'
@@ -162,6 +167,11 @@ export const DataSourceFormPage = () => (
             name: 'validate',
             type: '{ field: (value, record) => error } | (record) => { field: error }',
             description: 'Own rules, in addition to schema and layout.',
+          },
+          {
+            name: 'fieldApplies',
+            type: '(fieldName, record) => boolean',
+            description: 'false: the field is hidden, not checked and keeps the value it had before.',
           },
           {
             name: 'sectionsAs',

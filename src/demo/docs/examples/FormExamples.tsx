@@ -419,6 +419,23 @@ export function FormValidation() {
 }
 // #endregion FormValidation
 
+// #region FormFieldApplies
+export function FormFieldApplies() {
+  const { db, contacts } = useContacts()
+  return (
+    <DataSourceForm
+      dataSource={contacts}
+      dataSourceManager={db}
+      layout={contactLayout}
+      include={['LastName', 'Newsletter', 'Email']}
+      columns={2}
+      fieldApplies={(name, record: any) => name != 'Email' || !!record.Newsletter}
+      aria-label='Fields that apply'
+    />
+  )
+}
+// #endregion FormFieldApplies
+
 // #region FormServerErrors
 export function FormServerErrors() {
   const { db, contacts } = useContacts()

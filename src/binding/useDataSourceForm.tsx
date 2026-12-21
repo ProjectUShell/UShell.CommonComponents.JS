@@ -42,6 +42,11 @@ export interface UseDataSourceFormOptions<T = any> extends SchemaFieldOptions {
   validate?:
     | { [fieldName: string]: FieldRule<T> }
     | ((record: T) => { [fieldName: string]: string | null | undefined } | null | undefined)
+  /**
+   * false: the field does not apply to these values (e.g. a work permit). It is hidden, not checked
+   * and saved with the value it had before.
+   */
+  fieldApplies?: (fieldName: string, record: T) => boolean
   /** nothing can be changed */
   readOnly?: boolean
   /** after a successful save (the record contains values set by the server, e.g. a new key) */
@@ -80,6 +85,8 @@ export interface DataSourceFormState<T = any> {
   /** an error that belongs to no field (server, connection) */
   formError: string | null
   setFormError: (error: string | null) => void
+  /** the field belongs to the current values (option `fieldApplies`) */
+  applies: (fieldName: string) => boolean
   /** the value of a field cannot be changed (setability, key, read only form) */
   isReadOnly: (fieldName: string) => boolean
   /** shows all errors; true when there are none */
@@ -205,6 +212,7 @@ export function useDataSourceForm<T = any>(
     isNew: givenIsNew = false,
     defaultValues,
     validate: rules,
+    fieldApplies,
     readOnly = false,
     onSaved,
     onLoaded,
@@ -304,7 +312,10 @@ export function useDataSourceForm<T = any>(
       }
       r = { ...(r ?? {}) }
       fieldsRef.current.forEach((f) => {
-        if (f.defaultValue !== undefined) r[propertyKeyOf(r, f.name)] = f.defaultValue
+        const key: string = propertyKeyOf(r, f.name)
+        if (f.defaultValue !== undefined) r[key] = f.defaultValue
+        // the technical start value of a number references no record: nothing is selected yet
+        else if (f.lookupEntityName && f.required && r[key] === 0) r[key] = null
       })
       const extra: any = { ...((defaultValues as any) ?? {}), ...(values ?? {}) }
       Object.keys(extra).forEach((k) => (r[propertyKeyOf(r, k)] = extra[k]))
@@ -430,11 +441,17 @@ export function useDataSourceForm<T = any>(
     [readOnly, fields, isNew],
   )
 
+  const applies = useCallback(
+    (fieldName: string) => !fieldApplies || fieldApplies(fieldName, record),
+    [fieldApplies, record],
+  )
+
   // ---------------------------------------------------------------- validation
   const errors: { [field: string]: string } = useMemo(() => {
     const result: { [field: string]: string } = {}
     const r: any = record
     visibleFields.forEach((f) => {
+      if (!applies(f.name)) return
       // values the user cannot set are not his errors (except a missing required key of a new record)
       if (isReadOnly(f.name) && !(isNew && f.isKey && f.required && f.settableOnCreate)) return
       const value = r?.[propertyKeyOf(r, f.name)]
@@ -453,14 +470,14 @@ export function useDataSourceForm<T = any>(
       Object.keys(own).forEach((k) => {
         const f = visibleFields.find((x) => x.name.toLocaleLowerCase() == k.toLocaleLowerCase())
         const text = own[k]
-        if (text && !result[f?.name ?? k]) result[f?.name ?? k] = text
+        if (text && !result[f?.name ?? k] && applies(f?.name ?? k)) result[f?.name ?? k] = text
       })
     }
     Object.keys(serverErrors).forEach((k) => {
       if (!result[k]) result[k] = serverErrors[k]
     })
     return result
-  }, [record, visibleFields, rules, serverErrors, isReadOnly, isNew])
+  }, [record, visibleFields, rules, serverErrors, isReadOnly, isNew, applies])
 
   const errorOf = useCallback(
     (fieldName: string) => {
@@ -490,6 +507,12 @@ export function useDataSourceForm<T = any>(
     setFormError(null)
     setServerErrors({})
     const toSave: any = { ...(record as any) }
+    fields
+      .filter((f) => !applies(f.name))
+      .forEach((f) => {
+        const key: string = propertyKeyOf(toSave, f.name)
+        toSave[key] = (original as any)?.[key]
+      })
     try {
       const result: any = isNew
         ? await dataSource.entityInsertMethod(toSave as any)
@@ -511,7 +534,7 @@ export function useDataSourceForm<T = any>(
     } finally {
       setSaving(false)
     }
-  }, [dataSource, readOnly, errors, record, isNew, startClean, onSaved])
+  }, [dataSource, readOnly, errors, record, original, fields, applies, isNew, startClean, onSaved])
 
   const reset = useCallback(() => {
     setRecord({ ...(original as any) })
@@ -559,6 +582,7 @@ export function useDataSourceForm<T = any>(
     errorOf,
     formError,
     setFormError,
+    applies,
     isReadOnly,
     validate,
     save,

@@ -8,6 +8,11 @@ This files contains a version history including all changes relevant for semanti
 
 ## Upcoming Changes
 
+ - New Feature: `Wizard` leads through an entry step by step: checks per step (also on the server), conditional and optional steps, summary, progress to continue later; `useWizard` for an own user interface, `WizardSummary`
+ - New Feature: `DataSourceWizard` creates or edits a record of a data source in steps; a step only names its fields
+ - New Feature: `Stepper` shows the steps of a process: states, icons, vertical, compact when there is not enough width
+ - New Feature: `DataSourceForm` / `useDataSourceForm`: `fieldApplies` hides fields that do not apply to the current values; they are not checked and keep their value
+ - Fix: `DataSourceForm`: a required lookup of a new record starts empty instead of with 0, which counted as selected
  - New Feature: business inputs `CurrencyInput`, `PercentInput`, `IbanInput`, `TaxIdInput` (German tax ID, EU VAT ID), `PeriodInput`, `MonthInput`, `TimeInput`, `DurationInput` with typing shortcuts, checks and error texts; the checks and formats are also functions (`validateIban`, `parseMinutes`, `formatMoney`, ...)
  - New Feature: `valueFormat` in the field layout (`currency`, `percent`, `percentFraction`, `duration`, `iban`, `taxId`, `vatId`, `month`, `time`, `period`): forms, Guifad and tables use the matching input, check and text
  - New Feature: `FormField` shows the error or warning a control reports itself (`useFieldReport`)

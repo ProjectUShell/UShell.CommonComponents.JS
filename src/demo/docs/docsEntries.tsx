@@ -14,6 +14,7 @@ import * as reports from './pages/ReportPages'
 import * as boards from './pages/BoardPages'
 import * as icons from './pages/IconPages'
 import * as business from './pages/BusinessInputPages'
+import * as wizard from './pages/WizardPages'
 import * as binding from './pages/BindingPages'
 import * as massEdit from './pages/MassEditPages'
 import * as guifadPages from './pages/GuifadPages'
@@ -255,6 +256,18 @@ export const entries: DocEntry[] = [
   },
 
   {
+    id: 'wizard',
+    title: 'Wizard',
+    section: 'Navigation',
+    render: () => <wizard.WizardPage />,
+  },
+  {
+    id: 'stepper',
+    title: 'Stepper',
+    section: 'Navigation',
+    render: () => <wizard.StepperPage />,
+  },
+  {
     id: 'tabs',
     title: 'Tabs',
     section: 'Navigation',
@@ -422,6 +435,12 @@ export const entries: DocEntry[] = [
     title: 'useDataSourceForm',
     section: 'Binding data',
     render: () => <forms.UseDataSourceFormPage />,
+  },
+  {
+    id: 'data-source-wizard',
+    title: 'DataSourceWizard',
+    section: 'Binding data',
+    render: () => <wizard.DataSourceWizardPage />,
   },
   {
     id: 'value-formats',
@@ -700,6 +719,7 @@ export const readPageOf = createPageReader([
   [boards, source('./BoardPages.tsx').default],
   [icons, source('./IconPages.tsx').default],
   [business, source('./BusinessInputPages.tsx').default],
+  [wizard, source('./WizardPages.tsx').default],
   [binding, source('./BindingPages.tsx').default],
   [massEdit, source('./MassEditPages.tsx').default],
   [guifadPages, source('./GuifadPages.tsx').default],
