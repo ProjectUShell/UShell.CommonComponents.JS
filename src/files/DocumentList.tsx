@@ -48,6 +48,9 @@ export interface DocumentListProps<T = any> {
   actions?: (document: DocumentInfo<T>) => MenuItem[]
   /** false: the file can neither be renamed nor deleted */
   canChange?: (document: DocumentInfo<T>) => boolean
+  /** files can be dragged (e.g. to a folder); not the ones with `canChange` false */
+  onDragStart?: (document: DocumentInfo<T>) => void
+  onDragEnd?: () => void
   view?: DocumentListView
   defaultView?: DocumentListView
   onViewChange?: (view: DocumentListView) => void
@@ -167,6 +170,7 @@ const Thumbnail: React.FC<{
     <img
       src={url}
       alt=''
+      draggable={false}
       onError={() => setUrl(null)}
       className={cx('h-full w-full', isImage ? 'object-cover' : 'object-contain')}
     />
@@ -254,6 +258,19 @@ function DocumentList<T = any>(props: DocumentListProps<T>): React.ReactElement 
     return items
   }
 
+  const dragOf = (d: DocumentInfo<T>): React.HTMLAttributes<HTMLElement> =>
+    props.onDragStart && (props.canChange?.(d) ?? true)
+      ? {
+          draggable: true,
+          onDragStart: (e) => {
+            e.dataTransfer.effectAllowed = 'move'
+            e.dataTransfer.setData('text/plain', d.name)
+            props.onDragStart!(d)
+          },
+          onDragEnd: props.onDragEnd,
+        }
+      : {}
+
   const has = (get: (d: DocumentInfo<T>) => unknown) =>
     documents.some((d) => get(d) !== undefined && get(d) !== null && get(d) !== '')
   const hasCategory: boolean = has((d) => d.category)
@@ -265,7 +282,7 @@ function DocumentList<T = any>(props: DocumentListProps<T>): React.ReactElement 
       header: 'Name',
       hideable: false,
       render: (_, d) => (
-        <span className='flex min-w-0 items-center gap-2'>
+        <span className='flex min-w-0 items-center gap-2' {...dragOf(d)}>
           <Icon name={fileIconOf(d.name, d.contentType)} className='shrink-0 text-fg-muted' />
           {loadContent ? (
             <button
@@ -404,6 +421,7 @@ function DocumentList<T = any>(props: DocumentListProps<T>): React.ReactElement 
           return (
             <li
               key={d.id}
+              {...dragOf(d)}
               className={cx(
                 'flex min-w-0 flex-col overflow-hidden rounded-panel border bg-surface',
                 preview == 'panel' && openId == d.id ? 'border-primary' : 'border-border',

@@ -481,6 +481,12 @@ export const entries: DocEntry[] = [
     render: () => <files.AfsDocumentsPage />,
   },
   {
+    id: 'afs-explorer',
+    title: 'AfsExplorer',
+    section: 'Documents',
+    render: () => <files.AfsExplorerPage />,
+  },
+  {
     id: 'file-stores',
     title: 'File stores',
     section: 'Documents',

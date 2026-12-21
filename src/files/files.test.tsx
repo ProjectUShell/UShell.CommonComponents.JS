@@ -5,6 +5,7 @@ import { EntitySchema, SchemaRoot } from 'fusefx-modeldescription'
 import FormField from '../controls/FormField'
 import { LocalStoreDataSource } from '../data/LocalStoreDataSource'
 import AfsDocuments from './AfsDocuments'
+import AfsExplorer from './AfsExplorer'
 import DataSourceDocuments from './DataSourceDocuments'
 import DocumentList from './DocumentList'
 import FileInput from './FileInput'
@@ -101,6 +102,7 @@ function fakeAfs(pascalCase = false) {
   const operations = new Map<string, { key: string; push: boolean }>()
   const calls: string[] = []
   const removed: string[] = []
+  const folders = new Set<string>()
   let otps = 0
   const open = (key: string, push: boolean) => {
     const otp = 'otp' + ++otps
@@ -160,7 +162,26 @@ function fakeAfs(pascalCase = false) {
     },
     contentOperationComplete: (a: any) => (take(a.contentPushOrPullOtp), {}),
     tryDeleteFile: (a: any) => ({ return: files.delete(a.key) }),
-    tryRemoveFromValueRange: (a: any) => (removed.push(a.valueToRemove), { return: true }),
+    getValueRange: (a: any) => {
+      const all = new Set(folders)
+      files.forEach((_, k) => {
+        for (let p = k; (p = p.slice(0, p.lastIndexOf('/')));) all.add(p)
+      })
+      const parent: string = a.filter.slice(0, -2)
+      return {
+        return: Array.from(all).filter((f) => f.slice(0, f.lastIndexOf('/')) == parent),
+        isReadOnly: false,
+      }
+    },
+    tryAddToValueRange: (a: any) => ({ return: !!folders.add(a.valueToAdd) }),
+    tryRemoveFromValueRange: (a: any) => {
+      const inside = (k: string) => k.startsWith(a.valueToRemove + '/')
+      if ([...Array.from(files.keys()), ...Array.from(folders)].some(inside))
+        return { return: false }
+      folders.delete(a.valueToRemove)
+      removed.push(a.valueToRemove)
+      return { return: true }
+    },
     checkFileExists: (a: any) => ({ return: files.has(a.fileKey) }),
     searchFilesByAttribute: (a: any) => ({
       return: Array.from(files.keys())
@@ -176,7 +197,9 @@ function fakeAfs(pascalCase = false) {
     }),
     updateAttributes: (a: any) => {
       const old: string = a.attributes.FileFullName
-      const key = old.slice(0, old.lastIndexOf('/') + 1) + a.attributes.FileName
+      const directory: string = a.attributes.Directory ?? old.slice(0, old.lastIndexOf('/'))
+      const key =
+        directory.replace(/\/$/, '') + '/' + (a.attributes.FileName ?? old.split('/').pop())
       if (files.has(key)) return { return: null }
       files.set(key, files.get(old)!)
       files.delete(old)
@@ -196,7 +219,7 @@ function fakeAfs(pascalCase = false) {
       },
     },
   )
-  return { service, files, operations, calls, methods, removed }
+  return { service, files, folders, operations, calls, methods, removed }
 }
 
 describe('createAfsFileStore', () => {
@@ -626,5 +649,103 @@ describe('AfsDocuments', () => {
       'Download',
     ])
     expect(screen.queryByTestId('file-input')).toBeNull()
+  })
+})
+
+describe('AfsExplorer', () => {
+  const setup = (props: object = {}) => {
+    const afs = fakeAfs()
+    const add = (key: string) => afs.files.set(key, [65])
+    ;['/shared/a.txt', '/shared/b.txt', '/shared/2026/a.txt', '/private/x.txt'].forEach(add)
+    afs.folders.add('/shared/2026/empty')
+    const store = createAfsFileStore(afs.service, { uniqueFolders: false })
+    render(<AfsExplorer store={store} directory='shared' rootLabel='Shared' {...props} />)
+    return { afs, store }
+  }
+  const folder = (name: string) => screen.findByRole('treeitem', { name: new RegExp(name) })
+
+  it('shows the folders below the start folder and navigates', async () => {
+    const onPathChange = vi.fn()
+    setup({ onPathChange })
+    expect(await screen.findByRole('button', { name: 'b.txt' })).toBeTruthy()
+    fireEvent.click(await folder('2026'))
+    expect(onPathChange).toHaveBeenLastCalledWith('/2026')
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'b.txt' })).toBeNull())
+    // the subfolder in the content opens it as well, the tree follows
+    fireEvent.click(await screen.findByRole('button', { name: 'empty' }))
+    expect(await screen.findByText('No files in this folder')).toBeTruthy()
+    expect((await folder('empty')).getAttribute('aria-selected')).toBe('true')
+    const path = within(screen.getByRole('navigation', { name: 'Folder' }))
+    fireEvent.click(path.getByRole('button', { name: 'Shared' }))
+    expect(await screen.findByRole('button', { name: 'b.txt' })).toBeTruthy()
+    expect(screen.queryByText('private')).toBeNull()
+  })
+
+  it('creates a folder and deletes only empty ones', async () => {
+    const { afs } = setup()
+    fireEvent.click(await screen.findByRole('button', { name: 'New folder' }))
+    const input = screen.getByLabelText('Name')
+    fireEvent.change(input, { target: { value: '2026' } })
+    expect(screen.getByText(/exists already/)).toBeTruthy()
+    fireEvent.change(input, { target: { value: 'New' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Create' }))
+    fireEvent.click(await folder('New'))
+    expect(afs.folders.has('/shared/New')).toBe(true)
+
+    const remove = async () => {
+      fireEvent.click(await screen.findByRole('button', { name: 'Delete folder' }))
+      const question = await screen.findByRole('alertdialog')
+      fireEvent.click(within(question).getByRole('button', { name: 'Delete' }))
+    }
+    await remove()
+    await waitFor(() => expect(screen.queryByRole('treeitem', { name: /New/ })).toBeNull())
+    fireEvent.click(await folder('2026'))
+    await remove()
+    expect(await screen.findByText(/Is it empty/)).toBeTruthy()
+    expect(afs.files.has('/shared/2026/a.txt')).toBe(true)
+  })
+
+  it('moves files by drag and drop and with the dialog, never over another file', async () => {
+    const { afs } = setup()
+    const dataTransfer = { setData: () => undefined }
+    const drag = async (name: string) => {
+      const target = await folder('2026')
+      fireEvent.dragStart(await screen.findByRole('button', { name }), { dataTransfer })
+      fireEvent.dragOver(target, { dataTransfer })
+      fireEvent.drop(target, { dataTransfer })
+    }
+    await drag('b.txt')
+    await waitFor(() => expect(afs.files.has('/shared/2026/b.txt')).toBe(true))
+    await drag('a.txt')
+    expect(await screen.findByText(/exist there already/)).toBeTruthy()
+    expect(afs.files.has('/shared/a.txt')).toBe(true)
+  })
+
+  it('offers nothing that changes files when it is read only', async () => {
+    setup({ readOnly: true })
+    const row = await screen.findByRole('button', { name: 'b.txt' })
+    expect(screen.queryByRole('button', { name: 'New folder' })).toBeNull()
+    expect(screen.queryByTestId('file-input')).toBeNull()
+    expect(row.closest('[draggable=true]')).toBeNull()
+  })
+
+  it('finishes uploads in the folder they were started in', async () => {
+    const { afs } = setup()
+    let release: () => void = () => undefined
+    const gate = new Promise<void>((r) => (release = r))
+    const service: any = new Proxy(afs.service, {
+      get: (t: any, name: string) => async (a: any) => {
+        if (name == 'tryBeginCreateNewFile') await gate
+        return t[name](a)
+      },
+    })
+    const store = createAfsFileStore(service, { uniqueFolders: false })
+    const { container } = render(<AfsExplorer store={store} directory='shared' />)
+    const own = within(container)
+    fireEvent.change(await own.findByTestId('file-input'), { target: { files: [file('up.txt')] } })
+    fireEvent.click(await own.findByRole('button', { name: '2026' }))
+    release()
+    await waitFor(() => expect(afs.files.has('/shared/up.txt')).toBe(true))
+    expect(afs.files.has('/shared/2026/up.txt')).toBe(false)
   })
 })

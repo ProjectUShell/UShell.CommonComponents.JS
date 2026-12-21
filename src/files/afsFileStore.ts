@@ -39,13 +39,26 @@ export interface AfsFileStoreOptions {
   attributes?: (options: FileUploadOptions) => AfsAttributes
 }
 
-/** a `FileStore` over an `IAfsRepository` that can also list and rename files */
+/** the direct subfolders of a folder */
+export interface AfsFolders {
+  names: string[]
+  /** folders can neither be created nor deleted */
+  readOnly: boolean
+}
+
+/** a `FileStore` over an `IAfsRepository` that also knows folders; all paths are relative to `directory` */
 export interface AfsFileStore extends FileStore {
   getCapabilities(): Promise<AfsCapabilities>
   /** the files of a folder (without subfolders) */
   list(directory?: string): Promise<DocumentInfo<AfsAttributes>[]>
   /** renames a file and returns the new key */
   rename(key: string, newName: string): Promise<string>
+  /** moves a file to another folder (created when missing) and returns the new key */
+  move(key: string, directory: string): Promise<string>
+  folders(directory?: string): Promise<AfsFolders>
+  createFolder(directory: string): Promise<void>
+  /** only an empty folder can be deleted */
+  deleteFolder(directory: string): Promise<void>
   /** a small PNG image, null when the repository offers none */
   thumbnail(key: string, sizePx: number): Promise<Blob | null>
 }
@@ -276,6 +289,52 @@ export function createAfsFileStore(
       })
       if (!changed) throw new Error('The file cannot be renamed. Does the name exist already?')
       return read(changed, names[0]) ?? key
+    },
+
+    async move(key, directory) {
+      const names: string[] = await getAttributeNames()
+      const target: string = afsPath(options.directory, directory)
+      // the answer only contains what differs from the request
+      const changed: any = await result('updateAttributes', {
+        attributes: { [names[0]]: key, Directory: target },
+      })
+      if (!changed) throw new Error('The file cannot be moved. Does the name exist there already?')
+      if ((read(changed, 'Directory') ?? target) != target)
+        throw new Error('The server does not move files')
+      return read(changed, names[0]) ?? key
+    },
+
+    async folders(directory) {
+      const parent: string = afsPath(options.directory, directory)
+      const answer: any = await call('getValueRange', {
+        attributeName: 'Directory',
+        filter: parent == '/' ? '/*' : parent + '/*',
+      })
+      const values: string[] | null = read(answer, 'return')
+      // null: the repository has no folders
+      if (!values) return { names: [], readOnly: true }
+      const names: string[] = values
+        .map((v) => v.replace(/\/+$/, ''))
+        // some repositories also return deeper levels
+        .filter(
+          (v) => (v.slice(0, v.lastIndexOf('/')) || '/').toLowerCase() == parent.toLowerCase(),
+        )
+        .map((v) => v.slice(v.lastIndexOf('/') + 1))
+        .filter(Boolean)
+        .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }))
+      return { names, readOnly: !!read(answer, 'isReadOnly') }
+    },
+
+    async createFolder(directory) {
+      const valueToAdd: string = afsPath(options.directory, directory)
+      if (!(await result('tryAddToValueRange', { attributeName: 'Directory', valueToAdd })))
+        throw new Error('The folder cannot be created')
+    },
+
+    async deleteFolder(directory) {
+      const valueToRemove: string = afsPath(options.directory, directory)
+      if (!(await result('tryRemoveFromValueRange', { attributeName: 'Directory', valueToRemove })))
+        throw new Error('The folder cannot be deleted. Is it empty?')
     },
 
     async thumbnail(key, sizePx) {

@@ -24,6 +24,8 @@ export interface AfsDocumentsProps
       | 'storageKey'
       | 'locale'
       | 'aria-label'
+      | 'onDragStart'
+      | 'onDragEnd'
       | 'className'
     >,
     Pick<FileUploadProps, 'pasteAnywhere' | 'parallel'> {
@@ -99,8 +101,8 @@ const AfsDocuments: React.FC<AfsDocumentsProps> = (props) => {
     <div className={cx('flex min-w-0 flex-col gap-3', props.className)}>
       {!readOnly && can('canCreateNewFile') && (
         <FileUpload
-          // another folder ends the queue: waiting files must not be stored in the wrong one
-          key={directory}
+          // waiting files stay in the folder they were added to
+          context={directory}
           size='small'
           accept={props.accept}
           maxSize={props.maxSize}
@@ -112,7 +114,12 @@ const AfsDocuments: React.FC<AfsDocumentsProps> = (props) => {
           existingNames={documents.map((d) => d.name)}
           keepDone={false}
           upload={(file, task) =>
-            store.upload(file, { ...task, fileName: task.name, contentType: file.type, directory })
+            store.upload(file, {
+              ...task,
+              fileName: task.name,
+              contentType: file.type,
+              directory: task.context as string | undefined,
+            })
           }
           onUploaded={changed}
         />
@@ -136,6 +143,8 @@ const AfsDocuments: React.FC<AfsDocumentsProps> = (props) => {
         locale={props.locale}
         actions={props.actions}
         canChange={props.canChange}
+        onDragStart={props.onDragStart}
+        onDragEnd={props.onDragEnd}
         loadThumbnail={
           maxThumbnailSize > 0
             ? async (d) => {

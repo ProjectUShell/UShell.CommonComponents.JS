@@ -10,6 +10,8 @@ This files contains a version history including all changes relevant for semanti
 
  - New Feature: `DataSourceDocuments` - the documents of a record: upload, list or tiles, preview, download, rename, delete; descriptions in any `IDataSource`, contents in a `FileStore`; `saveDocuments` for new records
  - New Feature: `AfsDocuments` and `createAfsFileStore` for `IAfsRepository` of the AbstractFileSystem (folders, FTP, Git, OneDrive, ...); further stores: `createHttpFileStore`, `createMemoryFileStore`
+ - New Feature: `AfsExplorer` - file explorer over `IAfsRepository`: folder tree, upload, preview, new folder, delete empty folders, move files by menu or drag and drop; `AfsFileStore` knows folders (`folders`, `createFolder`, `deleteFolder`, `move`)
+ - New Feature: `DocumentList` files can be dragged (`onDragStart`); `useFileUpload` `context`: waiting files keep the target they were added with, `AfsDocuments` no longer cancels uploads when the folder changes
  - New Feature: `FileInput`, `FileUpload` (progress, cancel, retry per file; `useFileUpload`, `FileDropZone`), `DocumentList`, `FilePreview` (images, PDF, texts, video, audio; html only as text)
  - New Feature: `ProgressBar` takes an `aria-label`
  - Fix: `LocalStoreDataSource.entityDeleteMethod` ignored a list of records, nothing was deleted

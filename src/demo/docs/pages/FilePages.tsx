@@ -575,7 +575,7 @@ export const AfsDocumentsPage = () => (
             folders, FTP, Git, OneDrive and others the same interface.
           </li>
           <li>What the repository does not support is not offered (GetCapabilities).</li>
-          <li>Subfolders are not shown.</li>
+          <li>Subfolders are not shown, use AfsExplorer for them.</li>
           <li>
             For documents of a record use DataSourceDocuments with the same store: it adds
             categories, permissions and other fields.
@@ -599,6 +599,89 @@ export const AfsDocumentsPage = () => (
             description: 'Created with the first file.',
           },
           ...listRows,
+        ]}
+      />
+    </Section>
+  </DocPage>
+)
+
+export const AfsExplorerPage = () => (
+  <DocPage
+    title='AfsExplorer'
+    status='new'
+    lead='File explorer over an IAfsRepository: folders as tree, files with upload, preview and moving.'
+    imports={['AfsExplorer', 'createAfsFileStore']}
+  >
+    <Section title='Examples'>
+      <E
+        name='ExplorerFull'
+        title='Complete'
+        description='Drag a file by its name to a folder, or use "Move to…" in its menu.'
+      />
+      <E name='ExplorerReadOnly' title='Read only, tiles, preview beside' />
+      <E
+        name='ExplorerPath'
+        title='Open folder from outside'
+        description='E.g. to keep it in the unit of work.'
+      />
+    </Section>
+    <Section title='Good to know'>
+      <Callout tone='warning' title='The start folder is no protection'>
+        <span>
+          <InlineCode>directory</InlineCode> only limits what is shown. Which folders somebody may
+          read or change is decided by the server.
+        </span>
+      </Callout>
+      <Prose>
+        <ul>
+          <li>Folders are loaded when they are opened.</li>
+          <li>Only empty folders can be deleted. Folders cannot be renamed or moved.</li>
+          <li>Moving never replaces a file with the same name.</li>
+          <li>Uploads go on when another folder is opened.</li>
+          <li>
+            Several sources in one tree: the server combines them (AfsAggregationPipe of the
+            AbstractFileSystem).
+          </li>
+          <li>
+            Documents of a record belong to DataSourceDocuments: moved here, their record would
+            point to nothing.
+          </li>
+        </ul>
+      </Prose>
+    </Section>
+    <Section title='Keyboard'>
+      <KeyboardTable
+        rows={[
+          ['ArrowUp / ArrowDown', 'Previous and next folder in the tree.'],
+          ['ArrowRight / ArrowLeft', 'Opens and closes the folder in the tree.'],
+          ['Enter / Space', 'Shows the files of the folder.'],
+        ]}
+      />
+    </Section>
+    <Section title='Props'>
+      <PropsTable
+        rows={[
+          {
+            name: 'store',
+            type: 'AfsFileStore',
+            description:
+              'createAfsFileStore(service, { uniqueFolders: false }); keep it with useMemo.',
+          },
+          {
+            name: 'directory',
+            type: 'string',
+            default: '/',
+            description: 'Start folder, the user cannot leave it.',
+          },
+          { name: 'rootLabel', type: 'string', default: "'Files'", description: 'Its name.' },
+          {
+            name: 'path, defaultPath, onPathChange',
+            type: 'string',
+            default: '/',
+            description: 'The open folder, relative to the start folder.',
+          },
+          { name: 'height', type: 'number | string', default: '480', description: '' },
+          ...listRows.filter((r) => r.name != 'reloadKey'),
         ]}
       />
     </Section>

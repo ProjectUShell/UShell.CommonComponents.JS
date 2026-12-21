@@ -21,6 +21,8 @@ export { default as DataSourceDocuments } from './DataSourceDocuments'
 export type { DataSourceDocumentsProps } from './DataSourceDocuments'
 export { default as AfsDocuments } from './AfsDocuments'
 export type { AfsDocumentsProps } from './AfsDocuments'
+export { default as AfsExplorer } from './AfsExplorer'
+export type { AfsExplorerProps } from './AfsExplorer'
 export { deleteDocument, documentFieldsOf, saveDocument, saveDocuments } from './documentRecords'
 export type {
   DocumentFields,
@@ -41,6 +43,7 @@ export type {
   AfsCapabilities,
   AfsFileStore,
   AfsFileStoreOptions,
+  AfsFolders,
 } from './afsFileStore'
 export {
   checkFile,

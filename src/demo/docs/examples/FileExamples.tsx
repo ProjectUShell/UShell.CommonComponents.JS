@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react'
 import { EntitySchema, SchemaRoot } from 'fusefx-modeldescription'
 import {
   AfsDocuments,
+  AfsExplorer,
   Button,
   createAfsFileStore,
   createMemoryFileStore,
@@ -618,7 +619,20 @@ const files = new Map<string, string>([
   ['/templates/letter.txt', 'Dear ...'],
   ['/templates/logo.svg', svg],
   ['/templates/hours.csv', 'Day;Hours'],
+  ['/shared/readme.txt', 'Files for everybody'],
+  ['/shared/2026/invoices/invoice-1.txt', 'Invoice 1'],
+  ['/shared/2026/invoices/invoice-2.txt', 'Invoice 2'],
+  ['/shared/2026/plan.csv', 'Month;Hours'],
+  ['/shared/images/site.svg', svg],
 ])
+const folders = new Set<string>(['/shared/archive'])
+const allFolders = () => {
+  const all = new Set(folders)
+  files.forEach((_, k) => {
+    for (let p = k; (p = p.slice(0, p.lastIndexOf('/')));) all.add(p)
+  })
+  return Array.from(all)
+}
 const open = (key: string) => key + '|' + Math.random()
 const keyOf = (otp: string) => otp.split('|')[0]
 const demoService = {
@@ -673,10 +687,24 @@ const demoService = {
   checkFileExists: async (a: any) => ({ return: files.has(a.fileKey) }),
   updateAttributes: async (a: any) => {
     const old = a.attributes.FileFullName
-    const key = old.slice(0, old.lastIndexOf('/') + 1) + a.attributes.FileName
+    const directory = a.attributes.Directory ?? old.slice(0, old.lastIndexOf('/'))
+    const key = directory + '/' + (a.attributes.FileName ?? old.split('/').pop())
+    if (files.has(key)) return { return: null }
     files.set(key, files.get(old)!)
     files.delete(old)
     return { return: { FileFullName: key } }
+  },
+  getValueRange: async (a: any) => ({
+    return: allFolders().filter((f) => f.slice(0, f.lastIndexOf('/')) + '/*' == a.filter),
+    isReadOnly: false,
+  }),
+  tryAddToValueRange: async (a: any) => ({ return: !!folders.add(a.valueToAdd) }),
+  tryRemoveFromValueRange: async (a: any) => {
+    const used = [...allFolders(), ...Array.from(files.keys())]
+    return {
+      return:
+        !used.some((f) => f.startsWith(a.valueToRemove + '/')) && folders.delete(a.valueToRemove),
+    }
   },
 }
 
@@ -699,6 +727,49 @@ export const AfsReadOnly = () => {
       preview='panel'
       showSearch={false}
     />
+  )
+}
+// #endregion
+
+// #region ExplorerFull
+export const ExplorerFull = () => {
+  const store = useMemo(() => createAfsFileStore(demoService, { uniqueFolders: false }), [])
+  return (
+    <AfsExplorer store={store} directory='/shared' rootLabel='Shared files' maxSize={10 * MB} />
+  )
+}
+// #endregion
+// #region ExplorerReadOnly
+export const ExplorerReadOnly = () => {
+  const store = useMemo(() => createAfsFileStore(demoService, { uniqueFolders: false }), [])
+  return (
+    <AfsExplorer
+      store={store}
+      directory='/shared'
+      rootLabel='Shared files'
+      readOnly
+      defaultPath='/images'
+      defaultView='tiles'
+      preview='panel'
+      height={360}
+    />
+  )
+}
+// #endregion
+// #region ExplorerPath
+export const ExplorerPath = () => {
+  const store = useMemo(() => createAfsFileStore(demoService, { uniqueFolders: false }), [])
+  const [path, setPath] = useState('/2026/invoices')
+  return (
+    <div className='flex flex-col gap-3'>
+      <div className='flex items-center gap-2 text-sm'>
+        <Button size='small' onClick={() => setPath('/2026')}>
+          Go to 2026
+        </Button>
+        Open folder: {path}
+      </div>
+      <AfsExplorer store={store} directory='/shared' path={path} onPathChange={setPath} />
+    </div>
   )
 }
 // #endregion

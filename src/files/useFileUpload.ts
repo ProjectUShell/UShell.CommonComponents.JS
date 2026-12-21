@@ -15,11 +15,15 @@ export interface FileUploadItem {
   progress: number
   /** why it was rejected or failed */
   error?: string
+  /** the `context` when the file was added */
+  context?: unknown
 }
 
 export interface FileUploadTask extends FileTransferOptions {
   /** the name to store */
   name: string
+  /** the `context` when the file was added */
+  context?: unknown
 }
 
 export interface UseFileUploadOptions extends FileRules {
@@ -27,6 +31,8 @@ export interface UseFileUploadOptions extends FileRules {
   upload: (file: File, task: FileUploadTask) => Promise<unknown>
   /** names of the files that exist already (for duplicates and `maxFiles`) */
   existingNames?: string[]
+  /** where new files belong to, e.g. the open folder; waiting files keep the one they were added with */
+  context?: unknown
   /** files at the same time (default 3) */
   parallel?: number
   /** after every stored file */
@@ -89,6 +95,7 @@ export function useFileUpload(options: UseFileUploadOptions): FileUploadControll
         try {
           await optionsRef.current.upload(item.file, {
             name: item.name,
+            context: item.context,
             signal: controller.signal,
             onProgress: (progress) => patch(item.id, { progress }),
           })
@@ -144,6 +151,7 @@ export function useFileUpload(options: UseFileUploadOptions): FileUploadControll
           state: error ? 'rejected' : 'waiting',
           progress: 0,
           error: error ?? undefined,
+          context: o.context,
         })
       })
       update([...itemsRef.current, ...added])
