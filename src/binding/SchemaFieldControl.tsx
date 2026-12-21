@@ -10,6 +10,16 @@ import Button from '../controls/Button'
 import { newGuid } from '../utils/Guid'
 import LookupField from './LookupField'
 import { SchemaFormField } from './schemaFields'
+import CurrencyInput from '../controls/CurrencyInput'
+import DurationInput from '../controls/DurationInput'
+import IbanInput from '../controls/IbanInput'
+import MonthInput from '../controls/MonthInput'
+import PercentInput from '../controls/PercentInput'
+import PeriodInput from '../controls/PeriodInput'
+import TaxIdInput from '../controls/TaxIdInput'
+import TimeInput from '../controls/TimeInput'
+import { validateMonth } from '../controls/businessValues'
+import { monthOfValue } from './valueFormats'
 
 export interface SchemaFieldControlProps {
   field: SchemaFormField
@@ -22,6 +32,9 @@ export interface SchemaFieldControlProps {
   dataSourceManager?: IDataSourceManagerWidget | null
   /** "New ..." of a lookup field (only when the field allows it) - returns the new key */
   onCreateLookupRecord?: (field: SchemaFormField) => unknown | Promise<unknown>
+  /** value of another field: the end of a period, the currency of an amount */
+  getOtherValue?: (fieldName: string) => any
+  setOtherValue?: (fieldName: string, value: any) => void
   id?: string
   className?: string
   /** accessible name when there is no FormField label */
@@ -56,7 +69,7 @@ function timeText(value: any): string {
 /**
  * The control of a schema field: text, multi line text, number (with unit), date, date and time,
  * time, switch (or Yes/No select for nullable booleans), GUID with "Generate", fixed choices and
- * lookups (`LookupSelect`). Put it into a `FormField` (label, help, error).
+ * lookups (`LookupSelect`); with a `valueFormat` the business inputs (amount, IBAN, period, ...). Put it into a `FormField` (label, help, error).
  */
 const SchemaFieldControl: React.FC<SchemaFieldControlProps> = ({
   field,
@@ -67,11 +80,85 @@ const SchemaFieldControl: React.FC<SchemaFieldControlProps> = ({
   disabled = false,
   dataSourceManager,
   onCreateLookupRecord,
+  getOtherValue,
+  setOtherValue,
   id,
   className,
   'aria-label': ariaLabel,
 }) => {
   const common = { id, disabled, onBlur, className, 'aria-label': ariaLabel }
+
+  if (field.valueFormat) {
+    const input = { ...common, readOnly }
+    const text: string | null = value === null || value === undefined ? null : String(value)
+    const number: number | null = value === null || value === undefined || value === '' ? null : Number(value)
+    const checked = { ...input, validation: field.valueFormatCheck ?? 'error' } as const
+    const numeric = { ...input, value: number, onChange, min: field.min, max: field.max }
+    switch (field.valueFormat) {
+      case 'currency':
+        return (
+          <CurrencyInput
+            {...numeric}
+            decimals={field.kind == 'integer' ? 0 : field.decimals}
+            currency={
+              (field.currencyField && getOtherValue?.(field.currencyField)) || field.currency || null
+            }
+            currencies={setOtherValue && field.currencyField ? field.currencies : undefined}
+            onCurrencyChange={(c) => setOtherValue?.(field.currencyField!, c)}
+          />
+        )
+      case 'percent':
+      case 'percentFraction':
+        return (
+          <PercentInput
+            {...numeric}
+            decimals={field.kind == 'integer' ? 0 : field.decimals}
+            storedAs={field.valueFormat == 'percent' ? 'percent' : 'fraction'}
+          />
+        )
+      case 'duration':
+        return <DurationInput {...numeric} />
+      case 'iban':
+        return <IbanInput {...checked} value={text} onChange={onChange} />
+      case 'taxId':
+      case 'vatId':
+        return <TaxIdInput {...checked} value={text} onChange={onChange} kind={field.valueFormat} />
+      case 'time':
+        return <TimeInput {...input} value={text} onChange={onChange} />
+      case 'month':
+        return (
+          <MonthInput
+            {...input}
+            value={monthOfValue(value)}
+            // a date field stores the first day of the month
+            onChange={(m) =>
+              onChange(m && field.kind != 'text' && !validateMonth(m) ? `${m}-01` : m)
+            }
+          />
+        )
+      case 'period': {
+        const end: SchemaFormField | undefined = field.periodEnd
+        if (!end || !setOtherValue) break
+        return (
+          <PeriodInput
+            id={id}
+            aria-label={ariaLabel ?? field.label}
+            className={className}
+            disabled={disabled}
+            readOnly={readOnly}
+            onBlur={onBlur}
+            value={{ from: value, to: getOtherValue?.(end.name) }}
+            openStart={!field.required}
+            openEnd={!end.required}
+            onChange={(p) => {
+              onChange(p.from)
+              setOtherValue(end.name, p.to)
+            }}
+          />
+        )
+      }
+    }
+  }
 
   switch (field.kind) {
     case 'lookup':

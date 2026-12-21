@@ -127,6 +127,7 @@ const MassEditDialog: React.FC<MassEditDialogProps> = ({
       schemaRoot: root,
       layout,
       include: onlyFields,
+      combineFields: false,
     }).filter((f) => f.settableOnBatchUpdate && !f.isKey && !f.hidden && !f.dbGenerated)
   }, [dataSource, schemaRoot, dataSourceManager, layout, onlyFields])
 

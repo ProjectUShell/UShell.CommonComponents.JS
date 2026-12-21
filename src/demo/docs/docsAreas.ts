@@ -21,7 +21,7 @@ export const docAreas: DocArea[] = [
     id: 'components',
     title: 'Components',
     lead: 'Controls for forms, navigation, layout and feedback. They know nothing about data sources and work in every React app.',
-    sections: ['Basics', 'Actions', 'Forms', 'Overlays', 'Navigation', 'Layout', 'Feedback'],
+    sections: ['Basics', 'Actions', 'Forms', 'Business inputs', 'Overlays', 'Navigation', 'Layout', 'Feedback'],
   },
   {
     id: 'data',

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useId } from 'react'
+import React, { createContext, useContext, useEffect, useId, useState } from 'react'
 import { cx, messageClassName } from './controlStyles'
 
 export interface FormFieldContextValue {
@@ -9,6 +9,14 @@ export interface FormFieldContextValue {
   invalid: boolean
   required: boolean
   disabled: boolean
+  /** a control tells its own problem (e.g. a wrong IBAN), see `useFieldReport` */
+  report?: (report: FieldReport | null) => void
+}
+
+/** a problem a control found itself */
+export interface FieldReport {
+  message: string
+  level: 'error' | 'warning'
 }
 
 const FormFieldContext = createContext<FormFieldContextValue | null>(null)
@@ -16,6 +24,19 @@ const FormFieldContext = createContext<FormFieldContextValue | null>(null)
 /** for controls: label/description/error wiring of the surrounding FormField (null outside) */
 export function useFormFieldContext(): FormFieldContextValue | null {
   return useContext(FormFieldContext)
+}
+
+/**
+ * For controls that check their value themselves: shows the text in the surrounding FormField, as
+ * long as the FormField has no `error` of its own. Without FormField nothing happens.
+ */
+export function useFieldReport(message: string | null, level: 'error' | 'warning' = 'error') {
+  const report = useFormFieldContext()?.report
+  useEffect(() => {
+    if (!report || !message) return
+    report({ message, level })
+    return () => report(null)
+  }, [report, message, level])
 }
 
 /** id, aria-describedby, aria-invalid and required for a control, from its own props or the FormField */
@@ -42,7 +63,10 @@ export interface FormFieldProps {
   label?: React.ReactNode
   /** help text below the control */
   description?: React.ReactNode
-  /** error message; also marks the control as invalid. `true` marks it without a message */
+  /**
+   * error message; also marks the control as invalid. `true` marks it without a message. Controls that
+   * check their value themselves (IBAN, period, ...) show their text here when there is no `error`
+   */
   error?: React.ReactNode | boolean
   /** shows the required marker and passes `required` to the control */
   required?: boolean
@@ -61,13 +85,13 @@ export interface FormFieldProps {
  *
  * @example
  * <FormField label='IBAN' description='Without spaces' error={ibanError} required>
- *   <TextInput value={iban} onChange={setIban} />
+ *   <IbanInput value={iban} onChange={setIban} />
  * </FormField>
  */
 const FormField: React.FC<FormFieldProps> = ({
   label,
   description,
-  error,
+  error: givenError,
   required = false,
   disabled = false,
   orientation = 'vertical',
@@ -75,15 +99,22 @@ const FormField: React.FC<FormFieldProps> = ({
   className,
   children,
 }) => {
+  const [reported, setReported] = useState<FieldReport | null>(null)
+  const error = givenError || (reported?.level == 'error' ? reported.message : undefined)
+  const warning: string | undefined =
+    !error && reported?.level == 'warning' ? reported.message : undefined
   const generatedId: string = useId()
   const controlId: string = id ?? generatedId
   const invalid: boolean = !!error
   const descriptionId: string | undefined = description ? controlId + '-description' : undefined
   const errorId: string | undefined = error && error !== true ? controlId + '-error' : undefined
+  const warningId: string | undefined = warning ? controlId + '-warning' : undefined
   const describedBy: string | undefined =
-    [descriptionId, errorId].filter(Boolean).join(' ') || undefined
+    [descriptionId, errorId, warningId].filter(Boolean).join(' ') || undefined
   return (
-    <FormFieldContext.Provider value={{ id: controlId, describedBy, invalid, required, disabled }}>
+    <FormFieldContext.Provider
+      value={{ id: controlId, describedBy, invalid, required, disabled, report: setReported }}
+    >
       <div
         className={cx(
           'flex min-w-0',
@@ -113,6 +144,11 @@ const FormField: React.FC<FormFieldProps> = ({
           {errorId && (
             <span id={errorId} className={messageClassName(true)}>
               {error}
+            </span>
+          )}
+          {warningId && (
+            <span id={warningId} className='text-xs text-warning'>
+              {warning}
             </span>
           )}
           {descriptionId && (

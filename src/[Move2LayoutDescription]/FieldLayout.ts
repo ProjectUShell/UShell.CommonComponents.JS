@@ -1,5 +1,18 @@
 import { ControlPreference } from './ControlPreference'
 
+/** business meaning of a value: decides input, check and display */
+export type FieldValueFormat =
+  | 'currency'
+  | 'percent'
+  | 'percentFraction'
+  | 'iban'
+  | 'taxId'
+  | 'vatId'
+  | 'month'
+  | 'time'
+  | 'duration'
+  | 'period'
+
 export class FieldLayout {
   public displayLabel: string = ''
 
@@ -78,4 +91,26 @@ export class FieldLayout {
   public controlPreference?: ControlPreference
 
   public unit?: string
+
+  /**
+   * business meaning of the value; ignored when it does not fit to the data type:
+   * 'currency' (number, see `currency` / `currencyField`), 'percent' (number, 19 = 19 %),
+   * 'percentFraction' (number, 0.19 = 19 %), 'duration' (number, minutes), 'iban', 'taxId' (German tax
+   * ID), 'vatId' (text), 'month' (text 'YYYY-MM' or a date: first day of the month), 'time' (text or
+   * time 'HH:mm'), 'period' (date; together with `periodEndField`)
+   */
+  public valueFormat?: FieldValueFormat | null
+
+  /** a wrong IBAN, tax ID, ...: 'error' (default) prevents saving, 'warn' only shows the text */
+  public valueFormatCheck?: 'error' | 'warn'
+
+  /** only valid when valueFormat == 'currency': fixed ISO code, e.g. 'EUR' */
+  public currency?: string
+  /** only valid when valueFormat == 'currency': name of the field that contains the ISO code */
+  public currencyField?: string
+  /** only valid with `currencyField`: the currencies to choose from */
+  public currencies?: string[]
+
+  /** only valid when valueFormat == 'period': name of the field with the last day */
+  public periodEndField?: string
 }

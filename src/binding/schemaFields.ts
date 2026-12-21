@@ -5,11 +5,12 @@
  */
 import { EntitySchema, FieldSchema, RelationSchema, SchemaRoot } from 'fusefx-modeldescription'
 import { EntityLayout, LayoutPartition } from '../[Move2LayoutDescription]/EntityLayout'
-import { FieldLayout } from '../[Move2LayoutDescription]/FieldLayout'
+import { FieldLayout, FieldValueFormat } from '../[Move2LayoutDescription]/FieldLayout'
 import { LayoutDescriptionRoot } from '../[Move2LayoutDescription]/LayoutDescriptionRoot'
 import { EntitySchemaService } from '../data/EntitySchemaService'
 import { beautifyPascalCase } from '../utils/StringUtils'
 import { columnTypeOfField, lookupRelationOf } from './schemaColumns'
+import { formatValue, usableValueFormat, validateValueFormat } from './valueFormats'
 
 /** which control a form field gets */
 export type FormFieldKind =
@@ -73,6 +74,18 @@ export interface SchemaFormField {
   contentConcern?: string
   /** not shown (layout `hidden`) - still part of the record */
   hidden?: boolean
+  /** business meaning of the value (amount, IBAN, period, ...): decides input, check and display */
+  valueFormat?: FieldValueFormat
+  /** a wrong value: 'error' (default) prevents saving, 'warn' only shows the text */
+  valueFormatCheck?: 'error' | 'warn'
+  /** valueFormat 'currency': fixed ISO code */
+  currency?: string
+  /** valueFormat 'currency': name of the field with the ISO code */
+  currencyField?: string
+  /** valueFormat 'currency': the currencies to choose from (with `currencyField`) */
+  currencies?: string[]
+  /** valueFormat 'period': the field with the last day; it is edited together with this one */
+  periodEnd?: SchemaFormField
 }
 
 export interface SchemaFieldOptions {
@@ -93,6 +106,11 @@ export interface SchemaFieldOptions {
    * parent is set by the context, e.g. the master record of a detail form)
    */
   showParentKeys?: boolean
+  /**
+   * one input for the two fields of a period and for amount and currency (default true); false for
+   * editors that change single fields (mass edit)
+   */
+  combineFields?: boolean
 }
 
 function findEntityLayout(
@@ -211,7 +229,7 @@ export function fieldsFromSchema(
     fields = [...fields.filter((f) => f.identityLabel), ...fields.filter((f) => !f.identityLabel)]
   }
 
-  return fields.map((f) => {
+  const result: SchemaFormField[] = fields.map((f) => {
     const fieldLayout: FieldLayout | undefined = entityLayout?.fieldLayouts?.find(
       (fl) => lower(fl.fieldName) == lower(f.name),
     )
@@ -291,8 +309,50 @@ export function fieldsFromSchema(
       defaultValue,
       contentConcern: fieldLayout?.contentConcern || f.contentConcern || undefined,
       hidden: !!fieldLayout?.hidden,
+      valueFormat: usableValueFormat(fieldLayout?.valueFormat, kind),
+      valueFormatCheck: fieldLayout?.valueFormatCheck,
+      currency: fieldLayout?.currency || undefined,
+      currencyField: fieldLayout?.currencyField || undefined,
+      currencies: fieldLayout?.currencies,
     }
     return field
+  })
+  if (options.combineFields ?? true) combine(result, entityLayout)
+  return result
+}
+
+/**
+ * Amount + currency and start + end of a period become one input; the second field is hidden. Only
+ * when both can be changed at the same time - otherwise they stay two fields.
+ */
+function combine(fields: SchemaFormField[], entityLayout: EntityLayout | undefined) {
+  const lower = (s: string) => s.toLocaleLowerCase()
+  const partner = (f: SchemaFormField, name: string | undefined): SchemaFormField | undefined => {
+    const p = name ? fields.find((x) => lower(x.name) == lower(name)) : undefined
+    return p &&
+      p != f &&
+      p.settableOnCreate == f.settableOnCreate &&
+      p.settableOnUpdate == f.settableOnUpdate
+      ? p
+      : undefined
+  }
+  fields.forEach((f) => {
+    if (f.valueFormat == 'period') {
+      const end = partner(
+        f,
+        entityLayout?.fieldLayouts?.find((l) => lower(l.fieldName) == lower(f.name))
+          ?.periodEndField,
+      )
+      if (end && (end.kind == 'date' || end.kind == 'datetime')) {
+        f.periodEnd = end
+        end.hidden = true
+      }
+    }
+    if (f.valueFormat == 'currency' && f.currencies && f.currencies.length > 0) {
+      const code = partner(f, f.currencyField)
+      if (code) code.hidden = true
+      else f.currencies = undefined
+    }
   })
 }
 
@@ -371,13 +431,32 @@ const int32 = [-2147483648, 2147483647]
  * The error text of a value (null: valid): required, integer and ranges of the FUSE type, length,
  * pattern, min / max, guid format, known choices.
  */
-export function validateFieldValue(field: SchemaFormField, value: unknown): string | null {
+export function validateFieldValue(
+  field: SchemaFormField,
+  value: unknown,
+  /** values of the other fields - only for formats that use two fields (period) */
+  otherValue?: (fieldName: string) => unknown,
+): string | null {
   const empty: boolean =
     value === null ||
     value === undefined ||
     (typeof value == 'string' && value.trim() == '') ||
     (Array.isArray(value) && value.length == 0)
-  if (empty) return field.required ? 'Required' : null
+  if (empty) {
+    if (field.required) return 'Required'
+    // a period with an end but without a start
+    if (!field.periodEnd?.required || !otherValue) return null
+    const end: unknown = otherValue(field.periodEnd.name)
+    return end === null || end === undefined || end === '' ? 'Enter the end' : null
+  }
+
+  if (field.valueFormat) {
+    // unreadable numbers cannot be saved, a wrong IBAN or tax ID can (with 'warn')
+    const text: string | null = validateValueFormat(field, value, otherValue)
+    const onlyWarn: boolean =
+      field.valueFormatCheck == 'warn' && ['iban', 'taxId', 'vatId'].includes(field.valueFormat)
+    if (text && !onlyWarn) return text
+  }
 
   switch (field.kind) {
     case 'integer': {
@@ -410,8 +489,10 @@ export function validateFieldValue(field: SchemaFormField, value: unknown): stri
   }
   if ((field.kind == 'integer' || field.kind == 'number') && (field.min !== undefined || field.max !== undefined)) {
     const n: number = Number(value)
-    if (field.min !== undefined && n < field.min) return `Enter at least ${field.min.toLocaleString()}`
-    if (field.max !== undefined && n > field.max) return `Enter at most ${field.max.toLocaleString()}`
+    const text = (x: number): string =>
+      formatValue(field.valueFormat, x, { currency: field.currency }) ?? x.toLocaleString()
+    if (field.min !== undefined && n < field.min) return `Enter at least ${text(field.min)}`
+    if (field.max !== undefined && n > field.max) return `Enter at most ${text(field.max)}`
   }
   if (typeof value == 'string') {
     if (field.maxLength && value.length > field.maxLength)

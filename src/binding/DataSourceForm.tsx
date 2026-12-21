@@ -123,6 +123,8 @@ function DataSourceForm<T = any>(props: DataSourceFormProps<T>) {
       readOnly,
       dataSourceManager: props.dataSourceManager,
       onCreateLookupRecord,
+      getOtherValue: form.getValue,
+      setOtherValue: form.setValue,
     }
     const control: React.ReactNode = renderControl?.(field, controlProps) ?? (
       <SchemaFieldControl {...controlProps} />
@@ -133,7 +135,11 @@ function DataSourceForm<T = any>(props: DataSourceFormProps<T>) {
         key={field.name}
         label={field.label}
         description={field.description}
-        error={form.errorOf(field.name)}
+        error={
+          form.errorOf(field.name) ??
+          (field.periodEnd && form.errorOf(field.periodEnd.name)) ??
+          (field.currencies && field.currencyField && form.errorOf(field.currencyField))
+        }
         required={field.required && !readOnly}
         orientation={labelPosition == 'left' ? 'horizontal' : 'vertical'}
         className={wide ? 'col-span-full' : undefined}

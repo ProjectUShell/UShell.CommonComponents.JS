@@ -172,6 +172,8 @@ function mergeFields(
 
 const same = (a: unknown, b: unknown): boolean => {
   if (a === b) return true
+  // NaN: a text that is no number was typed - a change, although JSON turns it into null
+  if (Number.isNaN(a) || Number.isNaN(b)) return Number.isNaN(a) && Number.isNaN(b)
   const empty = (v: unknown) => v === null || v === undefined || v === ''
   if (empty(a) && empty(b)) return true
   try {
@@ -443,7 +445,7 @@ export function useDataSourceForm<T = any>(
               .map((k) => (rules as any)[k](value, record))
               .find((x: any) => !!x)
           : undefined
-      const text: string | null | undefined = validateFieldValue(f, value) ?? own
+      const text: string | null | undefined = validateFieldValue(f, value, (n) => r?.[propertyKeyOf(r, n)]) ?? own
       if (text) result[f.name] = text
     })
     if (typeof rules == 'function') {

@@ -14,6 +14,8 @@ import { EntitySchemaService } from '../data/EntitySchemaService'
 import { beautifyPascalCase, getValue } from '../utils/StringUtils'
 import { FieldOperators } from '../data/FieldOperators'
 import { ColumnFilterKind } from './columnFilters'
+import { formatValue, usableValueFormat } from './valueFormats'
+import type { FormFieldKind } from './schemaFields'
 
 /** a column built from a field of the schema */
 export interface SchemaColumn<T = any> extends DataTableColumn<T> {
@@ -258,6 +260,20 @@ export function columnsFromSchema<T = any>(
     } else if (labelOf) {
       column.render = (value: unknown) =>
         value === null || value === undefined ? '' : (labelOf.get(String(value)) ?? String(value))
+    } else if (fieldLayout?.valueFormat) {
+      const format = usableValueFormat(
+        fieldLayout.valueFormat,
+        type == 'decimal' ? 'number' : (type as FormFieldKind),
+      )
+      if (format && format != 'period')
+        column.render = (value: unknown, record: T) =>
+          formatValue(format, value, {
+            currency:
+              (fieldLayout.currencyField &&
+                (getValue(record as any, fieldLayout.currencyField) as string)) ||
+              fieldLayout.currency,
+            decimals: fieldLayout.numberDecimals || undefined,
+          })
     }
     return column
   })

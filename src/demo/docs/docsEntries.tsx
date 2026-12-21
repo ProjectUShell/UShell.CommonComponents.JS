@@ -13,6 +13,7 @@ import * as charts from './pages/ChartPages'
 import * as reports from './pages/ReportPages'
 import * as boards from './pages/BoardPages'
 import * as icons from './pages/IconPages'
+import * as business from './pages/BusinessInputPages'
 import * as binding from './pages/BindingPages'
 import * as massEdit from './pages/MassEditPages'
 import * as guifadPages from './pages/GuifadPages'
@@ -177,6 +178,55 @@ export const entries: DocEntry[] = [
     title: 'CheckboxGroup',
     section: 'Forms',
     render: () => <choices.CheckboxGroupPage />,
+  },
+
+  {
+    id: 'currency-input',
+    title: 'CurrencyInput',
+    section: 'Business inputs',
+    render: () => <business.CurrencyInputPage />,
+  },
+  {
+    id: 'percent-input',
+    title: 'PercentInput',
+    section: 'Business inputs',
+    render: () => <business.PercentInputPage />,
+  },
+  {
+    id: 'iban-input',
+    title: 'IbanInput',
+    section: 'Business inputs',
+    render: () => <business.IbanInputPage />,
+  },
+  {
+    id: 'tax-id-input',
+    title: 'TaxIdInput',
+    section: 'Business inputs',
+    render: () => <business.TaxIdInputPage />,
+  },
+  {
+    id: 'period-input',
+    title: 'PeriodInput',
+    section: 'Business inputs',
+    render: () => <business.PeriodInputPage />,
+  },
+  {
+    id: 'month-input',
+    title: 'MonthInput',
+    section: 'Business inputs',
+    render: () => <business.MonthInputPage />,
+  },
+  {
+    id: 'time-input',
+    title: 'TimeInput',
+    section: 'Business inputs',
+    render: () => <business.TimeInputPage />,
+  },
+  {
+    id: 'duration-input',
+    title: 'DurationInput',
+    section: 'Business inputs',
+    render: () => <business.DurationInputPage />,
   },
 
   {
@@ -372,6 +422,12 @@ export const entries: DocEntry[] = [
     title: 'useDataSourceForm',
     section: 'Binding data',
     render: () => <forms.UseDataSourceFormPage />,
+  },
+  {
+    id: 'value-formats',
+    title: 'Value formats',
+    section: 'Binding data',
+    render: () => <business.ValueFormatsPage />,
   },
   {
     id: 'mass-edit',
@@ -643,6 +699,7 @@ export const readPageOf = createPageReader([
   [reports, source('./ReportPages.tsx').default],
   [boards, source('./BoardPages.tsx').default],
   [icons, source('./IconPages.tsx').default],
+  [business, source('./BusinessInputPages.tsx').default],
   [binding, source('./BindingPages.tsx').default],
   [massEdit, source('./MassEditPages.tsx').default],
   [guifadPages, source('./GuifadPages.tsx').default],

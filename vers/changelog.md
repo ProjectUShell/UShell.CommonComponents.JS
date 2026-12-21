@@ -8,6 +8,9 @@ This files contains a version history including all changes relevant for semanti
 
 ## Upcoming Changes
 
+ - New Feature: business inputs `CurrencyInput`, `PercentInput`, `IbanInput`, `TaxIdInput` (German tax ID, EU VAT ID), `PeriodInput`, `MonthInput`, `TimeInput`, `DurationInput` with typing shortcuts, checks and error texts; the checks and formats are also functions (`validateIban`, `parseMinutes`, `formatMoney`, ...)
+ - New Feature: `valueFormat` in the field layout (`currency`, `percent`, `percentFraction`, `duration`, `iban`, `taxId`, `vatId`, `month`, `time`, `period`): forms, Guifad and tables use the matching input, check and text
+ - New Feature: `FormField` shows the error or warning a control reports itself (`useFieldReport`)
  - New Feature: `Icon` - 150 icons by name in one style (drawings of `lucide-react`, new dependency), sizes, `filled`, `label`, `fallback`; also takes common names of Font Awesome (`fa-user`) and PrimeIcons (`pi pi-user`); searchable list in the documentation
  - New Feature: `registerIcons` adds own icons by name for the shell and all modules; `resolveIconName`, `hasIcon`, `getIconNames`, `iconGroups`
  - New Feature: `getIcon` finds all icons of the set and the names of the other libraries (before: ten names) and warns about unknown names; `TabItem.icon`
