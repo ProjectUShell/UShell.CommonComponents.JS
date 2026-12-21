@@ -105,7 +105,7 @@ const UserMenu: React.FC<{
               {initials}
             </span>
           ) : (
-            <Icon name={user ? 'circle-user-round' : 'settings'} size={18} />
+            <Icon name={user ? 'circle-user' : 'settings'} size={18} />
           )}
         </TriggerButton>
       </Popover>

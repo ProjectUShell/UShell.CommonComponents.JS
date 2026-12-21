@@ -193,7 +193,7 @@ export const figureModule: StandardModule = {
   description:
     'One number: how many records or their sum, with the change against the period before and a trend. Made for the cards of a dashboard.',
   category: 'Analysis',
-  icon: 'activity',
+  icon: 'trending-up',
   component: FigureModule,
   parameters: [
     ...analysisParameters,
