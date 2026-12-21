@@ -8,6 +8,12 @@ This files contains a version history including all changes relevant for semanti
 
 ## Upcoming Changes
 
+ - New Feature: standard modules `table`, `form` and `guifad` (`standardModules`, `findStandardModule`): whole use cases a module description names in `widgetClass`, with a description of all parameters, events and values for commands (`checkParameters` finds missing and wrong ones)
+ - New Feature: events of the standard modules start commands of the use case (`events` in the unit of work, also per entity), e.g. a double click opens a record in a new tab
+ - New Feature: `GuifadModule`: `rootEntityName`, `recordKey`, `pageSizes`, `labelPosition` and `events` in the unit of work; `Guifad`: `canEnterRecord`, `onRecordSaved`, `reloadTrigger`
+ - New Feature: `announceRecordsChanged` / `useRecordsChanged`: open modules load again when records of their entity were changed
+ - New Feature: `RecordDialog`; `useDataSourceTable` / `DataSourceTable`: `defaultPage` and `defaultSearch`; `LocalWidgetHost` notifies the subscribers of events
+ - Fix: `TabControl` showed the neighbor instead of the tab named by `initialActiveTabIndex` after closing the active tab
  - New Feature: `Calendar` - month, week, day and agenda: all-day, timed and long entries, categories with legend, holidays and blocked times, move, resize and create with mouse or keyboard
  - New Feature: `Timeline` - one row per person, room or project with bars over week, month, quarter or year: groups, open ends, marked conflicts, move to other days and rows
  - New Feature: `DataSourceCalendar` and `DataSourceTimeline` - bound to a data source: loads only the visible time, saves moves with "Undo", form for new and existing records

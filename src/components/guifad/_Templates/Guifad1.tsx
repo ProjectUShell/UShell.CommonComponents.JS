@@ -65,6 +65,9 @@ const Guifad1: React.FC<{
   dataSourceManager: IDataSourceManagerWidget
   layoutDescription: LayoutDescriptionRoot
   enterRecord?: (r: any, entitySchema: EntitySchema) => void
+  canEnterRecord?: (entityName: string) => boolean
+  onRecordSaved?: (record: any, entitySchema: EntitySchema) => void
+  reloadTrigger?: unknown
   uow: any
   persistUow: ((uow: any) => void) | undefined
   formStyleType?: number
@@ -81,12 +84,17 @@ const Guifad1: React.FC<{
   dataSourceManager,
   layoutDescription,
   enterRecord,
+  canEnterRecord,
+  onRecordSaved,
+  reloadTrigger,
   uow,
   persistUow,
   formStyleType,
   labelPosition = 'top',
   pageSizes = [10, 20, 50],
 }) => {
+  /** `enterRecord` applies to the records of this entity */
+  const enters = (name: string): boolean => !!enterRecord && (canEnterRecord?.(name) ?? true)
   const [nodes, setNodes] = useState<ObjectGraphNode[]>([rootNode])
   const [currentRecord, setCurrentRecord] = useState<any | null>(null)
   const [currentMode, setCurrentMode] = useState<Mode>('list')
@@ -242,7 +250,7 @@ const Guifad1: React.FC<{
   }
   function showDetails(record: any = currentRecord) {
     if (!record) return
-    if (enterRecord) return enterRecord(record, entitySchema!)
+    if (enters(entitySchema!.name)) return enterRecord!(record, entitySchema!)
     setCurrentRecord(record)
     setCurrentMode('details')
   }
@@ -442,8 +450,8 @@ const Guifad1: React.FC<{
         layout={layoutOf(selectedSub.entityName)}
         onDive={(r) =>
           // referrers of a lookup entity: a link (new use case of the host) instead of diving
-          selectedSub.kind == 'referrer' && enterRecord
-            ? enterRecord(r, child.entitySchema!)
+          selectedSub.kind == 'referrer' && enters(selectedSub.entityName)
+            ? enterRecord!(r, child.entitySchema!)
             : dive(selectedSub, r)
         }
       />
@@ -518,7 +526,7 @@ const Guifad1: React.FC<{
   return (
     <RecordUiProvider
       openRecord={openRecord}
-      canOpenRecord={(name) => !!dataSourceManager.tryGetDataSource(name)}
+      canOpenRecord={(name) => enters(name) && !!dataSourceManager.tryGetDataSource(name)}
       lookupDialogThreshold={layoutOf(entitySchema.name)?.lookupDialogThreshold}
     >
       <div className='UShell_Guifad flex h-full w-full flex-col overflow-hidden bg-surface text-sm text-fg'>
@@ -630,6 +638,7 @@ const Guifad1: React.FC<{
                   formLabelPosition={labelPosition}
                   className='px-2 pb-1'
                   pageSizes={pageSizes}
+                  reloadTriggerObject={reloadTrigger}
                 ></EntityTable>
               )}
               {currentMode == 'details' && (
@@ -650,6 +659,7 @@ const Guifad1: React.FC<{
                     setCurrentRecord(saved)
                     setDirty(false)
                     setIsCreation(false)
+                    onRecordSaved?.(saved, entitySchema)
                   }}
                   entityLayout={layoutOf(entitySchema.name)}
                   uow={uow}

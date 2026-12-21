@@ -72,7 +72,9 @@ const TabControl: React.FC<{
   )
   const lastActiveIndex = useRef<number>(initialActiveTabIndex)
 
+  const indexChanged = useRef(false)
   useEffect(() => {
+    indexChanged.current = true
     lastActiveIndex.current = initialActiveTabIndex
     setActiveTabId(tabItems[initialActiveTabIndex]?.id)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -86,6 +88,11 @@ const TabControl: React.FC<{
   const activeTab: TabItem | undefined = activeTabIndex >= 0 ? tabItems[activeTabIndex] : undefined
 
   useEffect(() => {
+    // the caller names a tab (e.g. after closing the active one): it wins over the kept position
+    if (indexChanged.current) {
+      indexChanged.current = false
+      return
+    }
     if (activeTabIndex >= 0) lastActiveIndex.current = activeTabIndex
     if (activeTab && activeTab.id !== activeTabId) setActiveTabId(activeTab.id)
   })

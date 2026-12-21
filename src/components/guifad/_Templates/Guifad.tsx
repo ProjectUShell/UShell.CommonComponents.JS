@@ -17,6 +17,12 @@ const Guifad: React.FC<{
   layoutDescription?: LayoutDescriptionRoot
   record?: any
   enterRecord?: (r: any, entitySchema: EntitySchema) => void
+  /** with `enterRecord`: only for these entities, the others open inside the guifad (default: all) */
+  canEnterRecord?: (entityName: string) => boolean
+  /** called after a record was saved in the details */
+  onRecordSaved?: (record: any, entitySchema: EntitySchema) => void
+  /** a new value loads the search list again */
+  reloadTrigger?: unknown
   uow?: any
   persistUow?: (uow: any) => void
   formStyleType?: number
@@ -30,6 +36,9 @@ const Guifad: React.FC<{
   rootEntityName,
   record,
   enterRecord,
+  canEnterRecord,
+  onRecordSaved,
+  reloadTrigger,
   layoutDescription = { entityLayouts: [], semanticVersion: '0', timestampUtc: '0' },
   uow,
   persistUow,
@@ -64,6 +73,9 @@ const Guifad: React.FC<{
       dataSourceManager={dataSourceManager}
       rootNode={rootNode}
       enterRecord={enterRecord}
+      canEnterRecord={canEnterRecord}
+      onRecordSaved={onRecordSaved}
+      reloadTrigger={reloadTrigger}
       layoutDescription={layoutDescription}
       uow={uow}
       persistUow={persistUow}

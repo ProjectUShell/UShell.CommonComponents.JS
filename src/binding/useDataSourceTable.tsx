@@ -57,6 +57,10 @@ export interface UseDataSourceTableOptions<T = any> {
   searchMode?: DataSourceSearchMode
   defaultSorting?: DataTableSort[]
   defaultPageSize?: number
+  /** first page to show (1-based), e.g. to come back to where the user was */
+  defaultPage?: number
+  /** search text at the start (uncontrolled) */
+  defaultSearch?: string
   /** initial column filters */
   defaultFilters?: { [columnKey: string]: ColumnFilterValue }
   /** initial advanced filters (FilterBuilder): one chip each, the user can change or remove them */
@@ -178,6 +182,8 @@ export function useDataSourceTable<T = any>(
     searchMode = 'auto',
     defaultSorting,
     defaultPageSize = 20,
+    defaultPage = 1,
+    defaultSearch = '',
     defaultFilters,
     defaultAdvancedFilters,
     clientSide = false,
@@ -191,12 +197,15 @@ export function useDataSourceTable<T = any>(
 
   // ---------------------------------------------------------------- state
   const [sorting, setSorting] = useState<DataTableSort[]>(defaultSorting ?? [])
-  const [paging, setPaging] = useState<DataTablePaging>({ page: 1, pageSize: defaultPageSize })
+  const [paging, setPaging] = useState<DataTablePaging>({
+    page: defaultPage,
+    pageSize: defaultPageSize,
+  })
   const [filters, setFilters] = useState<{ [key: string]: ColumnFilterValue }>(defaultFilters ?? {})
   const [advancedFilters, setAdvancedFiltersState] = useState<LogicalExpression[]>(
     defaultAdvancedFilters ?? [],
   )
-  const [searchState, setSearchState] = useState<string>('')
+  const [searchState, setSearchState] = useState<string>(defaultSearch)
   const search: string = options.search ?? searchState
   const [reloadCounter, setReloadCounter] = useState(0)
   const [result, setResult] = useState<PaginatedList | null>(null)
@@ -221,8 +230,10 @@ export function useDataSourceTable<T = any>(
   }, [dataSource])
 
   // a new data source starts again
+  const started = useRef(false)
   useEffect(() => {
-    setPaging((p) => ({ ...p, page: 1 }))
+    if (started.current) setPaging((p) => ({ ...p, page: 1 }))
+    started.current = true
     setFilters(defaultFilters ?? {})
     setAdvancedFiltersState(defaultAdvancedFilters ?? [])
     setResult(null)

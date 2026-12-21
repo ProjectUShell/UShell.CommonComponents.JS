@@ -55,8 +55,19 @@ export class LocalWidgetHost implements IWidgetHost {
     }
   }
 
-  subscribeEvent(name: string, subscriber: (args: object) => void): void {}
-  fireEvent(name: string, args: object): void {}
+  private subscribers = new Map<string, Set<(args: object) => void>>()
+  /** returns a function that removes the subscription */
+  subscribeEvent(name: string, subscriber: (args: object) => void): () => void {
+    if (!this.subscribers.has(name)) this.subscribers.set(name, new Set())
+    this.subscribers.get(name)!.add(subscriber)
+    return () => {
+      this.subscribers.get(name)?.delete(subscriber)
+    }
+  }
+  /** notifies the subscribers (there are no commands outside the shell) */
+  fireEvent(name: string, args: object): void {
+    Array.from(this.subscribers.get(name) ?? []).forEach((s) => s(args))
+  }
   getAccessToken(tokenSourceUid: string): Promise<{ token: string; content: object } | null> {
     return new Promise((res) => res(null))
   }

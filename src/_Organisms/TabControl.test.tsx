@@ -42,6 +42,25 @@ describe('TabControl (C-71)', () => {
     expect(screen.getByText('content-B')).toBeInTheDocument()
   })
 
+  it('shows the tab the caller names after closing the active one', () => {
+    const Naming: React.FC = () => {
+      const [state, setState] = useState({ tabs: [tab('A'), tab('B'), tab('C')], index: 2 })
+      return (
+        <TabControl
+          tabItems={state.tabs}
+          initialActiveTabIndex={state.index}
+          onTabChange={() => {}}
+          onTabClose={(t) =>
+            setState((s) => ({ tabs: s.tabs.filter((x) => x.id !== t.id), index: 0 }))
+          }
+        />
+      )
+    }
+    render(<Naming />)
+    fireEvent.click(screen.getByLabelText('Close C'))
+    expect(screen.getByText('content-A')).toBeInTheDocument()
+  })
+
   it('remounts the content when switching tabs', () => {
     const Counter: React.FC = () => {
       const [n, setN] = useState(0)

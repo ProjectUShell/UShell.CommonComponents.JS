@@ -11,6 +11,8 @@ export { default as DataSourceCalendar } from './DataSourceCalendar'
 export type { DataSourceCalendarProps } from './DataSourceCalendar'
 export { default as DataSourceTimeline } from './DataSourceTimeline'
 export type { DataSourceTimelineProps } from './DataSourceTimeline'
+export { default as RecordDialog } from './RecordDialog'
+export type { RecordDialogProps } from './RecordDialog'
 export { useDataSourceTable, countRecords } from './useDataSourceTable'
 export type {
   UseDataSourceTableOptions,

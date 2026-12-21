@@ -36,6 +36,13 @@ export const docAreas: DocArea[] = [
     sections: ['Charts', 'Reports', 'Boards', 'Calendars'],
   },
   {
+    id: 'modules',
+    title: 'Standard modules',
+    lead: 'Whole use cases for the shell that a module description uses by name, with all parameters and events.',
+    sections: ['Standard modules'],
+    startPage: 'standard-modules',
+  },
+  {
     id: 'legacy',
     title: 'Legacy',
     lead: 'Older components and examples. They keep working for existing modules; do not use them in new code.',

@@ -21,6 +21,7 @@ import * as imports from './pages/ImportPages'
 import * as binding from './pages/BindingPages'
 import * as massEdit from './pages/MassEditPages'
 import * as guifadPages from './pages/GuifadPages'
+import * as modulePages from './pages/ModulePages'
 import * as forms from './pages/FormPages'
 import AccordionDoc from '../AccordionDoc'
 import AccordionMenuDoc from '../AccordionMenuDoc'
@@ -610,6 +611,30 @@ export const entries: DocEntry[] = [
   },
 
   {
+    id: 'standard-modules',
+    title: 'Using standard modules',
+    section: 'Standard modules',
+    render: () => <modulePages.ModulesOverviewPage />,
+  },
+  {
+    id: 'module-table',
+    title: 'Table',
+    section: 'Standard modules',
+    render: () => <modulePages.TableModulePage />,
+  },
+  {
+    id: 'module-form',
+    title: 'Form',
+    section: 'Standard modules',
+    render: () => <modulePages.FormModulePage />,
+  },
+  {
+    id: 'module-guifad',
+    title: 'Guifad',
+    section: 'Standard modules',
+    render: () => <modulePages.GuifadModulePage />,
+  },
+  {
     id: 'guifad-engine',
     title: 'Guifad',
     section: 'Guifad',
@@ -820,5 +845,6 @@ export const readPageOf = createPageReader([
   [binding, source('./BindingPages.tsx').default],
   [massEdit, source('./MassEditPages.tsx').default],
   [guifadPages, source('./GuifadPages.tsx').default],
+  [modulePages, source('./ModulePages.tsx').default],
   [forms, source('./FormPages.tsx').default],
 ])
