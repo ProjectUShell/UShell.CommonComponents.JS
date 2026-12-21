@@ -300,6 +300,55 @@ describe('ShellLayout with template', () => {
     expect(container).toBeTruthy()
   })
 
+  it('lets users choose the template only when the product allows it', () => {
+    const show = (allowTemplateChange?: boolean) =>
+      render(
+        <ShellLayout
+          title='Shell'
+          shellMenu={shellMenu()}
+          ciDescription={{ template: 'areas', allowTemplateChange }}
+        >
+          content
+        </ShellLayout>,
+      )
+    show()
+    fireEvent.click(screen.getByLabelText('Settings'))
+    expect(screen.queryByRole('radiogroup', { name: 'Page template' })).toBeNull()
+    cleanup()
+
+    show(true)
+    fireEvent.click(screen.getByLabelText('Settings'))
+    const choice = screen.getByRole('radiogroup', { name: 'Page template' })
+    expect(within(choice).getByRole('radio', { name: 'Areas' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    )
+    fireEvent.click(within(choice).getByRole('radio', { name: 'Menu bar' }))
+    expect(document.querySelector('[data-template]')).toHaveAttribute('data-template', 'menu-bar')
+    cleanup()
+
+    // the choice is kept, but only as long as the product allows it
+    show(true)
+    expect(document.querySelector('[data-template]')).toHaveAttribute('data-template', 'menu-bar')
+    cleanup()
+    show(false)
+    expect(document.querySelector('[data-template]')).toHaveAttribute('data-template', 'areas')
+  })
+
+  it('marks top bar and navigation for the looks', () => {
+    render(<Demo template='two-columns' />)
+    // lists that open inside a region keep the normal colors
+    fireEvent.change(screen.getByRole('combobox', { name: 'Find a page' }), {
+      target: { value: 'abs' },
+    })
+    expect(screen.getByRole('listbox')).toHaveAttribute('data-ushell-scope')
+    expect(screen.getByRole('banner')).toHaveAttribute('data-ushell-region', 'topbar')
+    for (const name of ['Areas', 'Main menu'])
+      expect(
+        screen.getByRole('navigation', { name }).closest('[data-ushell-region]'),
+      ).toHaveAttribute('data-ushell-region', 'nav')
+  })
+
   it('remembers closed folders and hides the choice of the orientation', () => {
     const show = () =>
       render(

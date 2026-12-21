@@ -225,7 +225,8 @@ const Dropdown: React.FC<{
           aria-label='Close dropdown'
         ></button>
       )}
-      <div className=''>
+      {/* a scope: inside a colored top bar or navigation the content keeps the normal colors */}
+      <div className='' data-ushell-scope=''>
         <div
           style={{
             height: undefined,

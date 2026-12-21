@@ -1,6 +1,7 @@
 import React from 'react'
 import SettingsDropdown from './SettingsDropdown'
 import { UShellThemeOptions } from '../../../theming/UShellTheme'
+import { PageTemplate } from '../../../frame/pageTemplates'
 import { LayoutMode, ColorMode, ShellSettings } from '../ShellSettings'
 import { TopBarItem } from '../ShellMenu'
 import Dropdown from '../../../_Atoms/Dropdown'
@@ -15,6 +16,9 @@ const TopBarActions: React.FC<{
   allowThemeCustomizing?: boolean
   effectiveTheme?: UShellThemeOptions
   topBarElements?: TopBarItem[]
+  template?: PageTemplate
+  /** users may choose the page template */
+  setTemplate?: (template: PageTemplate) => void
 }> = ({
   setLayoutMode,
   setColorMode,
@@ -23,6 +27,8 @@ const TopBarActions: React.FC<{
   allowThemeCustomizing = true,
   effectiveTheme,
   topBarElements,
+  template,
+  setTemplate,
 }) => {
   const [dropdownOpen, setDropdownOpen] = React.useState(
     topBarElements ? topBarElements.map(() => false) : [],
@@ -38,7 +44,7 @@ const TopBarActions: React.FC<{
             <button
               type='button'
               className='p-2 font-normal h-auto rounded-sm 
-                hover:bg-topbarHover dark:hover:bg-topbarHoverDark'
+                hover:bg-hover'
               aria-haspopup={e.dropdown ? 'true' : undefined}
               aria-expanded={e.dropdown ? !!dropdownOpen[index] : undefined}
               onClick={
@@ -84,10 +90,12 @@ const TopBarActions: React.FC<{
           updateShellSettings={updateShellSettings}
           allowThemeCustomizing={allowThemeCustomizing}
           effectiveTheme={effectiveTheme}
+          template={template}
+          setTemplate={setTemplate}
           setIsOpen={(o) => setSettingsOpen(o)}
           isOpen={settingsOpen}
           buttonClassName='p-2 font-normal h-auto rounded-sm flex items-center
-                hover:bg-topbarHover dark:hover:bg-topbarHoverDark'
+                hover:bg-hover'
         ></SettingsDropdown>
       </div>
     </div>

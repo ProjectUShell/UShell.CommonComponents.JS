@@ -85,6 +85,8 @@ const MenuSearch: React.FC<{
         <ul
           id={id}
           role='listbox'
+          // a scope: inside a colored top bar the list keeps the normal colors
+          data-ushell-scope=''
           aria-label='Pages'
           className='absolute top-full right-0 z-40 m-0 mt-1 max-h-96 w-72 list-none overflow-auto rounded-panel border border-border bg-surface-raised p-1 text-fg shadow-overlay'
         >

@@ -1,5 +1,6 @@
 import { loadJson, safeGetItem, saveJson } from '../../_Utilities/SafeStorage'
 import { UShellDensity, UShellLook } from '../../theming/UShellTheme'
+import type { PageTemplate } from '../../frame/pageTemplates'
 
 export enum LayoutMode {
   Vertical = 0,
@@ -20,6 +21,8 @@ export interface ShellSettings {
   density?: UShellDensity
   /** user's choice of the primary color (undefined = default of the product / blue) */
   primaryColor?: string
+  /** user's choice of the page template, only used when the product allows it (allowTemplateChange) */
+  template?: PageTemplate
 }
 
 function defaultShellSettings(): ShellSettings {

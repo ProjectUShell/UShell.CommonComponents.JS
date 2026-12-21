@@ -4,6 +4,7 @@ import {
   defaultUShellPrimaryColor,
   getAppliedUShellTheme,
   resolveUShellTheme,
+  ushellLooks,
 } from './UShellTheme'
 
 afterEach(() => {
@@ -79,5 +80,27 @@ describe('resolveUShellTheme', () => {
     expect(t.look).toBe('dense')
     expect(t.primaryColor).toBe('#123456')
     expect(t.colorMode).toBe('dark')
+  })
+})
+
+describe('looks.css', () => {
+  // a look that misses a value would inherit it from the look around it (nested scopes)
+  it('defines every value in every look', async () => {
+    // read like the docs tests do (the type check does not know node)
+    const { readFileSync } = await import('node:fs' as string)
+    const css: string = readFileSync('src/styles/looks.css', 'utf8')
+    const block = (look: string): string => {
+      const start: number = css.indexOf(`[data-ushell-look='${look}'] {`)
+      expect(start, look).toBeGreaterThan(-1)
+      return css.slice(start, css.indexOf('}', start))
+    }
+    const names = (text: string): string[] =>
+      Array.from(text.matchAll(/^\s*(--us[ld]?-[a-z0-9-]+):/gm))
+        .map((m) => m[1])
+        .filter((n) => !n.endsWith('-region'))
+        .sort()
+    const expected: string[] = names(block('business'))
+    expect(expected).toContain('--us-look-heading-font')
+    ushellLooks.forEach((l) => expect(names(block(l.id)), l.id).toEqual(expected))
   })
 })

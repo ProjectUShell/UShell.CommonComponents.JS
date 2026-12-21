@@ -348,6 +348,12 @@ export const entries: DocEntry[] = [
     render: () => <frame.PageTemplatesPage />,
   },
   {
+    id: 'page-template-gallery',
+    title: 'Gallery',
+    section: 'Page templates',
+    render: () => <frame.PageTemplateGalleryPage />,
+  },
+  {
     id: 'card',
     title: 'Card',
     section: 'Layout',

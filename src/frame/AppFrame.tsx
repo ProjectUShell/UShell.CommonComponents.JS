@@ -222,7 +222,10 @@ const AppFrame: React.FC<AppFrameProps> = ({
       >
         Skip to the page
       </a>
-      <header className='flex min-h-12 shrink-0 items-center gap-3 border-0 border-b border-solid border-border bg-topbar px-3 py-1'>
+      <header
+        data-ushell-region='topbar'
+        className='flex min-h-12 shrink-0 items-center gap-3 border-0 border-b border-solid border-border bg-topbar px-3 py-1'
+      >
         {(hasSide || (drawerMode && menu.length > 0)) && (
           <IconButton
             label={isSideOpen ? 'Close the menu' : 'Open the menu'}
@@ -273,6 +276,7 @@ const AppFrame: React.FC<AppFrameProps> = ({
         {hasRail && (
           <div
             ref={railBox}
+            data-ushell-region='nav'
             className='relative flex shrink-0 border-0 border-r border-solid border-border bg-nav'
           >
             <AreaRail
@@ -311,7 +315,10 @@ const AppFrame: React.FC<AppFrameProps> = ({
           </div>
         )}
         {hasSide && menuOpen && (
-          <div className='flex w-64 shrink-0 flex-col border-0 border-r border-solid border-border bg-nav'>
+          <div
+            data-ushell-region='nav'
+            className='flex w-64 shrink-0 flex-col border-0 border-r border-solid border-border bg-nav'
+          >
             {sideMenu}
           </div>
         )}

@@ -1,6 +1,8 @@
 import React, { useState } from 'react'
 import {
   AppFrame,
+  Button,
+  UShellLook,
   AppFrameProps,
   Icon,
   IconButton,
@@ -9,6 +11,7 @@ import {
   PageHeader,
   showToast,
 } from '../../..'
+import { cx } from '../../../controls/controlStyles'
 
 const icon = (name: string) => <Icon name={name} size={16} />
 
@@ -64,28 +67,52 @@ const names: { [id: string]: string } = {
   accounts: 'User accounts',
 }
 
-/** small picture of a template, for overviews */
-export const TemplatePreview: React.FC<{ template: AppFrameProps['template'] }> = ({
-  template,
-}) => (
-  // four times as large and scaled down: the frame is not narrow
+/** small picture of a template, for overviews; large: half size, with some content */
+export const TemplatePreview: React.FC<{
+  template: AppFrameProps['template']
+  look?: UShellLook
+  large?: boolean
+}> = ({ template, look, large }) => (
   <div
     aria-hidden='true'
-    className='relative h-36 overflow-hidden rounded-control border border-border'
+    data-ushell-look={look}
+    className={cx(
+      'relative overflow-hidden rounded-control border border-border bg-canvas',
+      large ? 'h-72' : 'h-36',
+    )}
   >
     <div
       // inert keeps the preview out of the tab order
       {...({ inert: '' } as object)}
-      className='pointer-events-none absolute top-0 left-0 h-[400%] w-[400%] origin-top-left scale-25'
+      className={cx(
+        'pointer-events-none absolute top-0 left-0 origin-top-left',
+        // four or two times as large and scaled down: the frame is not narrow
+        large ? 'h-[200%] w-[200%] scale-50' : 'h-[400%] w-[400%] scale-25',
+      )}
     >
       <AppFrame
         template={template}
         title='Example'
         menu={menu}
         value='orders'
-        options={{ menuSearch: template != 'classic' }}
+        options={{ menuSearch: template != 'classic', breadcrumb: large }}
       >
-        <div className='p-panel text-2xl font-semibold'>Orders</div>
+        <div className='flex flex-col gap-gap p-panel'>
+          <div className='flex items-center justify-between'>
+            <h1 className='m-0 text-2xl font-semibold'>Orders</h1>
+            {large && <Button variant='primary'>New order</Button>}
+          </div>
+          {large && (
+            <div className='flex flex-col gap-gap rounded-panel border border-border bg-surface p-panel shadow-panel'>
+              {['Adler GmbH', 'Berger KG', 'Claus & Sohn'].map((customer, index) => (
+                <div key={customer} className='flex justify-between text-fg-muted'>
+                  <span>{customer}</span>
+                  <span>{(index + 2) * 1250} €</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
       </AppFrame>
     </div>
   </div>

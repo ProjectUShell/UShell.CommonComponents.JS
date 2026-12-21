@@ -50,6 +50,9 @@
   --us-look-control-px: 0.75rem;
   --us-look-input-border-width: 1px;
   --us-look-input-border-bottom-width: 1px;
+  --us-look-heading-font: var(--us-look-font);
+  --us-look-panel-p: 1rem;
+  --us-look-gap: 0.5rem;
 }
 
 /* look 'dense': inspired by IBM Carbon - compact, square, underlined fields */
@@ -93,6 +96,9 @@
   --us-look-control-px: 0.75rem;
   --us-look-input-border-width: 0px;
   --us-look-input-border-bottom-width: 1px;
+  --us-look-heading-font: var(--us-look-font);
+  --us-look-panel-p: 0.75rem;
+  --us-look-gap: 0.5rem;
 }
 
 /* look 'minimal': inspired by Linear - calm, hairlines */
@@ -136,6 +142,9 @@
   --us-look-control-px: 0.625rem;
   --us-look-input-border-width: 1px;
   --us-look-input-border-bottom-width: 1px;
+  --us-look-heading-font: var(--us-look-font);
+  --us-look-panel-p: 1rem;
+  --us-look-gap: 0.5rem;
 }
 
 /* look 'soft': inspired by shadcn/ui - airy, rounded, soft shadows */
@@ -179,6 +188,152 @@
   --us-look-control-px: 0.75rem;
   --us-look-input-border-width: 1px;
   --us-look-input-border-bottom-width: 1px;
+  --us-look-heading-font: var(--us-look-font);
+  --us-look-panel-p: 1.25rem;
+  --us-look-gap: 0.625rem;
+}
+
+/* look 'modern': dark navigation and top bar, large radii */
+[data-ushell-look='modern'] {
+  --usl-canvas: #f4f6f9;
+  --usl-surface: #ffffff;
+  --usl-surface-raised: #ffffff;
+  --usl-surface-sunken: #f1f4f8;
+  --usl-nav: #ffffff;
+  --usl-topbar: #ffffff;
+  --usl-hover: #eef1f6;
+  --usl-selected: #e4e9f0;
+  --usl-border: #e3e8ef;
+  --usl-border-strong: #cbd3df;
+  --usl-input: #ffffff;
+  --usl-input-border: #d5dce6;
+  --usl-fg: #111827;
+  --usl-fg-muted: #4b5563;
+  --usl-fg-subtle: #6b7280;
+  --usd-canvas: #0b0f17;
+  --usd-surface: #131926;
+  --usd-surface-raised: #19202f;
+  --usd-surface-sunken: #0f141e;
+  --usd-nav: #070a10;
+  --usd-topbar: #070a10;
+  --usd-hover: #1d2534;
+  --usd-selected: #252f42;
+  --usd-border: #232c3c;
+  --usd-border-strong: #364257;
+  --usd-input: #131926;
+  --usd-input-border: #364257;
+  --usd-fg: #f3f5f9;
+  --usd-fg-muted: #c3cad6;
+  --usd-fg-subtle: #8b95a7;
+  /* navigation and top bar of the page templates (data-ushell-region) */
+  --usl-region: #111827;
+  --usd-region: #070a10;
+  --us-look-font: Inter, 'Segoe UI Variable Text', system-ui, -apple-system, sans-serif;
+  --us-look-heading-font: var(--us-look-font);
+  --us-look-radius-control: 10px;
+  --us-look-radius-panel: 16px;
+  --us-look-shadow-panel: 0 1px 2px rgb(16 24 40 / 0.05), 0 4px 12px rgb(16 24 40 / 0.06);
+  --us-look-shadow-overlay: 0 12px 32px rgb(16 24 40 / 0.16), 0 2px 6px rgb(16 24 40 / 0.08);
+  --us-look-control-height: 2.25rem;
+  --us-look-control-px: 0.875rem;
+  --us-look-input-border-width: 1px;
+  --us-look-input-border-bottom-width: 1px;
+  --us-look-panel-p: 1.25rem;
+  --us-look-gap: 0.625rem;
+}
+
+/* look 'elegant': warm colors, much space, serif headings */
+[data-ushell-look='elegant'] {
+  --usl-canvas: #f7f4ef;
+  --usl-surface: #fffdf9;
+  --usl-surface-raised: #fffdf9;
+  --usl-surface-sunken: #f3efe8;
+  --usl-nav: #f3efe8;
+  --usl-topbar: #fffdf9;
+  --usl-hover: #eee8df;
+  --usl-selected: #e6dfd3;
+  --usl-border: #e7e0d5;
+  --usl-border-strong: #cfc5b6;
+  --usl-input: #fffdf9;
+  --usl-input-border: #d8cfc1;
+  --usl-fg: #2b2520;
+  --usl-fg-muted: #5c534a;
+  --usl-fg-subtle: #80766b;
+  --usd-canvas: #171513;
+  --usd-surface: #211e1b;
+  --usd-surface-raised: #272320;
+  --usd-surface-sunken: #1c1a17;
+  --usd-nav: #1c1a17;
+  --usd-topbar: #171513;
+  --usd-hover: #2e2a26;
+  --usd-selected: #36312c;
+  --usd-border: #36312c;
+  --usd-border-strong: #4d4640;
+  --usd-input: #211e1b;
+  --usd-input-border: #4d4640;
+  --usd-fg: #f3eee7;
+  --usd-fg-muted: #d3cbc0;
+  --usd-fg-subtle: #a39a8e;
+  --us-look-font: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --us-look-heading-font: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  --us-look-radius-control: 6px;
+  --us-look-radius-panel: 10px;
+  --us-look-shadow-panel: 0 1px 2px rgb(60 40 20 / 0.06), 0 2px 8px rgb(60 40 20 / 0.05);
+  --us-look-shadow-overlay: 0 10px 30px rgb(60 40 20 / 0.14), 0 2px 6px rgb(60 40 20 / 0.06);
+  --us-look-control-height: 2.5rem;
+  --us-look-control-px: 1rem;
+  --us-look-input-border-width: 1px;
+  --us-look-input-border-bottom-width: 1px;
+  --us-look-panel-p: 1.5rem;
+  --us-look-gap: 0.75rem;
+}
+
+/* look 'vivid': top bar in the primary color, tinted navigation */
+[data-ushell-look='vivid'] {
+  --usl-canvas: color-mix(in oklab, var(--ushell-primary) 3%, #f8f9fb);
+  --usl-surface: #ffffff;
+  --usl-surface-raised: #ffffff;
+  --usl-surface-sunken: color-mix(in oklab, var(--ushell-primary) 4%, #f6f7f9);
+  --usl-nav: color-mix(in oklab, var(--ushell-primary) 6%, #ffffff);
+  --usl-topbar: #ffffff;
+  --usl-hover: color-mix(in oklab, var(--ushell-primary) 8%, #f2f3f5);
+  --usl-selected: color-mix(in oklab, var(--ushell-primary) 14%, #eceef1);
+  --usl-border: #e3e6eb;
+  --usl-border-strong: #c9ced6;
+  --usl-input: #ffffff;
+  --usl-input-border: #cfd4dc;
+  --usl-fg: #1a1d23;
+  --usl-fg-muted: #4a505c;
+  --usl-fg-subtle: #6c7380;
+  --usd-canvas: #111318;
+  --usd-surface: #1a1d24;
+  --usd-surface-raised: #20242c;
+  --usd-surface-sunken: #15181e;
+  --usd-nav: color-mix(in oklab, var(--ushell-primary) 10%, #15181e);
+  --usd-topbar: #15181e;
+  --usd-hover: #272b34;
+  --usd-selected: #30353f;
+  --usd-border: #2c3039;
+  --usd-border-strong: #454b57;
+  --usd-input: #1a1d24;
+  --usd-input-border: #454b57;
+  --usd-fg: #f2f4f7;
+  --usd-fg-muted: #c8ccd4;
+  --usd-fg-subtle: #959cab;
+  --usl-region: var(--ushell-primary);
+  --usd-region: color-mix(in oklab, var(--ushell-primary) 62%, black);
+  --us-look-font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --us-look-heading-font: var(--us-look-font);
+  --us-look-radius-control: 8px;
+  --us-look-radius-panel: 12px;
+  --us-look-shadow-panel: 0 1px 3px rgb(0 0 0 / 0.08), 0 1px 2px rgb(0 0 0 / 0.04);
+  --us-look-shadow-overlay: 0 10px 30px rgb(0 0 0 / 0.14), 0 4px 8px rgb(0 0 0 / 0.06);
+  --us-look-control-height: 2.125rem;
+  --us-look-control-px: 0.75rem;
+  --us-look-input-border-width: 1px;
+  --us-look-input-border-bottom-width: 1px;
+  --us-look-panel-p: 1rem;
+  --us-look-gap: 0.5rem;
 }
 
 /* status colors (independent of the look) and the default primary color */
@@ -224,8 +379,8 @@
 [data-ushell-density] {
   --us-control-height: var(--us-look-control-height);
   --us-control-px: var(--us-look-control-px);
-  --us-gap: 0.5rem;
-  --us-panel-p: 1rem;
+  --us-gap: var(--us-look-gap);
+  --us-panel-p: var(--us-look-panel-p);
   --us-text-control: 0.875rem;
 }
 /* compact also inside nested look scopes; an explicit 'normal' inside 'compact' switches back */
@@ -234,15 +389,15 @@
 [data-ushell-density='compact'] [data-ushell-scope] {
   --us-control-height: calc(var(--us-look-control-height) - 0.375rem);
   --us-control-px: calc(var(--us-look-control-px) - 0.25rem);
-  --us-gap: 0.25rem;
-  --us-panel-p: 0.5rem;
+  --us-gap: calc(var(--us-look-gap) / 2);
+  --us-panel-p: calc(var(--us-look-panel-p) / 2);
   --us-text-control: 0.8125rem;
 }
 [data-ushell-density='compact'] [data-ushell-density='normal'] {
   --us-control-height: var(--us-look-control-height);
   --us-control-px: var(--us-look-control-px);
-  --us-gap: 0.5rem;
-  --us-panel-p: 1rem;
+  --us-gap: var(--us-look-gap);
+  --us-panel-p: var(--us-look-panel-p);
   --us-text-control: 0.875rem;
 }
 
@@ -290,6 +445,8 @@
   --us-focus: var(--ushell-primary);
   --us-overlay: rgb(0 0 0 / 0.4);
   --us-font: var(--us-look-font);
+  --us-heading-font: var(--us-look-heading-font);
+  --us-region: var(--usl-region, transparent);
   --us-radius-control: var(--us-look-radius-control);
   --us-radius-panel: var(--us-look-radius-panel);
   --us-shadow-panel: var(--us-look-shadow-panel);
@@ -339,6 +496,7 @@
   --us-primary-text: color-mix(in oklab, var(--ushell-primary) 55%, white);
   --us-focus: color-mix(in oklab, var(--ushell-primary) 70%, white);
   --us-overlay: rgb(0 0 0 / 0.6);
+  --us-region: var(--usd-region, transparent);
 }
 
 /* nested look scopes get their font as well (the root font is set via --font-sans) */
@@ -346,3 +504,44 @@
   font-family: var(--us-font);
 }
 
+/* headings in the font of the look (only 'elegant' differs); classes win (zero specificity) */
+:where(h1, h2, h3) {
+  font-family: var(--us-heading-font);
+}
+
+/* ============ 3. regions of the page templates (AppFrame: data-ushell-region) ============ */
+/*
+ * 'modern' and 'vivid' color navigation and top bar. Inside, the same tokens get the values of a
+ * dark area, so every control there stays readable without knowing about it.
+ */
+[data-ushell-look='modern'] [data-ushell-region],
+[data-ushell-look='vivid'] [data-ushell-region='topbar'] {
+  color-scheme: dark;
+  --us-nav: var(--us-region);
+  --us-topbar: var(--us-region);
+  --us-surface: var(--us-region);
+  --us-surface-raised: color-mix(in oklab, white 8%, var(--us-region));
+  --us-surface-sunken: rgb(255 255 255 / 0.14);
+  --us-hover: rgb(255 255 255 / 0.1);
+  --us-selected: rgb(255 255 255 / 0.16);
+  --us-border: rgb(255 255 255 / 0.12);
+  --us-border-strong: rgb(255 255 255 / 0.24);
+  --us-input: rgb(255 255 255 / 0.08);
+  --us-input-border: rgb(255 255 255 / 0.2);
+  --us-fg: #ffffff;
+  --us-fg-muted: rgb(255 255 255 / 0.82);
+  --us-fg-subtle: rgb(255 255 255 / 0.66);
+  --us-primary-subtle: color-mix(in oklab, var(--ushell-primary) 40%, var(--us-region));
+  --us-primary-subtle-hover: color-mix(in oklab, var(--ushell-primary) 52%, var(--us-region));
+  --us-primary-text: color-mix(in oklab, var(--ushell-primary) 35%, white);
+  --us-focus: color-mix(in oklab, var(--ushell-primary) 45%, white);
+  color: var(--us-fg);
+}
+/* on the primary color itself, the current item is lighter instead of colored */
+[data-ushell-look='vivid'] [data-ushell-region='topbar'] {
+  --us-primary-subtle: rgb(255 255 255 / 0.22);
+  --us-primary-subtle-hover: rgb(255 255 255 / 0.3);
+  --us-primary-text: #ffffff;
+  --us-focus: #ffffff;
+  --us-border: transparent;
+}

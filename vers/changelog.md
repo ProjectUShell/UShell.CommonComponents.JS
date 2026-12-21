@@ -8,6 +8,10 @@ This files contains a version history including all changes relevant for semanti
 
 ## Upcoming Changes
 
+ - New Feature: looks `modern` (dark navigation and top bar, large radii), `elegant` (warm, much space, serif headings) and `vivid` (top bar in the primary color); navigation and top bar of the page templates are marked with `data-ushell-region`, inline popups there keep the normal colors
+ - New Feature: `allowTemplateChange` of the CI description lets users choose the page template in the settings
+ - New Feature: looks define heading font, panel padding and gap (`--us-look-heading-font`, `--us-look-panel-p`, `--us-look-gap`); h1-h3 use the heading font
+ - New Feature: docs: gallery of all page templates in all looks
  - New Feature: page templates `icon-bar` (areas as icons, their menu opens over the page), `two-columns` (areas with name, their menu next to them) and `focus` (only the top bar, menu as drawer); `templateOptions.areaIcons` gives the areas of a portfolio icons
  - New Feature: page templates `classic`, `menu-bar` and `areas` with breadcrumb, menu search, pages of the folder and footer: `AppFrame` for applications without shell, `template` and `templateOptions` of the CI description for `ShellLayout`; without template nothing changes
  - New Feature: on narrow screens the menu of a page template is a drawer

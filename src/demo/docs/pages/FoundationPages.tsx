@@ -184,7 +184,7 @@ export const ThemingPage = () => (
         <p>
           A look changes only token values: colors, radius, shadows, border style, control height
           and font. The bar at the top of this documentation switches the look of the whole page;
-          below, all four side by side.
+          below, all of them side by side. Page templates show them completely, see the gallery.
         </p>
       </Prose>
       <div className='grid grid-cols-1 gap-4 lg:grid-cols-2'>
@@ -248,7 +248,7 @@ applyUShellTheme({ look: 'soft', primaryColor: '#6b3fc7', density: 'compact', co
         rows={[
           {
             name: 'look',
-            type: "'business' | 'dense' | 'minimal' | 'soft'",
+            type: "'business' | 'dense' | 'minimal' | 'soft' | 'modern' | 'elegant' | 'vivid'",
             default: "'business'",
             description: 'Look preset.',
           },

@@ -44,7 +44,7 @@
   --font-sans: var(--us-font);
   --font-serif: ui-serif, Georgia;
   --font-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
-  --font-display: var(--us-font);
+  --font-display: var(--us-heading-font);
 
   --color-canvas: var(--us-canvas);
   --color-surface: var(--us-surface);

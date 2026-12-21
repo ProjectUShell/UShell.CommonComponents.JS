@@ -159,12 +159,17 @@ const ShellLayout: React.FC<{
   const activeShellMenuItems: MenuItem[] = getActiveShellMenuItems()
   const activeShellMenuState: ShellMenuState = getActiveShellMenuState()
 
-  if (isPageTemplate(ciDescription?.template)) {
+  // the product decides the template; users choose another only when it allows that
+  const template =
+    ciDescription?.allowTemplateChange && isPageTemplate(shellSettings.template)
+      ? shellSettings.template
+      : ciDescription?.template
+  if (isPageTemplate(template) && isPageTemplate(ciDescription?.template)) {
     return (
       <div className={shellSettings.colorMode == ColorMode.Dark ? 'dark' : ''}>
         <div className='h-screen w-screen overflow-hidden font-custom text-textone antialiased dark:text-textonedark'>
           <TemplateShellLayout
-            template={ciDescription.template}
+            template={template}
             options={ciDescription.templateOptions}
             title={title}
             shellMenu={shellMenu}
@@ -178,6 +183,12 @@ const ShellLayout: React.FC<{
                 allowThemeCustomizing={ciDescription.allowUserCustomizing !== false}
                 effectiveTheme={effectiveTheme}
                 topBarElements={shellMenu.topBarItems}
+                template={template}
+                setTemplate={
+                  ciDescription.allowTemplateChange
+                    ? (t) => updateShellSettings({ template: t })
+                    : undefined
+                }
               ></TopBarActions>
             }
           >

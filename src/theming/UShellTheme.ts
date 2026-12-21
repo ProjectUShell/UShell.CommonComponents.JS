@@ -6,7 +6,7 @@
 import type { PageTemplate, PageTemplateOptions } from '../frame/pageTemplates'
 
 /** Look presets (only tokens differ: colors, radius, density, shadows, borders, font). */
-export type UShellLook = 'business' | 'dense' | 'minimal' | 'soft'
+export type UShellLook = 'business' | 'dense' | 'minimal' | 'soft' | 'modern' | 'elegant' | 'vivid'
 export type UShellDensity = 'normal' | 'compact'
 export type UShellColorMode = 'light' | 'dark'
 
@@ -19,6 +19,21 @@ export const ushellLooks: { id: UShellLook; label: string; description: string }
   },
   { id: 'minimal', label: 'Minimal', description: 'Few borders, hairlines, quiet colors' },
   { id: 'soft', label: 'Soft', description: 'Airy, rounded corners, soft shadows' },
+  {
+    id: 'modern',
+    label: 'Modern',
+    description: 'Dark navigation and top bar, large radii (fully with page templates)',
+  },
+  {
+    id: 'elegant',
+    label: 'Elegant',
+    description: 'Warm colors, much space, serif headings',
+  },
+  {
+    id: 'vivid',
+    label: 'Vivid',
+    description: 'Top bar in the primary color, tinted navigation (fully with page templates)',
+  },
 ]
 
 /** Proposed primary colors (any CSS color is allowed). */
@@ -56,6 +71,8 @@ export interface UShellCiDescription extends UShellThemeOptions {
   /** structure of the page (see pageTemplates); without it the user chooses vertical or horizontal */
   template?: PageTemplate
   templateOptions?: PageTemplateOptions
+  /** users may choose another page template in the settings; default false */
+  allowTemplateChange?: boolean
 }
 
 const lookIds: string[] = ushellLooks.map((l) => l.id)

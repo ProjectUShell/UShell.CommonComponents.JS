@@ -10,6 +10,7 @@ import {
   ushellPrimaryColors,
   UShellThemeOptions,
 } from '../../../theming/UShellTheme'
+import { PageTemplate, pageTemplates } from '../../../frame/pageTemplates'
 
 const SettingsDropdown: React.FC<{
   /** without it the choice between vertical and horizontal is hidden */
@@ -26,6 +27,10 @@ const SettingsDropdown: React.FC<{
   allowThemeCustomizing?: boolean
   /** look/density/primary color currently in effect (else read from <html>) */
   effectiveTheme?: UShellThemeOptions
+  /** page template in effect */
+  template?: PageTemplate
+  /** without it the choice of the page template is hidden */
+  setTemplate?: (template: PageTemplate) => void
 }> = ({
   setLayoutMode,
   setColorMode,
@@ -36,6 +41,8 @@ const SettingsDropdown: React.FC<{
   updateShellSettings,
   allowThemeCustomizing = true,
   effectiveTheme,
+  template,
+  setTemplate,
 }) => {
   const showTheme: boolean = !!updateShellSettings && allowThemeCustomizing
   // effective values (user choice or product default currently applied to <html>)
@@ -98,6 +105,30 @@ const SettingsDropdown: React.FC<{
                 }
               }}
             ></RadioGroup>
+            {setTemplate && (
+              <fieldset>
+                <legend className='block mb-2 font-semibold'>Page template</legend>
+                <div className='grid grid-cols-2 gap-1' role='radiogroup' aria-label='Page template'>
+                  {pageTemplates.map((t) => (
+                    <button
+                      key={t.id}
+                      type='button'
+                      role='radio'
+                      aria-checked={template == t.id}
+                      title={t.description}
+                      onClick={() => setTemplate(t.id)}
+                      className={`px-2 py-1 text-sm text-left rounded-control border ${
+                        template == t.id
+                          ? 'border-primary bg-primary-subtle text-primary-text'
+                          : 'border-border hover:bg-hover'
+                      }`}
+                    >
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+            )}
             {showTheme && (
               <>
                 <fieldset>

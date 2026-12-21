@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useState } from 'react'
 import {
   Callout,
   CodeBlock,
@@ -11,7 +11,7 @@ import {
   region,
   Section,
 } from '../docsKit'
-import { pageTemplates } from '../../..'
+import { RadioGroup, pageTemplates, PageTemplate, ushellLooks, UShellLook } from '../../..'
 import * as ex from '../examples/FrameExamples'
 import { TemplatePreview } from '../examples/FrameExamples'
 
@@ -29,6 +29,73 @@ const E: React.FC<{ name: Name; title: string; description?: React.ReactNode }> 
     <Example title={title} description={description} layout='column' code={region(raw, name)}>
       <Component />
     </Example>
+  )
+}
+
+export const PageTemplateGalleryPage = () => {
+  const [look, setLook] = useState<UShellLook>('modern')
+  const [template, setTemplate] = useState<PageTemplate>('areas')
+  return (
+    <DocPage
+      title='Gallery'
+      status='new'
+      lead='Every page template in every look. Template and look combine freely.'
+      imports={['AppFrame', 'pageTemplates', 'ushellLooks']}
+    >
+      <Section title='One look, all templates'>
+        <RadioGroup
+          label='Look'
+          orientation='horizontal'
+          value={look}
+          onChange={setLook}
+          options={ushellLooks.map((l) => ({ value: l.id, label: l.label }))}
+        />
+        <p className='m-0 text-fg-muted'>{ushellLooks.find((l) => l.id == look)?.description}</p>
+        <div className='grid grid-cols-1 gap-4 lg:grid-cols-2'>
+          {pageTemplates.map((t) => (
+            <figure key={t.id} className='m-0 flex flex-col gap-1'>
+              <TemplatePreview template={t.id} look={look} large />
+              <figcaption className='text-sm font-semibold'>{t.label}</figcaption>
+            </figure>
+          ))}
+        </div>
+      </Section>
+      <Section title='One template, all looks'>
+        <RadioGroup
+          label='Page template'
+          orientation='horizontal'
+          value={template}
+          onChange={setTemplate}
+          options={pageTemplates.map((t) => ({ value: t.id, label: t.label }))}
+        />
+        <div className='grid grid-cols-1 gap-4 lg:grid-cols-2'>
+          {ushellLooks.map((l) => (
+            <figure key={l.id} className='m-0 flex flex-col gap-1'>
+              <TemplatePreview template={template} look={l.id} large />
+              <figcaption className='text-sm'>
+                <span className='font-semibold'>{l.label}</span>
+                <span className='text-fg-muted'> - {l.description}</span>
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+      </Section>
+      <Section title='In the shell'>
+        <CodeBlock
+          code={`{
+  "template": "areas",
+  "look": "modern",
+  "allowTemplateChange": true
+}`}
+        />
+        <p className='m-0'>
+          With <InlineCode>allowTemplateChange</InlineCode> users choose the page template in the
+          settings, the look as before unless <InlineCode>allowUserCustomizing</InlineCode> is
+          false. The colored navigation of modern and vivid needs a page template; the former
+          layouts get only their colors and radii.
+        </p>
+      </Section>
+    </DocPage>
   )
 }
 
