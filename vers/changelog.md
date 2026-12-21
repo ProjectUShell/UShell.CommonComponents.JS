@@ -8,6 +8,9 @@ This files contains a version history including all changes relevant for semanti
 
 ## Upcoming Changes
 
+ - New Feature: page templates `classic`, `menu-bar` and `areas` with breadcrumb, menu search, pages of the folder and footer: `AppFrame` for applications without shell, `template` and `templateOptions` of the CI description for `ShellLayout`; without template nothing changes
+ - New Feature: on narrow screens the menu of a page template is a drawer
+ - New Feature: `MenuSearch` finds pages of a menu; `NavMenu`: `overflow` moves entries without space into a menu "More"
  - New Feature: standard modules `start-page` (tiles that start commands or open addresses, with the number of records), `text` (Markdown from the module description or a file) and `web-page` (another application in a frame with chosen rights)
  - New Feature: `Markdown` shows formatted text without HTML, links can start commands
  - New Feature: the parameter descriptions of the standard modules know commands, addresses and Markdown

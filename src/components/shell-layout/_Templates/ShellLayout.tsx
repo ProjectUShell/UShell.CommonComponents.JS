@@ -2,6 +2,9 @@ import React, { useEffect, useMemo, useState } from 'react'
 import TopBar, { TopBarTab } from '../_Organisms/TopBar'
 import VerticalShellLayout from './VerticalShellLayout'
 import HorizontalShellLayout from './HorizontalShellLayout'
+import TemplateShellLayout from './TemplateShellLayout'
+import TopBarActions from '../_Molecules/TopBarActions'
+import { isPageTemplate } from '../../../frame/pageTemplates'
 import {
   ColorMode,
   LayoutMode,
@@ -155,6 +158,35 @@ const ShellLayout: React.FC<{
   // outside of this component via activateItem/saveShellMenuState and must be picked up on re-render)
   const activeShellMenuItems: MenuItem[] = getActiveShellMenuItems()
   const activeShellMenuState: ShellMenuState = getActiveShellMenuState()
+
+  if (isPageTemplate(ciDescription?.template)) {
+    return (
+      <div className={shellSettings.colorMode == ColorMode.Dark ? 'dark' : ''}>
+        <div className='h-screen w-screen overflow-hidden font-custom text-textone antialiased dark:text-textonedark'>
+          <TemplateShellLayout
+            template={ciDescription.template}
+            options={ciDescription.templateOptions}
+            title={title}
+            shellMenu={shellMenu}
+            shellMenuState={activeShellMenuState}
+            onMenuChange={setActiveMenuItemsKey}
+            actions={
+              <TopBarActions
+                setColorMode={setColorMode}
+                shellSettings={shellSettings}
+                updateShellSettings={updateShellSettings}
+                allowThemeCustomizing={ciDescription.allowUserCustomizing !== false}
+                effectiveTheme={effectiveTheme}
+                topBarElements={shellMenu.topBarItems}
+              ></TopBarActions>
+            }
+          >
+            {children}
+          </TemplateShellLayout>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className={shellSettings.colorMode == ColorMode.Dark ? 'dark' : ''}>

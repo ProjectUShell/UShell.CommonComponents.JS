@@ -12,7 +12,8 @@ import {
 } from '../../../theming/UShellTheme'
 
 const SettingsDropdown: React.FC<{
-  setLayoutMode: (layoutMode: LayoutMode) => void
+  /** without it the choice between vertical and horizontal is hidden */
+  setLayoutMode?: (layoutMode: LayoutMode) => void
   setColorMode: (colorMode: ColorMode) => void
   shellSettings: ShellSettings
   isOpen: boolean
@@ -63,22 +64,24 @@ const SettingsDropdown: React.FC<{
             className='bg-surface-raised text-fg shadow-overlay p-3 rounded-panel border border-border mt-2
               w-72 flex flex-col gap-4'
           >
-            <RadioGroup
-              value={shellSettings.layoutMode}
-              key={0}
-              labelText='Layout Mode'
-              options={[<div key={1}>Vertical</div>, <div key={2}>Horizontal</div>]}
-              onChange={(index) => {
-                switch (index) {
-                  case 0:
-                    setLayoutMode(LayoutMode.Vertical)
-                    break
-                  case 1:
-                    setLayoutMode(LayoutMode.Horizontal)
-                    break
-                }
-              }}
-            ></RadioGroup>
+            {setLayoutMode && (
+              <RadioGroup
+                value={shellSettings.layoutMode}
+                key={0}
+                labelText='Layout Mode'
+                options={[<div key={1}>Vertical</div>, <div key={2}>Horizontal</div>]}
+                onChange={(index) => {
+                  switch (index) {
+                    case 0:
+                      setLayoutMode(LayoutMode.Vertical)
+                      break
+                    case 1:
+                      setLayoutMode(LayoutMode.Horizontal)
+                      break
+                  }
+                }}
+              ></RadioGroup>
+            )}
             <RadioGroup
               labelText='Color Mode'
               value={shellSettings.colorMode}

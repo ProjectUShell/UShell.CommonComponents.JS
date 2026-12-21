@@ -330,6 +330,24 @@ export const NavMenuVertical = () => {
 }
 // #endregion
 
+// #region NavMenuOverflow
+export const NavMenuOverflow = () => (
+  <div className='flex w-96 rounded-panel border border-border bg-surface p-1'>
+    <NavMenu
+      aria-label='Areas'
+      orientation='horizontal'
+      overflow
+      className='min-w-0 flex-1'
+      defaultValue='sales'
+      items={['Sales', 'Purchasing', 'Production', 'Warehouse', 'Accounting'].map((label) => ({
+        id: label.toLowerCase(),
+        label,
+      }))}
+    />
+  </div>
+)
+// #endregion
+
 // #region NavMenuFlat
 export const NavMenuFlat = () => (
   <div className='w-56 rounded-panel border border-border bg-surface p-2'>

@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react'
+import React, { useLayoutEffect, useRef, useState } from 'react'
 import Icon from '../icons/Icon'
 import { cx } from './controlStyles'
 import Popover from './Popover'
@@ -29,6 +29,10 @@ export interface NavMenuProps {
   /** called when an item is activated (also for not selectable ones) */
   onSelect?: (id: string, item: NavMenuItem) => void
   orientation?: 'vertical' | 'horizontal'
+  /** horizontal: entries without space move into a last menu; needs a width from outside (flex-1) */
+  overflow?: boolean
+  /** default 'More' */
+  overflowLabel?: string
   /** ids of the expanded folders (controlled) */
   expanded?: string[]
   defaultExpanded?: string[]
@@ -289,7 +293,47 @@ const VerticalNavMenu: React.FC<NavMenuProps> = (props) => {
 const HorizontalNavMenu: React.FC<NavMenuProps> = (props) => {
   const { items, className } = props
   const { value, activate } = useNavState(props)
-  const top: NavMenuItem[] = items.filter((i) => !i.disabled)
+  const rootRef = useRef<HTMLElement>(null)
+  const measureRef = useRef<HTMLUListElement>(null)
+  const [fitting, setFitting] = useState<number>(items.length)
+  // every entry is measured in an invisible row
+  useLayoutEffect(() => {
+    const root = rootRef.current
+    const measure = measureRef.current
+    if (!props.overflow || !root || !measure || typeof ResizeObserver == 'undefined') {
+      setFitting(items.length)
+      return
+    }
+    const compute = () => {
+      const widths: number[] = Array.from(measure.children).map(
+        (e) => e.getBoundingClientRect().width + 2,
+      )
+      const more: number = widths.pop() ?? 0
+      const available: number = root.clientWidth
+      let used = 0
+      let count = 0
+      while (count < widths.length) {
+        used += widths[count]
+        if (used + (count < widths.length - 1 ? more : 0) > available) break
+        count++
+      }
+      // an entry that only does not fit next to "More" fits when it is the last one
+      setFitting(widths.reduce((s, w) => s + w, 0) <= available ? widths.length : count)
+    }
+    compute()
+    const observer = new ResizeObserver(compute)
+    observer.observe(root)
+    observer.observe(measure)
+    return () => observer.disconnect()
+  }, [items, props.overflow])
+  const moreItem: NavMenuItem = {
+    id: '__more',
+    label: props.overflowLabel ?? 'More',
+    children: items.slice(fitting),
+  }
+  const shown: NavMenuItem[] =
+    props.overflow && fitting < items.length ? [...items.slice(0, fitting), moreItem] : items
+  const top: NavMenuItem[] = shown.filter((i) => !i.disabled)
   const refs = useRef<{ [id: string]: HTMLElement | null }>({})
   const [openId, setOpenId] = useState<string | null>(null)
 
@@ -307,9 +351,27 @@ const HorizontalNavMenu: React.FC<NavMenuProps> = (props) => {
   }
 
   return (
-    <nav aria-label={props['aria-label']} className={cx('UShell_NavMenu select-none', className)}>
+    <nav
+      ref={rootRef}
+      aria-label={props['aria-label']}
+      className={cx('UShell_NavMenu select-none', props.overflow && 'relative', className)}
+    >
+      {props.overflow && (
+        <div aria-hidden='true' className='invisible absolute inset-0 h-0 overflow-hidden'>
+          <ul ref={measureRef} className='m-0 flex w-max list-none gap-0.5 p-0'>
+            {[...items, moreItem].map((item) => (
+              // as wide as the current entry (bold)
+              <li key={item.id} className={cx(itemBaseClassName, 'w-auto px-3 font-semibold')}>
+                {item.icon && <span className='flex shrink-0 items-center'>{item.icon}</span>}
+                <span className='whitespace-nowrap'>{item.label}</span>
+                {!!item.children && item.children.length > 0 && <Chevron down></Chevron>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <ul className='m-0 flex list-none items-center gap-0.5 p-0'>
-        {items.map((item) => {
+        {shown.map((item) => {
           const hasChildren: boolean = !!item.children && item.children.length > 0
           const current: boolean = value === item.id || containsId(item.children, value)
           const buttonClassName: string = cx(

@@ -21,6 +21,7 @@ import * as imports from './pages/ImportPages'
 import * as binding from './pages/BindingPages'
 import * as massEdit from './pages/MassEditPages'
 import * as guifadPages from './pages/GuifadPages'
+import * as frame from './pages/FramePages'
 import * as markdown from './pages/MarkdownPage'
 import * as modulePages from './pages/ModulePages'
 import * as forms from './pages/FormPages'
@@ -340,6 +341,12 @@ export const entries: DocEntry[] = [
     render: () => <nav.PaginationPage />,
   },
 
+  {
+    id: 'page-templates',
+    title: 'Page templates',
+    section: 'Layout',
+    render: () => <frame.PageTemplatesPage />,
+  },
   {
     id: 'card',
     title: 'Card',

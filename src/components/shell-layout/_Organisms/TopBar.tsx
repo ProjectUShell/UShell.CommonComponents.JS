@@ -1,16 +1,10 @@
 import React from 'react'
 import Icon from '../../../icons/Icon'
-import SettingsDropdown from '../_Molecules/SettingsDropdown'
+import TopBarActions from '../_Molecules/TopBarActions'
 import { UShellThemeOptions } from '../../../theming/UShellTheme'
 import { LayoutMode, ColorMode, ShellSettings } from '../ShellSettings'
 import { TopBarItem } from '../ShellMenu'
-import TabControl from '../../../_Organisms/TabControl'
 import TopBarTabs from '../_Molecules/TopBarTabs'
-import { Logger } from '../../../[Move2Logging]/Logger'
-import ArrowUpDownIcon from '../../../_Icons/ArrowUpDownIcon'
-import DataBaseIcon from '../../../_Icons/DataBaseIcon'
-import CogWheelIcon from '../_Icons/CogWheelIcon'
-import Dropdown from '../../../_Atoms/Dropdown'
 
 export class TopBarTab {
   label: string = ''
@@ -47,11 +41,6 @@ const TopBar: React.FC<{
   tabItems,
   initialActiveTabIndex,
 }) => {
-  const [dropdownOpen, setDropdownOpen] = React.useState(
-    topBarElements ? topBarElements.map(() => false) : [],
-  )
-  const [settingsOpen, setSettingsOpen] = React.useState(false)
-
   return (
     <header
       style={{ borderBottomWidth: shellSettings.colorMode == ColorMode.Dark ? '1px' : '1px' }}
@@ -78,67 +67,15 @@ const TopBar: React.FC<{
 
         <div className='Search'></div>
 
-        <div className='flex items-center gap-1 justify-between py-1'>
-          {topBarElements &&
-            topBarElements!.map((e: TopBarItem, index: number) => (
-              <div className='items-center flex flex-row' key={index} id={e.id}>
-                {/* the dropdown is rendered next to the button (not inside it): its content may contain buttons */}
-                <button
-                  type='button'
-                  className='p-2 font-normal h-auto rounded-sm 
-                hover:bg-topbarHover dark:hover:bg-topbarHoverDark'
-                  aria-haspopup={e.dropdown ? 'true' : undefined}
-                  aria-expanded={e.dropdown ? !!dropdownOpen[index] : undefined}
-                  onClick={
-                    e.dropdown
-                      ? () => {
-                          const newDropdownOpen = [...dropdownOpen]
-                          newDropdownOpen[index] = !dropdownOpen[index]
-                          setDropdownOpen(newDropdownOpen)
-                        }
-                      : e.command
-                  }
-                >
-                  <div className='flex items-center'>{e.icon}</div>
-                </button>
-                {e.dropdown && dropdownOpen[index] && (
-                  <Dropdown
-                    refId={e.id}
-                    setIsOpen={() => {
-                      const newDropdownOpen = [...dropdownOpen]
-                      newDropdownOpen[index] = false
-                      setDropdownOpen(newDropdownOpen)
-                    }}
-                  >
-                    {/* a click inside the dropdown closes it (as before, when the click bubbled to the button) */}
-                    <div
-                      onClick={() => {
-                        const newDropdownOpen = [...dropdownOpen]
-                        newDropdownOpen[index] = false
-                        setDropdownOpen(newDropdownOpen)
-                      }}
-                    >
-                      {e.dropdown}
-                    </div>
-                  </Dropdown>
-                )}
-              </div>
-            ))}
-          <div className='items-center flex flex-row'>
-            <SettingsDropdown
-              shellSettings={shellSettings}
-              setLayoutMode={setLayoutMode}
-              setColorMode={setColorMode}
-              updateShellSettings={updateShellSettings}
-              allowThemeCustomizing={allowThemeCustomizing}
-              effectiveTheme={effectiveTheme}
-              setIsOpen={(o) => setSettingsOpen(o)}
-              isOpen={settingsOpen}
-              buttonClassName='p-2 font-normal h-auto rounded-sm flex items-center
-                hover:bg-topbarHover dark:hover:bg-topbarHoverDark'
-            ></SettingsDropdown>
-          </div>
-        </div>
+        <TopBarActions
+          setLayoutMode={setLayoutMode}
+          setColorMode={setColorMode}
+          shellSettings={shellSettings}
+          updateShellSettings={updateShellSettings}
+          allowThemeCustomizing={allowThemeCustomizing}
+          effectiveTheme={effectiveTheme}
+          topBarElements={topBarElements}
+        ></TopBarActions>
       </div>
     </header>
   )

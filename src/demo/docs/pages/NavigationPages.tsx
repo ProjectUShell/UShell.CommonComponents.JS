@@ -194,6 +194,11 @@ export const NavMenuPage = () => (
         title='Horizontal'
         description="orientation='horizontal' - items with children open a dropdown."
       />
+      <E
+        name='NavMenuOverflow'
+        title='Horizontal with little space'
+        description='overflow - what does not fit moves into the menu "More" (overflowLabel).'
+      />
     </Section>
     <Section title='Props'>
       <PropsTable
@@ -219,6 +224,12 @@ export const NavMenuPage = () => (
             type: "'vertical' | 'horizontal'",
             default: "'vertical'",
             description: '',
+          },
+          {
+            name: 'overflow / overflowLabel',
+            type: 'boolean / string',
+            default: "false / 'More'",
+            description: 'Horizontal: entries without space move into a last menu.',
           },
           {
             name: 'expanded / defaultExpanded / onExpandedChange',

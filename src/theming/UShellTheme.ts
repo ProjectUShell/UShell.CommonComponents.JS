@@ -3,6 +3,8 @@
  * The values are CSS variables / attributes defined in src/styles/theme.css; nothing is rebuilt.
  */
 
+import type { PageTemplate, PageTemplateOptions } from '../frame/pageTemplates'
+
 /** Look presets (only tokens differ: colors, radius, density, shadows, borders, font). */
 export type UShellLook = 'business' | 'dense' | 'minimal' | 'soft'
 export type UShellDensity = 'normal' | 'compact'
@@ -51,6 +53,9 @@ export interface UShellCiDescription extends UShellThemeOptions {
   allowUserCustomizing?: boolean
   logoUrlLight?: string
   logoUrlDark?: string
+  /** structure of the page (see pageTemplates); without it the user chooses vertical or horizontal */
+  template?: PageTemplate
+  templateOptions?: PageTemplateOptions
 }
 
 const lookIds: string[] = ushellLooks.map((l) => l.id)
