@@ -12,7 +12,10 @@ import { StandardModule } from './moduleDescription'
 import { findModule, registerModules } from './registry'
 import { reportsModule } from './ReportsModule'
 import { importModule } from './ImportModule'
+import { startPageModule } from './StartPageModule'
 import { tableModule } from './TableModule'
+import { textModule } from './TextModule'
+import { webPageModule } from './WebPageModule'
 import { wizardModule } from './WizardModule'
 import { timelineModule } from './TimelineModule'
 
@@ -33,6 +36,9 @@ export const standardModules: StandardModule[] = registerModules([
   importModule,
   documentsModule,
   filesModule,
+  startPageModule,
+  textModule,
+  webPageModule,
 ])
 
 /** the module of a `widgetClass`, also by its older names; upper and lower case do not matter */

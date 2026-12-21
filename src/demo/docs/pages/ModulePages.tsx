@@ -1060,3 +1060,136 @@ export const FilesModulePage = () => (
     <Reference module={findStandardModule('files')!} />
   </DocPage>
 )
+
+export const TextModulePage = () => (
+  <DocPage
+    title='Text'
+    lead='Instructions, notes and news, written in Markdown.'
+    imports={['TextModule']}
+  >
+    <Section title='Where the text comes from'>
+      <E
+        name='textBasic'
+        title='In the module description'
+        description='As list of lines, easier to read in JSON.'
+        height={420}
+      />
+      <E name='textOneText' title='One text' height={180} />
+      <E
+        name='textFile'
+        title='From a file'
+        description='Relative to the folder of the module.json. Links and images start at the folder of the file.'
+        height={460}
+      />
+    </Section>
+    <Section title='Display'>
+      <E
+        name='textContents'
+        title='List of the headings'
+        description='Hidden on narrow screens.'
+        height={420}
+      />
+      <E name='textFull' title='Full width and heading' height={220} />
+    </Section>
+    <Section title='Commands'>
+      <E
+        name='textCommands'
+        title='Links that start commands'
+        description='command:<key>?name=value; the command reads the values with commandArgs://name.'
+        height={320}
+      />
+    </Section>
+    <Prose>
+      <p>
+        What can be written: <a href='#/markdown'>Markdown</a>.
+      </p>
+    </Prose>
+    <Reference module={findStandardModule('text')!} />
+  </DocPage>
+)
+
+export const WebPageModulePage = () => (
+  <DocPage
+    title='Web page'
+    lead='Another application or page inside of the own one.'
+    imports={['WebPageModule']}
+  >
+    <Section title='Address'>
+      <E name='webPageBasic' title='A page' height={260} />
+      <E
+        name='webPageValues'
+        title='With values'
+        description='A double click opens the customer in the other application. The values are encoded.'
+        height={360}
+      />
+    </Section>
+    <Section title='Display'>
+      <E name='webPageToolbar' title='Toolbar and heading' height={300} />
+    </Section>
+    <Section title='What the page may do'>
+      <E
+        name='webPagePermissions'
+        title='Without scripts'
+        description='The button does nothing.'
+        height={260}
+      />
+      <Callout tone='warning' title='When the frame stays empty'>
+        The other side decides whether it may be shown in a frame. It has to allow the address of
+        the application: with <InlineCode>Content-Security-Policy: frame-ancestors</InlineCode> and
+        without <InlineCode>X-Frame-Options</InlineCode>. The browser does not tell the reason, only
+        its console does. No token is passed on; the page signs the user in itself.
+      </Callout>
+    </Section>
+    <Guidelines
+      dos={['Use it for existing applications you cannot change.']}
+      donts={[
+        'No own pages in frames: a widget knows look, language, token and commands of the application.',
+      ]}
+    />
+    <Reference module={findStandardModule('web-page')!} />
+  </DocPage>
+)
+
+export const StartPageModulePage = () => (
+  <DocPage
+    title='Start page'
+    lead='Tiles that lead to the important places.'
+    imports={['StartPageModule']}
+  >
+    <Section title='Tiles'>
+      <E
+        name='startPageBasic'
+        title='Commands and addresses'
+        description='Commands without example only show their key here.'
+        height={260}
+      />
+      <E name='startPageGroups' title='Groups' height={320} />
+      <E
+        name='startPageCounts'
+        title='Number of records'
+        description='The command gets the filter and shows exactly these records. Counted again as soon as a module saves a record.'
+        height={340}
+      />
+    </Section>
+    <Section title='Display'>
+      <E name='startPageTexts' title='Heading and description' height={300} />
+      <E name='startPageSmall' title='Small' height={220} />
+      <E name='startPageLarge' title='Large' height={340} />
+    </Section>
+    <Section title='More than tiles'>
+      <E
+        name='startPageDashboard'
+        title='Tiles and news in a dashboard'
+        description='Every standard module can be a card.'
+        height={420}
+      />
+    </Section>
+    <Prose>
+      <p>
+        To start with this page, name its workspace in <InlineCode>landingWorkspaceName</InlineCode>{' '}
+        of the portfolio.
+      </p>
+    </Prose>
+    <Reference module={findStandardModule('start-page')!} />
+  </DocPage>
+)

@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Another application</title>
+    <style>
+      body { font-family: sans-serif; margin: 24px; color: #222; }
+      input, button { font: inherit; padding: 4px 8px; }
+    </style>
+  </head>
+  <body>
+    <h1>Another application</h1>
+    <p>Customer: <strong id="customer">none</strong></p>
+    <p><button id="count">Clicked 0 times</button></p>
+    <script>
+      const id = new URLSearchParams(location.search).get('customer')
+      if (id) document.getElementById('customer').textContent = id
+      let n = 0
+      const button = document.getElementById('count')
+      button.onclick = () => (button.textContent = `Clicked ${++n} times`)
+    </script>
+  </body>
+</html>

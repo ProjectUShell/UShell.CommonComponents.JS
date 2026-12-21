@@ -8,6 +8,9 @@ This files contains a version history including all changes relevant for semanti
 
 ## Upcoming Changes
 
+ - New Feature: standard modules `start-page` (tiles that start commands or open addresses, with the number of records), `text` (Markdown from the module description or a file) and `web-page` (another application in a frame with chosen rights)
+ - New Feature: `Markdown` shows formatted text without HTML, links can start commands
+ - New Feature: the parameter descriptions of the standard modules know commands, addresses and Markdown
  - New Feature: standard modules `wizard` (record step by step, steps depending on values, continues where the user stopped), `import` (CSV, Excel, copied cells), `documents` (files of a record, also as detail of `list-detail`) and `files` (file explorer)
  - New Feature: `documents` and `files` get their service by name (`fileService`) from `services` of the module description
  - New Feature: `DataSourceDocuments`: `filter` and `chooseCategory`

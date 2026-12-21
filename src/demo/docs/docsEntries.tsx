@@ -21,6 +21,7 @@ import * as imports from './pages/ImportPages'
 import * as binding from './pages/BindingPages'
 import * as massEdit from './pages/MassEditPages'
 import * as guifadPages from './pages/GuifadPages'
+import * as markdown from './pages/MarkdownPage'
 import * as modulePages from './pages/ModulePages'
 import * as forms from './pages/FormPages'
 import AccordionDoc from '../AccordionDoc'
@@ -344,6 +345,12 @@ export const entries: DocEntry[] = [
     title: 'Card',
     section: 'Layout',
     render: () => <layout.CardPage />,
+  },
+  {
+    id: 'markdown',
+    title: 'Markdown',
+    section: 'Layout',
+    render: () => <markdown.MarkdownPage />,
   },
   {
     id: 'toolbar',
@@ -705,6 +712,24 @@ export const entries: DocEntry[] = [
     title: 'File explorer',
     section: 'Standard modules',
     render: () => <modulePages.FilesModulePage />,
+  },
+  {
+    id: 'module-start-page',
+    title: 'Start page',
+    section: 'Standard modules',
+    render: () => <modulePages.StartPageModulePage />,
+  },
+  {
+    id: 'module-text',
+    title: 'Text',
+    section: 'Standard modules',
+    render: () => <modulePages.TextModulePage />,
+  },
+  {
+    id: 'module-web-page',
+    title: 'Web page',
+    section: 'Standard modules',
+    render: () => <modulePages.WebPageModulePage />,
   },
   {
     id: 'guifad-engine',

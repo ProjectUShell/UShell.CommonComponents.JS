@@ -915,3 +915,215 @@ export const filesNoPreview = files({ preview: 'none' })
 export const filesPlain = files({ showSearch: false, showViewSwitch: false })
 export const filesRules = files({ accept: '.pdf,.txt', maxSizeMb: 10 })
 export const filesReadOnly = files({ readOnly: true })
+
+// ---------------------------------------------------------------- text
+const messageCommand = {
+  uniqueCommandKey: 'crm.new-customer',
+  commandType: 'start-usecase',
+  targetUsecaseKey: 'crm.customer',
+  initUnitOfWork: { mapDynamic: [{ use: 'commandArgs://name', for: 'defaultValues.Name' }] },
+}
+const customerForm = {
+  usecaseKey: 'crm.customer',
+  title: 'New customer',
+  widgetClass: 'form',
+  unitOfWorkDefaults: { entityName: 'Customer' },
+}
+const content = (widgetClass: string, parameters: any): ModuleDemoDescription => ({
+  usecases: [
+    { usecaseKey: 'crm.start', title: 'Start', widgetClass, unitOfWorkDefaults: parameters },
+  ],
+})
+const helpText = [
+  '# Welcome',
+  '',
+  'The sales department works with **customers** and their *orders*.',
+  '',
+  '## Discounts',
+  '',
+  '| Turnover | Discount |',
+  '|---------:|---------:|',
+  '| 1,000 | 2 % |',
+  '| 5,000 | 3 % |',
+  '',
+  '## Every morning',
+  '',
+  '1. Look at the open orders',
+  '2. Call the customers of yesterday',
+]
+export const textBasic = content('text', { text: helpText })
+export const textOneText = content('text', { text: '**One text**\n\n- with\n- line breaks' })
+export const textFile = content('text', { url: 'help/start.md' })
+export const textContents = content('text', { text: helpText, showContents: true })
+export const textFull = content('text', {
+  title: 'Terms',
+  width: 'full',
+  text: 'Our terms apply to all orders. '.repeat(14),
+})
+export const textCommands: ModuleDemoDescription = {
+  usecases: [
+    {
+      usecaseKey: 'crm.start',
+      title: 'Start',
+      widgetClass: 'text',
+      unitOfWorkDefaults: {
+        text: [
+          'Start with a [new customer](command:crm.new-customer).',
+          '',
+          'Values are possible: [customer "Test"](command:crm.new-customer?name=Test).',
+        ],
+      },
+    },
+    customerForm,
+  ],
+  commands: [messageCommand],
+}
+
+// ---------------------------------------------------------------- web page
+export const webPageBasic = content('web-page', { url: 'help/page.html' })
+export const webPageToolbar = content('web-page', {
+  title: 'Another application',
+  url: 'help/page.html',
+  showToolbar: true,
+})
+export const webPagePermissions = content('web-page', {
+  url: 'help/page.html',
+  permissions: ['forms'],
+})
+export const webPageValues: ModuleDemoDescription = {
+  usecases: [
+    {
+      usecaseKey: 'crm.customers',
+      title: 'Customers',
+      widgetClass: 'table',
+      unitOfWorkDefaults: {
+        entityName: 'Customer',
+        events: { recordOpened: 'crm.show-in-other-application' },
+      },
+    },
+    {
+      usecaseKey: 'crm.customer-page',
+      title: '{recordLabel}',
+      widgetClass: 'web-page',
+      unitOfWorkDefaults: { url: 'help/page.html?customer={recordKey}' },
+    },
+  ],
+  commands: [
+    {
+      uniqueCommandKey: 'crm.show-in-other-application',
+      commandType: 'start-usecase',
+      targetUsecaseKey: 'crm.customer-page',
+      initUnitOfWork: {
+        mapDynamic: [
+          { use: 'commandArgs://key', for: 'recordKey' },
+          { use: 'commandArgs://label', for: 'recordLabel' },
+        ],
+      },
+    },
+  ],
+}
+
+// ---------------------------------------------------------------- start page
+const tiles = [
+  {
+    title: 'New customer',
+    description: 'Address and contact',
+    icon: 'user-plus',
+    command: 'crm.new-customer',
+  },
+  { title: 'Orders', description: 'Search and edit', icon: 'file-text', command: 'crm.orders' },
+  { title: 'Reports', icon: 'chart-bar', command: 'crm.reports' },
+  { title: 'Handbook', description: 'New browser tab', icon: 'globe', url: 'help/start.md' },
+]
+const startPage = (parameters: any): ModuleDemoDescription => ({
+  usecases: [
+    {
+      usecaseKey: 'crm.start',
+      title: 'Start',
+      widgetClass: 'start-page',
+      unitOfWorkDefaults: { tiles, ...parameters },
+    },
+    customerForm,
+  ],
+  commands: [messageCommand],
+})
+export const startPageBasic = startPage({})
+export const startPageTexts = startPage({
+  title: 'Good to see you',
+  description: 'Choose what you want to do.',
+})
+export const startPageGroups = startPage({
+  tiles: tiles.map((t, i) => ({ ...t, group: i < 2 ? 'Every day' : 'Now and then' })),
+})
+const countTiles = [
+  {
+    title: 'Active customers',
+    icon: 'users',
+    command: 'crm.show-records',
+    entityName: 'Customer',
+    fixedValues: { Active: true },
+  },
+  {
+    title: 'Large orders',
+    description: 'From 500',
+    icon: 'file-text',
+    command: 'crm.show-records',
+    entityName: 'Order',
+    filter: {
+      matchAll: true,
+      predicates: [{ fieldName: 'Total', operator: '>=', valueSerialized: '500' }],
+    },
+  },
+]
+export const startPageCounts: ModuleDemoDescription = {
+  usecases: [
+    {
+      usecaseKey: 'crm.start',
+      title: 'Start',
+      widgetClass: 'start-page',
+      unitOfWorkDefaults: { tiles: countTiles },
+    },
+    {
+      usecaseKey: 'crm.records',
+      title: '{origin}',
+      widgetClass: 'table',
+      unitOfWorkDefaults: {},
+    },
+  ],
+  commands: [
+    {
+      uniqueCommandKey: 'crm.show-records',
+      commandType: 'start-usecase',
+      targetUsecaseKey: 'crm.records',
+      initUnitOfWork: {
+        mapDynamic: [
+          { use: 'commandArgs://entityName', for: 'entityName' },
+          { use: 'commandArgs://filter', for: 'filter' },
+          { use: 'commandArgs://label', for: 'origin' },
+        ],
+      },
+    },
+  ],
+}
+export const startPageSmall = startPage({ size: 'small' })
+export const startPageLarge = startPage({ size: 'large' })
+export const startPageDashboard: ModuleDemoDescription = content('dashboard', {
+  customizable: false,
+  refreshButton: false,
+  cards: [
+    {
+      id: 'news',
+      title: 'News',
+      widgetClass: 'text',
+      width: 6,
+      unitOfWorkDefaults: { text: '**Monday:** inventory\n\n**Tuesday:** new prices' },
+    },
+    {
+      id: 'tiles',
+      title: 'Start',
+      widgetClass: 'start-page',
+      width: 6,
+      unitOfWorkDefaults: { size: 'small', tiles },
+    },
+  ],
+})

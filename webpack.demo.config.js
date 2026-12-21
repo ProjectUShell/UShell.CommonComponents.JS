@@ -1,3 +1,4 @@
+const fs = require('fs')
 const path = require('path')
 const HtmlWebpackPlugin = require('html-webpack-plugin')
 const MinimizerPlugin = require('minimizer-webpack-plugin')
@@ -32,7 +33,19 @@ module.exports = (env = {}, argv = {}) => ({
     ],
   },
   resolve: { extensions: ['.tsx', '.ts', '.js'] },
-  plugins: [new HtmlWebpackPlugin({ template: './src/demo/index.html' })],
+  plugins: [
+    new HtmlWebpackPlugin({ template: './src/demo/index.html' }),
+    // the files the dev server takes from src/demo/public
+    {
+      apply: (compiler) =>
+        compiler.hooks.afterEmit.tap('PublicFiles', () => {
+          if (argv.mode === 'production')
+            fs.cpSync(path.resolve(__dirname, 'src/demo/public'), compiler.outputPath, {
+              recursive: true,
+            })
+        }),
+    },
+  ],
   // terser instead of the minifier of webpack 5.114: with that one the page stays empty
   optimization: { minimizer: [new MinimizerPlugin({ minify: MinimizerPlugin.terserMinify })] },
   performance: { hints: false },
