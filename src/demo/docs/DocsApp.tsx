@@ -19,6 +19,7 @@ import * as feedback from './pages/FeedbackPages'
 import * as nav from './pages/NavigationPages'
 import * as layout from './pages/LayoutPages'
 import * as data from './pages/DataPages'
+import * as charts from './pages/ChartPages'
 import * as binding from './pages/BindingPages'
 import * as massEdit from './pages/MassEditPages'
 import * as guifadPages from './pages/GuifadPages'
@@ -303,6 +304,48 @@ const entries: DocEntry[] = [
     section: 'Data',
     status: 'new',
     render: () => <data.DataTablePage />,
+  },
+  {
+    id: 'charts',
+    title: 'Overview',
+    section: 'Charts',
+    status: 'new',
+    render: () => <charts.ChartsGuidePage />,
+  },
+  {
+    id: 'stat-tile',
+    title: 'StatTile',
+    section: 'Charts',
+    status: 'new',
+    render: () => <charts.StatTilePage />,
+  },
+  {
+    id: 'bar-chart',
+    title: 'BarChart',
+    section: 'Charts',
+    status: 'new',
+    render: () => <charts.BarChartPage />,
+  },
+  {
+    id: 'line-chart',
+    title: 'LineChart',
+    section: 'Charts',
+    status: 'new',
+    render: () => <charts.LineChartPage />,
+  },
+  {
+    id: 'area-chart',
+    title: 'AreaChart',
+    section: 'Charts',
+    status: 'new',
+    render: () => <charts.AreaChartPage />,
+  },
+  {
+    id: 'pie-chart',
+    title: 'PieChart',
+    section: 'Charts',
+    status: 'new',
+    render: () => <charts.PieChartPage />,
   },
   {
     id: 'binding-guide',

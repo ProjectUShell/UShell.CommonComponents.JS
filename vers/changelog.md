@@ -8,6 +8,11 @@ This files contains a version history including all changes relevant for semanti
 
 ## Upcoming Changes
 
+ - New Feature: charts `BarChart`, `LineChart`, `AreaChart`, `PieChart` (also donut) and `StatTile` - grouped / stacked / horizontal, reference lines, value formats like `DataTable` plus durations, legend that hides series, loading / empty / error states, the values as a table, selection by click; helpers `chartColor`, `formatChartValue`, `formatCompactValue`, `formatDuration`
+ - New Feature: design tokens `--us-chart-1..8` (Tailwind `chart-1..8`) for chart series, with own values for dark mode, checked for color blind readers
+ - report charts (`ReportManager`, `ReportChart`) use the new charts; `ReportDonutChart` and `getReportColor` are deprecated shells, their `dark` parameter is ignored (the colors follow the theme)
+ - Fix: report charts - bar charts with values on the y axis showed "test" as axis text, line and area charts ignored `stackBy` and several group by fields, pies without report values crashed, stacks missing in the first row were not drawn
+ - Breaking Change: the dependencies `react-apexcharts` and `styled-components` are removed (nothing of them was exported), `recharts` raised from 2 to 3, `react-is` added
  - Fix: embedded sub entities of guifad (`embeddedRelations`) are shown directly below the fields in the scroll area of the form, no longer below the full-height form; `EntityForm` takes `children` (own content below the fields)
  - New Feature: guifad relations after the GuiFAD rules - entity layout `embeddedRelations` embeds 1:1 / 1:0..1 leaf sub entities in the details (group label with a checkbox: exists / not; checking creates, unchecking deletes after a confirmation; unsaved embedded changes block the navigation), lookup entities show the entities referring to them as a different folder (italic, dashed; rows open the record via `enterRecord`, without host they dive)
  - New Feature: `LookupField` - the lookup of record forms: combobox, with more entries than the threshold (entity layout `lookupDialogThreshold`, default 50) a [...] button with a search list in a dialog (`LookupSearchDialog`), an open link for entities that can be administrated; `RecordUiProvider` / `useRecordUi` (`openRecord`, `canOpenRecord`, `lookupDialogThreshold`) - guifad provides it when the host has `enterRecord`

@@ -1,48 +1,24 @@
-export function mergeGroupBysToSingleField(
-  data: any[],
-  groupBy: string[],
-  singleFieldName: string,
-): any[] {
-  const result: any[] = []
-
-  data.forEach((d) => {
-    const newD: any = { ...d }
-    let singleFieldValue = ''
-    groupBy.forEach((xField: any, i: number) => {
-      if (i > 0) {
-        singleFieldValue += '_' + d[xField]
-      } else {
-        singleFieldValue += d[xField]
-      }
-    })
-    newD[singleFieldName] = singleFieldValue
-    result.push(newD)
-  })
-
-  return result
-}
-
-export function getStackGroups(
-  data: any[],
+/**
+ * The value columns of a report result, per report value. With `stackBy` the service returns one column per
+ * stack, named "sum(Amount)(Paid)"; without report values it returns a count.
+ */
+export function getReportSeries(
+  data: { [key: string]: any }[],
   groupBy: string[],
   stackBy: string[],
   reportValues: string[],
-): { [stackId: string]: string[] } {
-  const result: { [stackId: string]: string[] } = {}
-
-  const dataRef: any = data && data.length > 0 ? data[0] : {}
-  reportValues.forEach((rv) => {
-    const stackGroupValues: string[] = []
-    Object.keys(dataRef).forEach((k) => {
-      if (k.startsWith(rv) && !(groupBy.includes(k) || stackBy.includes(k))) {
-        stackGroupValues.push(k)
-      }
-    })
-
-    result[rv] = stackGroupValues
-  })
-
-  return result
+): { reportValue: string; keys: string[] }[] {
+  // all rows: a stack may be missing in the first one
+  const columns: string[] = [...new Set((data ?? []).flatMap((d) => Object.keys(d)))].filter(
+    (k) => !groupBy.includes(k) && !stackBy.includes(k),
+  )
+  if (reportValues.length == 0) return columns.map((k) => ({ reportValue: k, keys: [k] }))
+  return reportValues
+    .map((rv) => ({
+      reportValue: rv,
+      keys: columns.filter((k) => k == rv || k.startsWith(rv + '(')),
+    }))
+    .filter((g) => g.keys.length > 0)
 }
 
 export function getTimeSpanString(durationInMs: number) {

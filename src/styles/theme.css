@@ -78,6 +78,14 @@
   --color-warning-subtle: var(--us-warning-subtle);
   --color-info: var(--us-primary);
   --color-info-subtle: var(--us-primary-subtle);
+  --color-chart-1: var(--us-chart-1);
+  --color-chart-2: var(--us-chart-2);
+  --color-chart-3: var(--us-chart-3);
+  --color-chart-4: var(--us-chart-4);
+  --color-chart-5: var(--us-chart-5);
+  --color-chart-6: var(--us-chart-6);
+  --color-chart-7: var(--us-chart-7);
+  --color-chart-8: var(--us-chart-8);
 
   --radius-control: var(--us-radius-control);
   --radius-panel: var(--us-radius-panel);

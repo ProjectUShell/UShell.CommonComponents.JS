@@ -9,7 +9,6 @@ import TabControl from '../../_Organisms/TabControl'
 import EntityStructureControl from './EntityStructureControl'
 import StructureIcon from '../../_Icons/StructureIcon'
 import ListIcon from '../../_Icons/ListIcon'
-import { SPLITTER } from 'styled-components/dist/constants'
 import ArrowRightStartOnRectangle from '../../_Icons/ArrowRightStartOnRectangle'
 
 const SidePanelSecondary: React.FC<{

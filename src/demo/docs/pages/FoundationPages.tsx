@@ -321,6 +321,10 @@ const tokenGroups: { title: string; tokens: [string, string][] }[] = [
       ['danger-subtle', 'error background'],
     ],
   },
+  {
+    title: 'Chart series (in this order, see Charts)',
+    tokens: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => ['chart-' + n, 'series ' + n]),
+  },
 ]
 
 export const TokensPage = () => (

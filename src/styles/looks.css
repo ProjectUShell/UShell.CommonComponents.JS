@@ -196,6 +196,26 @@
   --usd-success-subtle: #052505;
   --usd-warning: #faa06b;
   --usd-warning-subtle: #4a1e04;
+  /*
+   * chart series, used in this fixed order (never cycled). The order keeps neighbours apart for color
+   * blind readers; validated on the surfaces of all looks - validate again when changing a value.
+   */
+  --usl-chart-1: #257de0;
+  --usl-chart-2: #f47230;
+  --usl-chart-3: #00b894;
+  --usl-chart-4: #f2a600;
+  --usl-chart-5: #ee7fac;
+  --usl-chart-6: #008a17;
+  --usl-chart-7: #6a4ce2;
+  --usl-chart-8: #ec4647;
+  --usd-chart-1: #338ced;
+  --usd-chart-2: #e76624;
+  --usd-chart-3: #00a888;
+  --usd-chart-4: #d28e05;
+  --usd-chart-5: #e24d8b;
+  --usd-chart-6: #0aac23;
+  --usd-chart-7: #9887ef;
+  --usd-chart-8: #eb6263;
 }
 
 /* ============================== density ============================== */
@@ -252,6 +272,14 @@
   --us-success-subtle: var(--usl-success-subtle);
   --us-warning: var(--usl-warning);
   --us-warning-subtle: var(--usl-warning-subtle);
+  --us-chart-1: var(--usl-chart-1);
+  --us-chart-2: var(--usl-chart-2);
+  --us-chart-3: var(--usl-chart-3);
+  --us-chart-4: var(--usl-chart-4);
+  --us-chart-5: var(--usl-chart-5);
+  --us-chart-6: var(--usl-chart-6);
+  --us-chart-7: var(--usl-chart-7);
+  --us-chart-8: var(--usl-chart-8);
   --us-primary: var(--ushell-primary);
   --us-primary-hover: color-mix(in oklab, var(--ushell-primary) 85%, black);
   --us-primary-active: color-mix(in oklab, var(--ushell-primary) 72%, black);
@@ -294,6 +322,14 @@
   --us-success-subtle: var(--usd-success-subtle);
   --us-warning: var(--usd-warning);
   --us-warning-subtle: var(--usd-warning-subtle);
+  --us-chart-1: var(--usd-chart-1);
+  --us-chart-2: var(--usd-chart-2);
+  --us-chart-3: var(--usd-chart-3);
+  --us-chart-4: var(--usd-chart-4);
+  --us-chart-5: var(--usd-chart-5);
+  --us-chart-6: var(--usd-chart-6);
+  --us-chart-7: var(--usd-chart-7);
+  --us-chart-8: var(--usd-chart-8);
   --us-primary: var(--ushell-primary);
   --us-primary-hover: color-mix(in oklab, var(--ushell-primary) 85%, white);
   --us-primary-active: color-mix(in oklab, var(--ushell-primary) 75%, white);

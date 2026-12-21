@@ -188,6 +188,7 @@ export type {
 
 // ---- controls (design system building blocks)
 export * from './controls'
+export * from './charts'
 export * from './binding'
 export { default as Popover } from './controls/Popover'
 export type { PopoverProps } from './controls/Popover'

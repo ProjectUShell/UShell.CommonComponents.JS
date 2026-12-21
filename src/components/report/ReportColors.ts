@@ -1,7 +1,6 @@
-const reportColorsDark: string[] = ['#bae1ff', '#baffc9', '#ffffba', '#ffdfba', '#ffb3ba']
-const reportColors: string[] = ['#1b85b8', '#5a5255', '#559e83', '#ae5a41', '#c3cb71']
-export function getReportColor(i: number, dark: boolean = false): string {
-  const idx = i % reportColors.length
-  // return dark ? 'white' : 'black'
-  return dark ? reportColorsDark[idx] : reportColors[idx]
+import { CHART_COLOR_COUNT, chartColor } from '../../charts/chartModel'
+
+/** @deprecated use `chartColor` or the tokens `--us-chart-1..8`; the color follows the theme, `dark` is ignored */
+export function getReportColor(i: number, dark?: boolean): string {
+  return chartColor(undefined, i % CHART_COLOR_COUNT)
 }
