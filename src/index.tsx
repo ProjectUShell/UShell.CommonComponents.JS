@@ -84,6 +84,7 @@ export * from './boards'
 export * from './wizard'
 export * from './files'
 export * from './import'
+export * from './calendar'
 // overlays & feedback
 /** @deprecated use Dialog (same component family, new props: open, onClose, footer, size) */
 export { default as Modal } from './_Atoms/Modal3'

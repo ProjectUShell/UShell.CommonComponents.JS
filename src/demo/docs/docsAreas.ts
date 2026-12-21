@@ -31,9 +31,9 @@ export const docAreas: DocArea[] = [
   },
   {
     id: 'charts',
-    title: 'Charts & boards',
-    lead: 'Charts for your own data or a data source, reports that users build themselves, kanban boards and dashboards.',
-    sections: ['Charts', 'Reports', 'Boards'],
+    title: 'Charts, boards & calendars',
+    lead: 'Charts for your own data or a data source, reports that users build themselves, kanban boards, dashboards, calendars and timelines.',
+    sections: ['Charts', 'Reports', 'Boards', 'Calendars'],
   },
   {
     id: 'legacy',

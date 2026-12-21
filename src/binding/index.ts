@@ -7,6 +7,10 @@ export { default as DataSourceChart } from './DataSourceChart'
 export type { DataSourceChartProps, DataSourceChartPoint } from './DataSourceChart'
 export { default as DataSourceKanban } from './DataSourceKanban'
 export type { DataSourceKanbanProps } from './DataSourceKanban'
+export { default as DataSourceCalendar } from './DataSourceCalendar'
+export type { DataSourceCalendarProps } from './DataSourceCalendar'
+export { default as DataSourceTimeline } from './DataSourceTimeline'
+export type { DataSourceTimelineProps } from './DataSourceTimeline'
 export { useDataSourceTable, countRecords } from './useDataSourceTable'
 export type {
   UseDataSourceTableOptions,

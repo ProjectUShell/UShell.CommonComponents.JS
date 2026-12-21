@@ -8,6 +8,9 @@ This files contains a version history including all changes relevant for semanti
 
 ## Upcoming Changes
 
+ - New Feature: `Calendar` - month, week, day and agenda: all-day, timed and long entries, categories with legend, holidays and blocked times, move, resize and create with mouse or keyboard
+ - New Feature: `Timeline` - one row per person, room or project with bars over week, month, quarter or year: groups, open ends, marked conflicts, move to other days and rows
+ - New Feature: `DataSourceCalendar` and `DataSourceTimeline` - bound to a data source: loads only the visible time, saves moves with "Undo", form for new and existing records
  - New Feature: `ImportWizard` - import assistant for CSV, Excel (.xlsx) and copied cells: assign columns, find and correct mistakes, skip or change existing records, store row by row or all at once, rows with errors as file
  - New Feature: `DataSourceImport` - import into a data source: fields, checks and references from the schema, existing records by primary key, unique index or chosen fields
  - New Feature: `readTable`, `parseCsv`, `detectSeparator` read CSV and Excel files in the browser (separator, character set and sheet recognized or given)

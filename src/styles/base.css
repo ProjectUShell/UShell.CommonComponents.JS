@@ -30,6 +30,9 @@
     width: 10px;
     height: 10px;
   }
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
   ::-webkit-scrollbar-track {
     background: var(--us-surface-sunken, #f1f1f1);
   }

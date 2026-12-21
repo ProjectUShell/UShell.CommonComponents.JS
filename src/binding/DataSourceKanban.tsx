@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import { SchemaRoot } from 'fusefx-modeldescription'
 import { LogicalExpression } from 'fusefx-repositorycontract'
 import { IDataSource, IDataSourceManagerWidget } from 'ushell-modulebase'
@@ -6,14 +6,13 @@ import KanbanBoard, { KanbanBoardProps } from '../boards/KanbanBoard'
 import { KanbanColumn, KanbanMove, sameColumn } from '../boards/kanbanModel'
 import Alert from '../controls/Alert'
 import Button from '../controls/Button'
-import { showToast } from '../controls/Toast'
-import { formatCellValue } from '../controls/dataTableModel'
 import { EntityLayout } from '../[Move2LayoutDescription]/EntityLayout'
 import { LayoutDescriptionRoot } from '../[Move2LayoutDescription]/LayoutDescriptionRoot'
 import { lookupOptionsLoader } from './lookupOptions'
 import { columnLabel, SchemaColumn } from './schemaColumns'
 import { fieldsFromSchema, propertyKeyOf, SchemaFormField } from './schemaFields'
 import { useDataSourceTable } from './useDataSourceTable'
+import { columnOf, recordText, safeRoot, useOptimisticUpdates } from './useOptimisticUpdates'
 
 export interface DataSourceKanbanProps<T = any> extends Pick<
   KanbanBoardProps<T>,
@@ -107,66 +106,17 @@ function DataSourceKanban<T = any>({
     locale,
   })
   const { records, columns: fields, loading, error, reload, total } = table
-  const columnOf = (name: string | undefined): SchemaColumn<T> | undefined =>
-    fields.find((c) => c.fieldName.toLocaleLowerCase() == name?.toLocaleLowerCase())
-  const field: SchemaColumn<T> | undefined = columnOf(columnField)
+  const field: SchemaColumn<T> | undefined = columnOf(fields, columnField)
 
-  // ---------------------------------------------------------------- moves that are being saved
+  // ---------------------------------------------------------------- moves
   const idOf = table.tableProps.getRowId as (r: T) => string | number
-  const [changed, setChanged] = useState<Map<string, T>>(new Map())
-  const queue = useRef<Promise<unknown>>(Promise.resolve())
-  const pending = useRef(0)
-  const mounted = useRef(true)
-  useEffect(() => {
-    mounted.current = true
-    return () => {
-      mounted.current = false
-    }
-  }, [])
-  // the loaded records contain the saved moves
-  useEffect(() => {
-    if (pending.current == 0) setChanged((c) => (c.size == 0 ? c : new Map()))
-  }, [records])
-  const cards: T[] = useMemo(
-    () => (changed.size == 0 ? records : records.map((r) => changed.get(String(idOf(r))) ?? r)),
-    [records, changed],
-  )
-
-  function onMove(move: KanbanMove<T>): void {
-    if (!dataSource) return
-    setChanged((c) => {
-      const next = new Map(c)
-      move.changedCards.forEach((r) => next.set(String(idOf(r)), r))
-      return next
-    })
-    pending.current++
-    // one after the other: a later move must not be overtaken by an earlier one
-    queue.current = queue.current.then(async () => {
-      let failure: unknown = null
-      try {
-        for (const record of move.changedCards) {
-          const ok: unknown = await dataSource.entityUpdateMethod(record as any)
-          if (ok === false) throw new Error('The data source did not accept the change.')
-        }
-      } catch (e) {
-        failure = e ?? new Error('unknown error')
-      }
-      pending.current--
-      if (!mounted.current) return
-      if (failure) {
-        console.error('Saving a moved card failed', failure)
-        const text: string = String((failure as any)?.message ?? failure)
-        showToast({ level: 'danger', title: 'The card could not be moved', message: text })
-      } else {
-        onMoved?.(move)
-      }
-      // the stored state, also of other users; after a failure without the refused move
-      if (pending.current == 0) {
-        if (failure) setChanged(new Map())
-        reload()
-      }
-    })
-  }
+  const { records: cards, save } = useOptimisticUpdates<T>(dataSource, {
+    records,
+    idOf,
+    reload,
+    failureTitle: 'The card could not be moved',
+  })
+  const onMove = (move: KanbanMove<T>): void => save(move.changedCards, () => onMoved?.(move))
 
   // ---------------------------------------------------------------- columns
   const [lookupColumns, setLookupColumns] = useState<KanbanColumn[]>([])
@@ -186,15 +136,7 @@ function DataSourceKanban<T = any>({
     }
   }, [lookupEntity, dataSourceManager, !!ownColumns])
 
-  const text = (record: T, name: string): string => {
-    const c: SchemaColumn<T> | undefined = columnOf(name)
-    if (!c) return ''
-    const value: unknown = c.value!(record)
-    if (c.type == 'boolean') return c.choices?.find((x) => x.value === value)?.label ?? ''
-    return c.render && (c.lookupEntityName || c.choices)
-      ? String(c.render(value as any, record, undefined as any))
-      : formatCellValue(value, c.type, { locale, formatOptions: c.formatOptions })
-  }
+  const text = (record: T, name: string): string => recordText(fields, record, name, locale)
   const columns: KanbanColumn[] = useMemo(() => {
     const known: KanbanColumn[] = lookupEntity
       ? lookupColumns
@@ -290,7 +232,7 @@ function DataSourceKanban<T = any>({
                   {(title && text(r, title)) || String(idOf(r))}
                 </span>
                 {cardFields.map((name) => {
-                  const c: SchemaColumn<T> | undefined = columnOf(name)
+                  const c: SchemaColumn<T> | undefined = columnOf(fields, name)
                   const value: string = text(r, name)
                   return (
                     c &&
@@ -318,17 +260,5 @@ function DataSourceKanban<T = any>({
 }
 
 const NO_FIELDS: string[] = []
-
-function safeRoot(
-  root: SchemaRoot | null | undefined,
-  manager: IDataSourceManagerWidget | null | undefined,
-): SchemaRoot | null | undefined {
-  if (root) return root
-  try {
-    return manager?.getSchemaRoot?.()
-  } catch {
-    return undefined
-  }
-}
 
 export default DataSourceKanban

@@ -12,6 +12,7 @@ import * as data from './pages/DataPages'
 import * as charts from './pages/ChartPages'
 import * as reports from './pages/ReportPages'
 import * as boards from './pages/BoardPages'
+import * as calendars from './pages/CalendarPages'
 import * as icons from './pages/IconPages'
 import * as business from './pages/BusinessInputPages'
 import * as wizard from './pages/WizardPages'
@@ -440,6 +441,30 @@ export const entries: DocEntry[] = [
     render: () => <boards.DashboardPage />,
   },
   {
+    id: 'calendar',
+    title: 'Calendar',
+    section: 'Calendars',
+    render: () => <calendars.CalendarPage />,
+  },
+  {
+    id: 'data-source-calendar',
+    title: 'DataSourceCalendar',
+    section: 'Calendars',
+    render: () => <calendars.DataSourceCalendarPage />,
+  },
+  {
+    id: 'timeline',
+    title: 'Timeline',
+    section: 'Calendars',
+    render: () => <calendars.TimelinePage />,
+  },
+  {
+    id: 'data-source-timeline',
+    title: 'DataSourceTimeline',
+    section: 'Calendars',
+    render: () => <calendars.DataSourceTimelinePage />,
+  },
+  {
     id: 'binding-guide',
     title: 'Bind a FUSE-fx repository',
     section: 'Binding data',
@@ -786,6 +811,7 @@ export const readPageOf = createPageReader([
   [charts, source('./ChartPages.tsx').default],
   [reports, source('./ReportPages.tsx').default],
   [boards, source('./BoardPages.tsx').default],
+  [calendars, source('./CalendarPages.tsx').default],
   [icons, source('./IconPages.tsx').default],
   [business, source('./BusinessInputPages.tsx').default],
   [wizard, source('./WizardPages.tsx').default],
