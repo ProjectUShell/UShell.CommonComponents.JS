@@ -16,6 +16,7 @@ import * as icons from './pages/IconPages'
 import * as business from './pages/BusinessInputPages'
 import * as wizard from './pages/WizardPages'
 import * as files from './pages/FilePages'
+import * as imports from './pages/ImportPages'
 import * as binding from './pages/BindingPages'
 import * as massEdit from './pages/MassEditPages'
 import * as guifadPages from './pages/GuifadPages'
@@ -288,6 +289,12 @@ export const entries: DocEntry[] = [
     render: () => <wizard.WizardPage />,
   },
   {
+    id: 'import-wizard',
+    title: 'ImportWizard',
+    section: 'Navigation',
+    render: () => <imports.ImportWizardPage />,
+  },
+  {
     id: 'stepper',
     title: 'Stepper',
     section: 'Navigation',
@@ -467,6 +474,18 @@ export const entries: DocEntry[] = [
     title: 'DataSourceWizard',
     section: 'Binding data',
     render: () => <wizard.DataSourceWizardPage />,
+  },
+  {
+    id: 'data-source-import',
+    title: 'DataSourceImport',
+    section: 'Import',
+    render: () => <imports.DataSourceImportPage />,
+  },
+  {
+    id: 'read-table',
+    title: 'readTable',
+    section: 'Import',
+    render: () => <imports.ReadTablePage />,
   },
   {
     id: 'data-source-documents',
@@ -771,6 +790,7 @@ export const readPageOf = createPageReader([
   [business, source('./BusinessInputPages.tsx').default],
   [wizard, source('./WizardPages.tsx').default],
   [files, source('./FilePages.tsx').default],
+  [imports, source('./ImportPages.tsx').default],
   [binding, source('./BindingPages.tsx').default],
   [massEdit, source('./MassEditPages.tsx').default],
   [guifadPages, source('./GuifadPages.tsx').default],

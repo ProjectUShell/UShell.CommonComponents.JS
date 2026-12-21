@@ -4,6 +4,7 @@
  * lookups (referenced entities) and the sections of the layout (partitions).
  */
 import { EntitySchema, FieldSchema, RelationSchema, SchemaRoot } from 'fusefx-modeldescription'
+import { IDataSource } from 'ushell-modulebase'
 import { EntityLayout, LayoutPartition } from '../[Move2LayoutDescription]/EntityLayout'
 import { FieldLayout, FieldValueFormat } from '../[Move2LayoutDescription]/FieldLayout'
 import { LayoutDescriptionRoot } from '../[Move2LayoutDescription]/LayoutDescriptionRoot'
@@ -506,6 +507,38 @@ export function validateFieldValue(
     }
   }
   return null
+}
+
+/** a new record with the start values of the data source, the fields and `values` (field name -> value) */
+export function createRecordOf(
+  dataSource: IDataSource | null | undefined,
+  fields: Partial<SchemaFormField>[],
+  values: { [field: string]: unknown } = {},
+): any {
+  let r: any = {}
+  if (dataSource) {
+    try {
+      r = dataSource.entityFactoryMethod?.() ?? undefined
+    } catch {
+      r = undefined
+    }
+    if (!r && dataSource.entitySchema) {
+      try {
+        r = EntitySchemaService.createNewEntity(dataSource.entitySchema)
+      } catch {
+        r = {}
+      }
+    }
+  }
+  r = { ...(r ?? {}) }
+  fields.forEach((f) => {
+    const key: string = propertyKeyOf(r, f.name!)
+    if (f.defaultValue !== undefined) r[key] = f.defaultValue
+    // the technical start value of a number references no record: nothing is selected yet
+    else if (f.lookupEntityName && f.required && r[key] === 0) r[key] = null
+  })
+  Object.keys(values).forEach((k) => (r[propertyKeyOf(r, k)] = values[k]))
+  return r
 }
 
 /** the name of the property of a record for a field ('FirstName' or 'firstName' - FUSE delivers camelCase) */

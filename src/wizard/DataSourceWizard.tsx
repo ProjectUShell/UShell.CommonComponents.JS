@@ -50,7 +50,7 @@ const contains = (names: string[] | undefined, name: string): boolean =>
   !!names?.some((n) => lower(n) == lower(name))
 
 /** the label of a referenced record */
-const LookupLabel: React.FC<{
+export const LookupLabel: React.FC<{
   manager?: IDataSourceManagerWidget | null
   entityName: string
   value: unknown

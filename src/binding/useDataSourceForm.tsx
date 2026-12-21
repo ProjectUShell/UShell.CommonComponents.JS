@@ -9,6 +9,7 @@ import {
   FormSection,
   SchemaFieldOptions,
   SchemaFormField,
+  createRecordOf,
   fieldsFromSchema,
   propertyKeyOf,
   sectionsFromLayout,
@@ -294,33 +295,8 @@ export function useDataSourceForm<T = any>(
   }, [])
 
   const createNew = useCallback(
-    (values?: { [field: string]: unknown }): T => {
-      let r: any = {}
-      if (dataSource) {
-        try {
-          r = dataSource.entityFactoryMethod?.() ?? undefined
-        } catch {
-          r = undefined
-        }
-        if (!r && dataSource.entitySchema) {
-          try {
-            r = EntitySchemaService.createNewEntity(dataSource.entitySchema)
-          } catch {
-            r = {}
-          }
-        }
-      }
-      r = { ...(r ?? {}) }
-      fieldsRef.current.forEach((f) => {
-        const key: string = propertyKeyOf(r, f.name)
-        if (f.defaultValue !== undefined) r[key] = f.defaultValue
-        // the technical start value of a number references no record: nothing is selected yet
-        else if (f.lookupEntityName && f.required && r[key] === 0) r[key] = null
-      })
-      const extra: any = { ...((defaultValues as any) ?? {}), ...(values ?? {}) }
-      Object.keys(extra).forEach((k) => (r[propertyKeyOf(r, k)] = extra[k]))
-      return r as T
-    },
+    (values?: { [field: string]: unknown }): T =>
+      createRecordOf(dataSource, fieldsRef.current, { ...(defaultValues as any), ...values }) as T,
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [dataSource, JSON.stringify(defaultValues ?? null)],
   )

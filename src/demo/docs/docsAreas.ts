@@ -27,7 +27,7 @@ export const docAreas: DocArea[] = [
     id: 'data',
     title: 'Data',
     lead: 'Tables and record forms, bound to FUSE-fx repositories or any other data source, and Guifad, the generic user interface over a schema.',
-    sections: ['Tables', 'Binding data', 'Documents', 'Filters', 'Guifad'],
+    sections: ['Tables', 'Binding data', 'Import', 'Documents', 'Filters', 'Guifad'],
   },
   {
     id: 'charts',
