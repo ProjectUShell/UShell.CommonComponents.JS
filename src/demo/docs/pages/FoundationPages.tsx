@@ -19,7 +19,10 @@ export const IntroductionPage: React.FC<{ go: (id: string) => void }> = ({ go })
       {[
         ['Get started', 'Install the package and import the styles.', 'installation'],
         ['Theming', 'Looks, primary color, density, dark mode, corporate identity.', 'theming'],
-        ['Components', 'Buttons, inputs, selects, overlays and more.', 'button'],
+        ['Components', 'Buttons, inputs, selects, overlays and more.', 'overview-components'],
+        ['Data', 'Tables and forms over FUSE-fx repositories, filters, Guifad.', 'overview-data'],
+        ['Charts', 'Charts of a data source, reports built by users.', 'overview-charts'],
+        ['Migration', 'From version 1 to 2, what replaces the old components.', 'migration'],
       ].map(([title, text, id]) => (
         <button
           key={id}
@@ -54,8 +57,8 @@ export const IntroductionPage: React.FC<{ go: (id: string) => void }> = ({ go })
     <Section title='Status of the components'>
       <Prose>
         <p>
-          Pages marked <b>new</b> describe the design system (version 2). Pages marked <b>legacy</b>{' '}
-          are the existing examples of components that will be reworked group by group.
+          Pages marked <b>new</b> describe the design system (version 2). The area <b>Legacy</b>{' '}
+          holds the older components: they keep working, but new code should not use them.
         </p>
       </Prose>
     </Section>

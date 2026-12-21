@@ -247,7 +247,7 @@ export const PropsTable: React.FC<{ rows: PropRow[]; title?: string }> = ({ rows
         </thead>
         <tbody className='bg-surface'>
           {rows.map((r) => (
-            <tr key={r.name} className='align-top'>
+            <tr key={r.name} id={'prop-' + slug(r.name)} className='scroll-mt-6 align-top'>
               <td className='w-44 max-w-[14rem] break-words border-b border-border px-3 py-2 font-mono text-xs text-primary-text'>
                 {r.name}
                 {r.deprecated && (

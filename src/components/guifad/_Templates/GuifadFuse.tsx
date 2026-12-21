@@ -10,6 +10,8 @@ import { UsecaseState } from 'ushell-modulebase'
 
 const queryClient = new QueryClient()
 
+const errorText = (e: any): string => String(e?.message ?? e)
+
 const GuifadFuse: React.FC<{
   fuseUrl: string
   routePattern: 'body' | 'route' | 'method'
@@ -28,21 +30,22 @@ const GuifadFuse: React.FC<{
   labelPosition = 'top',
 }) => {
   const [dataStore, setDataStore] = useState<FuseDataStore | null | undefined>(undefined)
-  const [error, setError] = useState<any>(null)
+  const [error, setError] = useState<string[] | null>(null)
 
   const usecaseInstanceUid: string = `${fuseUrl}_${rootEntityName}`
 
   useEffect(() => {
+    setError(null)
     try {
       const ds: FuseDataStore = new FuseDataStore(fuseUrl, routePattern)
       ds.init()
         .then(() => setDataStore(ds))
         .catch((reason: any) => {
           console.error(reason)
-          setError([reason])
+          setError([errorText(reason)])
         })
-    } catch (error) {
-      setDataStore(null)
+    } catch (e) {
+      setError([errorText(e)])
     }
   }, [fuseUrl, routePattern])
 

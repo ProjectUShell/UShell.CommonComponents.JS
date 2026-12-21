@@ -1,0 +1,621 @@
+import React from 'react'
+import { DocStatus } from './docsKit'
+import { createPageReader } from './docsIndex'
+import * as foundation from './pages/FoundationPages'
+import * as buttons from './pages/ButtonPages'
+import * as inputs from './pages/InputPages'
+import * as choices from './pages/ChoicePages'
+import * as feedback from './pages/FeedbackPages'
+import * as nav from './pages/NavigationPages'
+import * as layout from './pages/LayoutPages'
+import * as data from './pages/DataPages'
+import * as charts from './pages/ChartPages'
+import * as reports from './pages/ReportPages'
+import * as binding from './pages/BindingPages'
+import * as massEdit from './pages/MassEditPages'
+import * as guifadPages from './pages/GuifadPages'
+import * as forms from './pages/FormPages'
+import AccordionDoc from '../AccordionDoc'
+import AccordionMenuDoc from '../AccordionMenuDoc'
+import DialogDoc from '../DialogDoc'
+import DropdownMultiSelectDoc from '../DropdownSelectDoc'
+import EntityFormDoc from '../EntityFormDoc'
+import EntitySelectionDoc from '../EntitySelectionDoc'
+import EntityTableDoc from '../EntityTableDoc'
+import GuifadDoc from '../GuifadDoc'
+import GuifadLocalDoc from '../GuifadLocalDoc'
+import InputFieldDoc from '../InputFieldDoc'
+import KanbanBoardDoc from '../KanbanBoardDoc'
+import MenuDoc from '../MenuDoc'
+import ModalDoc from '../ModalDoc'
+import MultiButtonDoc from '../MultiButtonDoc'
+import MutliPanelLayoutDoc from '../MutliPanelLayoutDoc'
+import NotificationDoc from '../NotificationDoc'
+import ServiceFactoryDoc from '../ServiceFactoryDoc'
+import TabControlDoc from '../TabControlDoc'
+import TableDoc from '../TableDoc'
+import TreeViewDoc from '../TreeViewDoc'
+import IconsDemo from '../IconsDemo'
+
+export interface DocEntry {
+  id: string
+  title: string
+  section: string
+  /** only exceptions: legacy, deprecated */
+  status?: DocStatus
+  /** for the overview and the search; default: the lead of the page */
+  summary?: string
+  render: (go: (id: string) => void) => React.ReactNode
+}
+
+const legacy = (el: React.ReactNode) => () => (
+  <div className='mx-auto w-full max-w-5xl px-8 py-10'>{el}</div>
+)
+
+export const entries: DocEntry[] = [
+  {
+    id: 'introduction',
+    title: 'Introduction',
+    section: 'Getting started',
+    render: (go) => <foundation.IntroductionPage go={go} />,
+  },
+  {
+    id: 'installation',
+    title: 'Installation',
+    section: 'Getting started',
+    render: () => <foundation.InstallationPage />,
+  },
+  {
+    id: 'theming',
+    title: 'Theming',
+    section: 'Getting started',
+    render: () => <foundation.ThemingPage />,
+  },
+  {
+    id: 'tokens',
+    title: 'Design tokens',
+    section: 'Getting started',
+    render: () => <foundation.TokensPage />,
+  },
+  {
+    id: 'migration',
+    title: 'Migration',
+    section: 'Getting started',
+    render: () => <foundation.MigrationPage />,
+  },
+
+  {
+    id: 'button',
+    title: 'Button',
+    section: 'Actions',
+    render: () => <buttons.ButtonPage />,
+  },
+  {
+    id: 'icon-button',
+    title: 'IconButton',
+    section: 'Actions',
+    render: () => <buttons.IconButtonPage />,
+  },
+  {
+    id: 'menu-button',
+    title: 'MenuButton',
+    section: 'Actions',
+    render: () => <buttons.MenuButtonPage />,
+  },
+  {
+    id: 'split-button',
+    title: 'SplitButton',
+    section: 'Actions',
+    render: () => <buttons.SplitButtonPage />,
+  },
+
+  {
+    id: 'form-field',
+    title: 'FormField',
+    section: 'Forms',
+    render: () => <inputs.FormFieldPage />,
+  },
+  {
+    id: 'text-input',
+    title: 'TextInput',
+    section: 'Forms',
+    render: () => <inputs.TextInputPage />,
+  },
+  {
+    id: 'text-area',
+    title: 'TextArea',
+    section: 'Forms',
+    render: () => <inputs.TextAreaPage />,
+  },
+  {
+    id: 'number-input',
+    title: 'NumberInput',
+    section: 'Forms',
+    render: () => <inputs.NumberInputPage />,
+  },
+  {
+    id: 'date-input',
+    title: 'DateInput',
+    section: 'Forms',
+    render: () => <inputs.DateInputPage />,
+  },
+  {
+    id: 'select',
+    title: 'Select',
+    section: 'Forms',
+    render: () => <choices.SelectPage />,
+  },
+  {
+    id: 'checkbox',
+    title: 'Checkbox',
+    section: 'Forms',
+    render: () => <choices.CheckboxPage />,
+  },
+  {
+    id: 'switch',
+    title: 'Switch',
+    section: 'Forms',
+    render: () => <choices.SwitchPage />,
+  },
+  {
+    id: 'radio-group',
+    title: 'RadioGroup',
+    section: 'Forms',
+    render: () => <choices.RadioGroupPage />,
+  },
+  {
+    id: 'checkbox-group',
+    title: 'CheckboxGroup',
+    section: 'Forms',
+    render: () => <choices.CheckboxGroupPage />,
+  },
+
+  {
+    id: 'tooltip',
+    title: 'Tooltip',
+    section: 'Overlays',
+    render: () => <choices.TooltipPage />,
+  },
+  {
+    id: 'popover',
+    title: 'Popover',
+    section: 'Overlays',
+    render: () => <choices.PopoverPage />,
+  },
+  {
+    id: 'dialog-new',
+    title: 'Dialog',
+    section: 'Overlays',
+    render: () => <feedback.DialogPage />,
+  },
+  {
+    id: 'drawer',
+    title: 'Drawer',
+    section: 'Overlays',
+    render: () => <feedback.DrawerPage />,
+  },
+
+  {
+    id: 'tabs',
+    title: 'Tabs',
+    section: 'Navigation',
+    render: () => <nav.TabsPage />,
+  },
+  {
+    id: 'nav-menu',
+    title: 'NavMenu',
+    section: 'Navigation',
+    render: () => <nav.NavMenuPage />,
+  },
+  {
+    id: 'accordion-new',
+    title: 'Accordion',
+    section: 'Navigation',
+    render: () => <nav.AccordionPage />,
+  },
+  {
+    id: 'breadcrumb',
+    title: 'Breadcrumb',
+    section: 'Navigation',
+    render: () => <nav.BreadcrumbPage />,
+  },
+  {
+    id: 'search-input',
+    title: 'SearchInput',
+    section: 'Navigation',
+    render: () => <nav.SearchInputPage />,
+  },
+  {
+    id: 'pagination',
+    title: 'Pagination',
+    section: 'Navigation',
+    render: () => <nav.PaginationPage />,
+  },
+
+  {
+    id: 'card',
+    title: 'Card',
+    section: 'Layout',
+    render: () => <layout.CardPage />,
+  },
+  {
+    id: 'toolbar',
+    title: 'Toolbar',
+    section: 'Layout',
+    render: () => <layout.ToolbarPage />,
+  },
+  {
+    id: 'page-header',
+    title: 'PageHeader',
+    section: 'Layout',
+    render: () => <layout.PageHeaderPage />,
+  },
+  {
+    id: 'split-pane',
+    title: 'SplitPane',
+    section: 'Layout',
+    render: () => <layout.SplitPanePage />,
+  },
+  {
+    id: 'multi-panel-layout',
+    title: 'MultiPanelLayout',
+    section: 'Layout',
+    render: () => <layout.MultiPanelLayoutPage />,
+  },
+  {
+    id: 'data-table',
+    title: 'DataTable',
+    section: 'Tables',
+    render: () => <data.DataTablePage />,
+  },
+  {
+    id: 'charts',
+    title: 'Using charts',
+    section: 'Charts',
+    render: () => <charts.ChartsGuidePage />,
+  },
+  {
+    id: 'stat-tile',
+    title: 'StatTile',
+    section: 'Charts',
+    render: () => <charts.StatTilePage />,
+  },
+  {
+    id: 'bar-chart',
+    title: 'BarChart',
+    section: 'Charts',
+    render: () => <charts.BarChartPage />,
+  },
+  {
+    id: 'line-chart',
+    title: 'LineChart',
+    section: 'Charts',
+    render: () => <charts.LineChartPage />,
+  },
+  {
+    id: 'area-chart',
+    title: 'AreaChart',
+    section: 'Charts',
+    render: () => <charts.AreaChartPage />,
+  },
+  {
+    id: 'pie-chart',
+    title: 'PieChart',
+    section: 'Charts',
+    render: () => <charts.PieChartPage />,
+  },
+  {
+    id: 'data-source-chart',
+    title: 'DataSourceChart',
+    section: 'Charts',
+    render: () => <reports.DataSourceChartPage />,
+  },
+  {
+    id: 'reports',
+    title: 'ReportManager',
+    section: 'Reports',
+    render: () => <reports.ReportsPage />,
+  },
+  {
+    id: 'binding-guide',
+    title: 'Bind a FUSE-fx repository',
+    section: 'Binding data',
+    render: () => <binding.BindingGuidePage />,
+  },
+  {
+    id: 'data-source-table',
+    title: 'DataSourceTable',
+    section: 'Binding data',
+    render: () => <binding.DataSourceTablePage />,
+  },
+  {
+    id: 'lookup-select',
+    title: 'LookupSelect',
+    section: 'Binding data',
+    render: () => <binding.LookupSelectPage />,
+  },
+  {
+    id: 'data-source-form',
+    title: 'DataSourceForm',
+    section: 'Binding data',
+    render: () => <forms.DataSourceFormPage />,
+  },
+  {
+    id: 'use-data-source-form',
+    title: 'useDataSourceForm',
+    section: 'Binding data',
+    render: () => <forms.UseDataSourceFormPage />,
+  },
+  {
+    id: 'mass-edit',
+    title: 'Mass edit',
+    section: 'Binding data',
+    render: () => <massEdit.MassEditPage />,
+  },
+  {
+    id: 'use-data-source-table',
+    title: 'useDataSourceTable',
+    section: 'Binding data',
+    render: () => <binding.UseDataSourceTablePage />,
+  },
+  {
+    id: 'filter-builder',
+    title: 'FilterBuilder',
+    section: 'Filters',
+    render: () => <binding.FilterBuilderPage />,
+  },
+  {
+    id: 'saved-filters',
+    title: 'SavedFilters',
+    section: 'Filters',
+    render: () => <binding.SavedFiltersPage />,
+  },
+  {
+    id: 'filter-operators',
+    title: 'Filters and FUSE operators',
+    section: 'Filters',
+    render: () => <binding.FilterOperatorsPage />,
+  },
+  {
+    id: 'divider',
+    title: 'Divider',
+    section: 'Layout',
+    render: () => <layout.DividerPage />,
+  },
+  {
+    id: 'empty-state',
+    title: 'EmptyState',
+    section: 'Layout',
+    render: () => <layout.EmptyStatePage />,
+  },
+  {
+    id: 'skeleton',
+    title: 'Skeleton',
+    section: 'Layout',
+    render: () => <layout.SkeletonPage />,
+  },
+  {
+    id: 'toast',
+    title: 'Toast',
+    section: 'Feedback',
+    render: () => <feedback.ToastPage />,
+  },
+  {
+    id: 'alert',
+    title: 'Alert',
+    section: 'Feedback',
+    render: () => <feedback.AlertPage />,
+  },
+  {
+    id: 'progress-bar',
+    title: 'ProgressBar',
+    section: 'Feedback',
+    render: () => <feedback.ProgressBarPage />,
+  },
+
+  {
+    id: 'guifad-engine',
+    title: 'Guifad',
+    section: 'Guifad',
+    render: () => <guifadPages.GuifadPage />,
+  },
+  {
+    id: 'guifad',
+    title: 'Guifad (former examples)',
+    section: 'Old examples',
+    status: 'legacy',
+    summary: 'Former examples of the generic user interface.',
+    render: legacy(<GuifadDoc />),
+  },
+  {
+    id: 'guifad-local',
+    title: 'Guifad (local data)',
+    section: 'Old examples',
+    status: 'legacy',
+    summary: 'Guifad with records in the browser.',
+    render: legacy(<GuifadLocalDoc />),
+  },
+  {
+    id: 'entity-table',
+    title: 'EntityTable',
+    section: 'Guifad',
+    summary:
+      'Record list of guifad: server paging, sorting, filters, row selection and row actions.',
+    render: legacy(<EntityTableDoc />),
+  },
+  {
+    id: 'entity-form',
+    title: 'EntityForm',
+    section: 'Guifad',
+    summary: 'Record form of guifad: fields from the schema and the entity layout.',
+    render: legacy(<EntityFormDoc />),
+  },
+  {
+    id: 'entity-selection',
+    title: 'EntitySelection',
+    section: 'Guifad',
+    summary: 'Selects a record of an entity from a table.',
+    render: legacy(<EntitySelectionDoc />),
+  },
+  {
+    id: 'table',
+    title: 'Table',
+    section: 'Old components',
+    status: 'legacy',
+    summary: 'Former table with paging, sorting and filters. Use DataTable.',
+    render: legacy(<TableDoc />),
+  },
+  {
+    id: 'input-field',
+    title: 'InputField',
+    section: 'Old components',
+    status: 'legacy',
+    summary: 'Input of guifad for one field of a schema. Use DataSourceForm or the form controls.',
+    render: legacy(<InputFieldDoc />),
+  },
+  {
+    id: 'dropdown-multi-select',
+    title: 'DropdownMultiSelect',
+    section: 'Old components',
+    status: 'legacy',
+    summary: 'Several values from a list. Use Select with multiple.',
+    render: legacy(<DropdownMultiSelectDoc />),
+  },
+
+  {
+    id: 'dialog',
+    title: 'Dialog (old API)',
+    section: 'Old components',
+    status: 'legacy',
+    summary: 'Dialog with an array of buttons. Use Dialog with footer.',
+    render: legacy(<DialogDoc />),
+  },
+  {
+    id: 'modal',
+    title: 'Modal (deprecated)',
+    section: 'Old components',
+    status: 'legacy',
+    summary: 'Use Dialog.',
+    render: legacy(<ModalDoc />),
+  },
+  {
+    id: 'notification',
+    title: 'showNotification (deprecated)',
+    section: 'Old components',
+    status: 'legacy',
+    summary: 'Use showToast.',
+    render: legacy(<NotificationDoc />),
+  },
+  {
+    id: 'menu',
+    title: 'Menu (deprecated)',
+    section: 'Old components',
+    status: 'legacy',
+    summary: 'Use NavMenu.',
+    render: legacy(<MenuDoc />),
+  },
+  {
+    id: 'tab-control',
+    title: 'TabControl (deprecated)',
+    section: 'Old components',
+    status: 'legacy',
+    summary: 'Use Tabs.',
+    render: legacy(<TabControlDoc />),
+  },
+  {
+    id: 'accordion',
+    title: 'Accordion (old API)',
+    section: 'Old components',
+    status: 'legacy',
+    summary: 'The former props of Accordion.',
+    render: legacy(<AccordionDoc />),
+  },
+  {
+    id: 'accordion-menu',
+    title: 'AccordionMenu',
+    section: 'Old components',
+    status: 'legacy',
+    summary: 'Vertical menu with folders. Use NavMenu.',
+    render: legacy(<AccordionMenuDoc />),
+  },
+  {
+    id: 'tree-view',
+    title: 'TreeView',
+    section: 'Navigation',
+    render: () => <nav.TreeViewPage />,
+  },
+  {
+    id: 'table-of-contents',
+    title: 'TableOfContents',
+    section: 'Navigation',
+    render: () => <nav.TableOfContentsPage />,
+  },
+  {
+    id: 'tree-view-legacy',
+    title: 'TreeView (old API)',
+    section: 'Old components',
+    status: 'legacy',
+    summary: 'The former props of TreeView.',
+    render: legacy(<TreeViewDoc />),
+  },
+  {
+    id: 'multi-panel-layout-legacy',
+    title: 'MultiPanelLayout (old examples)',
+    section: 'Old examples',
+    status: 'legacy',
+    summary: 'Former examples of the layout with side panels.',
+    render: legacy(<MutliPanelLayoutDoc />),
+  },
+  {
+    id: 'kanban',
+    title: 'KanbanBoard',
+    section: 'Old components',
+    status: 'legacy',
+    summary: 'Cards in columns, moved with the mouse.',
+    render: legacy(<KanbanBoardDoc />),
+  },
+  {
+    id: 'multi-button',
+    title: 'MultiButton',
+    section: 'Old components',
+    status: 'deprecated',
+    summary: 'Button with a list of actions. Use SplitButton.',
+    render: legacy(<MultiButtonDoc />),
+  },
+  {
+    id: 'icons',
+    title: 'Icons',
+    section: 'Old examples',
+    status: 'legacy',
+    summary: 'The icons of the library.',
+    render: legacy(<IconsDemo />),
+  },
+  {
+    id: 'service-factory',
+    title: 'ServiceFactory',
+    section: 'Old examples',
+    status: 'legacy',
+    summary: 'Creates typed clients for backend services.',
+    render: legacy(<ServiceFactoryDoc />),
+  },
+]
+
+// @ts-ignore webpack
+const source = require.context('!!raw-loader!./pages', false, /\.tsx$/)
+/** lead, examples and props of a page */
+export const readPageOf = createPageReader([
+  [foundation, source('./FoundationPages.tsx').default],
+  [buttons, source('./ButtonPages.tsx').default],
+  [inputs, source('./InputPages.tsx').default],
+  [choices, source('./ChoicePages.tsx').default],
+  [feedback, source('./FeedbackPages.tsx').default],
+  [nav, source('./NavigationPages.tsx').default],
+  [layout, source('./LayoutPages.tsx').default],
+  [data, source('./DataPages.tsx').default],
+  [charts, source('./ChartPages.tsx').default],
+  [reports, source('./ReportPages.tsx').default],
+  [binding, source('./BindingPages.tsx').default],
+  [massEdit, source('./MassEditPages.tsx').default],
+  [guifadPages, source('./GuifadPages.tsx').default],
+  [forms, source('./FormPages.tsx').default],
+])

@@ -1,5 +1,6 @@
 const path = require('path')
 const HtmlWebpackPlugin = require('html-webpack-plugin')
+const MinimizerPlugin = require('minimizer-webpack-plugin')
 
 /*
  * Component playground of ushell-common-components (src/demo): every component with documented
@@ -32,5 +33,7 @@ module.exports = (env = {}, argv = {}) => ({
   },
   resolve: { extensions: ['.tsx', '.ts', '.js'] },
   plugins: [new HtmlWebpackPlugin({ template: './src/demo/index.html' })],
+  // terser instead of the minifier of webpack 5.114: with that one the page stays empty
+  optimization: { minimizer: [new MinimizerPlugin({ minify: MinimizerPlugin.terserMinify })] },
   performance: { hints: false },
 })

@@ -8,6 +8,8 @@ This files contains a version history including all changes relevant for semanti
 
 ## Upcoming Changes
 
+ - Documentation (`npm run demo`): areas in the header (Guide, Components, Data, Charts, Legacy) with an overview page each, collapsible groups, search over pages, examples and props (Ctrl+K), links to single examples and props (`#/page/anchor`); all former links stay valid
+ - Fix: `GuifadFuse` crashed when the backend could not be reached, it shows the message now
  - New Feature: `DataSourceChart` - a chart of any `IDataSource` in one line: groups (also periods like `month(OrderDate)`), split, count / sum / avg / min / max, labels of lookups and known values, `onSelect` with the filter of the records behind a point
  - New Feature: `DataSourceReportService` - evaluates reports of any `IDataSource` in the browser (at most `maxRecords`, default 10,000; the result tells when not all were loaded), so `ReportManager` works without report service in the backend; `evaluateReport`, `reportRowFilter`, `describeReportKey`, `useReportFavorites` exported
  - New Feature: `ReportManager` rebuilt on the design system: folders and search, favorites (stored in the browser), form editor with `FilterBuilder`, chart / table tabs, question before unsaved changes are lost and before reports are deleted or overwritten; same props and stored format, `dark` is ignored
