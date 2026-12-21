@@ -8,7 +8,10 @@ This files contains a version history including all changes relevant for semanti
 
 ## Upcoming Changes
 
- - Documentation (`npm run demo`): areas in the header (Guide, Components, Data, Charts, Legacy) with an overview page each, collapsible groups, search over pages, examples and props (Ctrl+K), links to single examples and props (`#/page/anchor`); all former links stay valid
+ - New Feature: `DataSourceKanban` - a kanban board of any `IDataSource` in one line: columns from known values, yes / no or a lookup, card fields with labels of the schema, a move is saved at once and taken back with a message when saving fails
+ - New Feature: `KanbanBoard` with keyboard, "Move to ..." menu for touch screens, own cards (`renderCard`), column titles, colors and limits, `canMove`, `onMove`, `onCardClick`, `readOnly`; `priorityField` is optional; the former props still work
+ - New Feature: `Dashboard` - grid of cards that users move, resize, remove and add themselves, stored in the browser (`storageKey`) or by the application (`layout`, `onLayoutChange`)
+ - Documentation (`npm run demo`): areas in the header (Guide, Components, Data, Charts & boards, Legacy) with an overview page each, collapsible groups, search over pages, examples and props (Ctrl+K), links to single examples and props (`#/page/anchor`); all former links stay valid
  - Fix: `GuifadFuse` crashed when the backend could not be reached, it shows the message now
  - New Feature: `DataSourceChart` - a chart of any `IDataSource` in one line: groups (also periods like `month(OrderDate)`), split, count / sum / avg / min / max, labels of lookups and known values, `onSelect` with the filter of the records behind a point
  - New Feature: `DataSourceReportService` - evaluates reports of any `IDataSource` in the browser (at most `maxRecords`, default 10,000; the result tells when not all were loaded), so `ReportManager` works without report service in the backend; `evaluateReport`, `reportRowFilter`, `describeReportKey`, `useReportFavorites` exported

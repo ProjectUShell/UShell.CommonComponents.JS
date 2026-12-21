@@ -1,5 +1,6 @@
 import React from 'react'
 
+/** @deprecated not used any more; KanbanBoard has `renderCard` */
 const BoardCard: React.FC<{ card: any; titleField: string; priorityField?: string }> = ({
   card,
   titleField,

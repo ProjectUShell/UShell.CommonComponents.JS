@@ -75,7 +75,7 @@ export type { MenuItemType } from './_Molecules/Menu'
 export { TreeView1 } from './_Molecules/TreeView'
 export type { TreeNode, TreeNodeRenderData, ExpandTrigger } from './_Molecules/TreeView'
 export { default as MultiPanelLayout, PanelItem } from './_Organisms/MultiPanelLayout'
-export { default as KanbanBoard } from './components/card-board/_Organisms/KanbanBoard'
+export * from './boards'
 // overlays & feedback
 /** @deprecated use Dialog (same component family, new props: open, onClose, footer, size) */
 export { default as Modal } from './_Atoms/Modal3'

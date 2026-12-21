@@ -5,6 +5,8 @@ export { default as DataSourceTable } from './DataSourceTable'
 export type { DataSourceTableProps } from './DataSourceTable'
 export { default as DataSourceChart } from './DataSourceChart'
 export type { DataSourceChartProps, DataSourceChartPoint } from './DataSourceChart'
+export { default as DataSourceKanban } from './DataSourceKanban'
+export type { DataSourceKanbanProps } from './DataSourceKanban'
 export { useDataSourceTable, countRecords } from './useDataSourceTable'
 export type {
   UseDataSourceTableOptions,

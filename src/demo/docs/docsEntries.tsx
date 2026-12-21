@@ -11,6 +11,7 @@ import * as layout from './pages/LayoutPages'
 import * as data from './pages/DataPages'
 import * as charts from './pages/ChartPages'
 import * as reports from './pages/ReportPages'
+import * as boards from './pages/BoardPages'
 import * as binding from './pages/BindingPages'
 import * as massEdit from './pages/MassEditPages'
 import * as guifadPages from './pages/GuifadPages'
@@ -317,6 +318,24 @@ export const entries: DocEntry[] = [
     render: () => <reports.ReportsPage />,
   },
   {
+    id: 'kanban-board',
+    title: 'KanbanBoard',
+    section: 'Boards',
+    render: () => <boards.KanbanBoardPage />,
+  },
+  {
+    id: 'data-source-kanban',
+    title: 'DataSourceKanban',
+    section: 'Boards',
+    render: () => <boards.DataSourceKanbanPage />,
+  },
+  {
+    id: 'dashboard',
+    title: 'Dashboard',
+    section: 'Boards',
+    render: () => <boards.DashboardPage />,
+  },
+  {
     id: 'binding-guide',
     title: 'Bind a FUSE-fx repository',
     section: 'Binding data',
@@ -568,10 +587,10 @@ export const entries: DocEntry[] = [
   },
   {
     id: 'kanban',
-    title: 'KanbanBoard',
-    section: 'Old components',
+    title: 'KanbanBoard (former props)',
+    section: 'Old examples',
     status: 'legacy',
-    summary: 'Cards in columns, moved with the mouse.',
+    summary: 'The board with its former props. Use the page KanbanBoard.',
     render: legacy(<KanbanBoardDoc />),
   },
   {
@@ -614,6 +633,7 @@ export const readPageOf = createPageReader([
   [data, source('./DataPages.tsx').default],
   [charts, source('./ChartPages.tsx').default],
   [reports, source('./ReportPages.tsx').default],
+  [boards, source('./BoardPages.tsx').default],
   [binding, source('./BindingPages.tsx').default],
   [massEdit, source('./MassEditPages.tsx').default],
   [guifadPages, source('./GuifadPages.tsx').default],
