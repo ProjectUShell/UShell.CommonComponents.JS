@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import Icon from '../icons/Icon'
 import { cx } from './controlStyles'
 import ResizeHandle from './ResizeHandle'
 import { loadJson, saveJson } from '../_Utilities/SafeStorage'
@@ -45,18 +46,7 @@ function toPx(size: PaneSize | undefined, total: number, fallback: number): numb
 
 const Chevron: React.FC<{ direction: 'left' | 'right' | 'up' | 'down' }> = ({ direction }) => {
   const rotate = { right: '', down: 'rotate-90', left: 'rotate-180', up: '-rotate-90' }[direction]
-  return (
-    <svg
-      viewBox='0 0 16 16'
-      aria-hidden='true'
-      className={cx('h-3.5 w-3.5', rotate)}
-      fill='none'
-      stroke='currentColor'
-      strokeWidth={2}
-    >
-      <path d='M6 3.5 10.5 8 6 12.5' strokeLinecap='round' strokeLinejoin='round' />
-    </svg>
-  )
+  return <Icon name='chevron-right' size='small' className={rotate} />
 }
 
 /**

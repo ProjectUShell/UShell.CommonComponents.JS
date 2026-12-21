@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react'
+import Icon from '../../../icons/Icon'
 import Button from '../../../controls/Button'
 import IconButton from '../../../controls/IconButton'
 import { EmptyState } from '../../../controls/LayoutBits'
@@ -8,19 +9,7 @@ import TreeView, { TreeItem } from '../../../controls/TreeView'
 import { ReportDefinition } from '../ReportDefinition'
 import { useReportFavorites } from '../reportFavorites'
 
-const StarIcon: React.FC<{ filled: boolean }> = ({ filled }) => (
-  <svg
-    viewBox='0 0 16 16'
-    className='h-4 w-4'
-    fill={filled ? 'currentColor' : 'none'}
-    stroke='currentColor'
-    strokeWidth='1.25'
-    strokeLinejoin='round'
-    aria-hidden='true'
-  >
-    <path d='M8 2l1.8 3.8 4.2.5-3.1 2.9.8 4.1L8 11.3l-3.7 2 .8-4.1L2 6.3l4.2-.5z' />
-  </svg>
-)
+const StarIcon: React.FC<{ filled: boolean }> = ({ filled }) => <Icon name='star' filled={filled} />
 
 /** folders ("Sales/Monthly") as tree, folders first */
 export function reportTree(reports: ReportDefinition[]): TreeItem[] {

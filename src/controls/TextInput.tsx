@@ -1,4 +1,5 @@
 import React, { forwardRef, useRef, useState } from 'react'
+import Icon from '../icons/Icon'
 import { useMergeRefs } from '@floating-ui/react'
 import {
   ControlSize,
@@ -137,15 +138,7 @@ const TextInput = forwardRef<HTMLInputElement, TextInputProps>(function TextInpu
             innerRef.current?.focus()
           }}
         >
-          <svg
-            viewBox='0 0 16 16'
-            className='h-3.5 w-3.5'
-            fill='none'
-            stroke='currentColor'
-            strokeWidth='1.75'
-          >
-            <path d='M4 4l8 8M12 4l-8 8' strokeLinecap='round'></path>
-          </svg>
+          <Icon name='x' size='small' />
         </button>
       )}
       {suffix !== undefined && (

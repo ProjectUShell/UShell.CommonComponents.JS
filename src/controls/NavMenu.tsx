@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react'
+import Icon from '../icons/Icon'
 import { cx } from './controlStyles'
 import Popover from './Popover'
 
@@ -73,23 +74,11 @@ function containsId(items: NavMenuItem[] | undefined, id: string | null | undefi
 }
 
 const Chevron: React.FC<{ open?: boolean; down?: boolean }> = ({ open, down }) => (
-  <svg
-    viewBox='0 0 16 16'
-    fill='none'
-    stroke='currentColor'
-    strokeWidth='1.75'
-    className={cx(
-      'h-3.5 w-3.5 shrink-0 text-fg-subtle transition-transform',
-      !down && (open ? 'rotate-90' : ''),
-    )}
-    aria-hidden='true'
-  >
-    <path
-      d={down ? 'M4 6l4 4 4-4' : 'M6 4l4 4-4 4'}
-      strokeLinecap='round'
-      strokeLinejoin='round'
-    ></path>
-  </svg>
+  <Icon
+    name={down ? 'chevron-down' : 'chevron-right'}
+    size='small'
+    className={cx('text-fg-subtle transition-transform', !down && open && 'rotate-90')}
+  />
 )
 
 /**

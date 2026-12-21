@@ -1,37 +1,15 @@
 import React from 'react'
-import InstitutionIcon from '../_Icons/InstitutionIcon'
-import DataBaseIcon from '../_Icons/DataBaseIcon'
-import UniversityIcon from '../_Icons/UniversityIcon'
-import HospitalIcon from '../_Icons/HospitalIcon'
-import ReportSearchIcon from '../_Icons/ReportSearchIcon'
-import WorkflowIcon from '../_Icons/WorkflowIcon'
-import HumanQueueIcon from '../_Icons/HumanQueueIcon'
-import ReportMedicalIcon from '../_Icons/ReportMedicalIcon'
-import MoneyStackIcon from '../_Icons/MoneyStackIcon'
-import ArrowUturnLeftIcon from '../_Icons/ArrowUturnLeftIcon'
+import Icon from '../icons/Icon'
 
-export function getIcon(iconKey: string): React.JSX.Element {
-  switch (iconKey.toLocaleLowerCase()) {
-    case 'institution':
-      return <InstitutionIcon></InstitutionIcon>
-    case 'database':
-      return <DataBaseIcon></DataBaseIcon>
-    case 'university':
-      return <UniversityIcon></UniversityIcon>
-    case 'hospital':
-      return <HospitalIcon strokeWidth={2}></HospitalIcon>
-    case 'reportsearch':
-      return <ReportSearchIcon size={1.5}></ReportSearchIcon>
-    case 'workflow':
-      return <WorkflowIcon></WorkflowIcon>
-    case 'humanqueue':
-      return <HumanQueueIcon></HumanQueueIcon>
-    case 'reportmedical':
-      return <ReportMedicalIcon></ReportMedicalIcon>
-    case 'moneystack':
-      return <MoneyStackIcon></MoneyStackIcon>
-    case 'arrowuturnleft':
-      return <ArrowUturnLeftIcon></ArrowUturnLeftIcon>
-  }
-  return <></>
+/**
+ * Icon for the `iconKey` of a command or an `iconName`: names of the icon set, of Font Awesome (`fa-user`)
+ * or PrimeIcons, and the former names (`moneystack`, ...). Empty for unknown names. In own code use `<Icon>`.
+ */
+export function getIcon(iconKey: string, size: number | string = '1.5rem'): React.JSX.Element {
+  if (!iconKey) return <></>
+  return typeof size == 'number' ? (
+    <Icon name={iconKey} size={size} />
+  ) : (
+    <Icon name={iconKey} size={24} style={{ width: size, height: size }} />
+  )
 }

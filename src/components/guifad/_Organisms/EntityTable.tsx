@@ -1,15 +1,28 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
+import Icon from '../../../icons/Icon'
 import { IDataSource } from 'ushell-modulebase'
 import { EntitySchema } from 'fusefx-modeldescription'
 import { LogicalExpression, SortingField } from 'fusefx-repositorycontract'
-import { TableColors, TableColumn, densityOfRowHeight, formatCellValue, legacyColumnsToDataTable } from './Table'
+import {
+  TableColors,
+  TableColumn,
+  densityOfRowHeight,
+  formatCellValue,
+  legacyColumnsToDataTable,
+} from './Table'
 import { getParentFilter } from '../../../data/DataSourceService'
 import { EntitySchemaService } from '../../../data/EntitySchemaService'
 import { IDataSourceManagerWidget } from '../_Templates/IDataSourceManagerWidget'
 import EntityFormModal from './EntityFormModal'
 import { LayoutDescriptionRoot } from '../../../[Move2LayoutDescription]/LayoutDescriptionRoot'
 import { EntityLayout } from '../../../[Move2LayoutDescription]/EntityLayout'
-import { exportTableToCsv, exportTableToTsv, exportToCsv, exportToTsv, saveFile } from '../../../utils/IoUtils'
+import {
+  exportTableToCsv,
+  exportTableToTsv,
+  exportToCsv,
+  exportToTsv,
+  saveFile,
+} from '../../../utils/IoUtils'
 import { confirmDialog } from '../../../controls/confirmDialog'
 import { showToast } from '../../../controls/Toast'
 import IconButton from '../../../controls/IconButton'
@@ -59,7 +72,9 @@ function isUniversalSearchExpression(e: LogicalExpression, entitySchema: EntityS
 function storedFiltersOf(entitySchema: EntitySchema): LogicalExpression[] {
   const list: any = loadStoredFilters()[entitySchema.name]
   return Array.isArray(list)
-    ? list.filter((e: any) => e && typeof e == 'object' && !isUniversalSearchExpression(e, entitySchema))
+    ? list.filter(
+        (e: any) => e && typeof e == 'object' && !isUniversalSearchExpression(e, entitySchema),
+      )
     : []
 }
 
@@ -102,18 +117,13 @@ function cellText(column: SchemaColumn, value: any, lookupLabel?: string): strin
 }
 
 // ---------------------------------------------------------------- icons
-const icon = (d: string) => (
-  <svg viewBox='0 0 16 16' className='h-4 w-4' fill='none' stroke='currentColor' strokeWidth='1.5' aria-hidden='true'>
-    <path d={d} strokeLinecap='round' strokeLinejoin='round' />
-  </svg>
-)
 const ONLY_ONE = 'Only 1 item allowed here.'
-const PlusIcon = () => icon('M8 3v10M3 8h10')
-const CopyIcon = () => icon('M5.5 5.5h7v7h-7zM3.5 10.5v-7h7')
-const DeleteIcon = () => icon('M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.7 8.5h5.6l.7-8.5')
-const ExportIcon = () => icon('M8 2.5v7M5 6.5l3 3 3-3M3 11v2.5h10V11')
-const ParentIcon = () => icon('M6 10L3 7l3-3M3 7h6.5a3.5 3.5 0 010 7H8')
-const TreeIcon = () => icon('M3 3.5h4M5 3.5v8.5h4M5 8h4M10 8h3M10 12h3')
+const PlusIcon = () => <Icon name='plus' />
+const CopyIcon = () => <Icon name='copy' />
+const DeleteIcon = () => <Icon name='trash-2' />
+const ExportIcon = () => <Icon name='download' />
+const ParentIcon = () => <Icon name='corner-up-left' />
+const TreeIcon = () => <Icon name='list-tree' />
 
 export interface EntityTableProps {
   dataSourceManagerForNavigations?: IDataSourceManagerWidget
@@ -216,7 +226,9 @@ export const EntityTable1: React.FC<
       return null
     }
   }
-  const [selectedRecords, setSelectedRecords] = useState<any[]>(selectedRecord ? [selectedRecord] : [])
+  const [selectedRecords, setSelectedRecords] = useState<any[]>(
+    selectedRecord ? [selectedRecord] : [],
+  )
   const selectedSignature: string = selectedRecord ? String(getKey(selectedRecord)) : ''
   useEffect(() => {
     // a host without current record (e.g. guifad during a multi-selection) keeps the selection
@@ -241,9 +253,15 @@ export const EntityTable1: React.FC<
   }
   const parentSignature: string = getParentSignature(parentSchema, parent)
   const parentFilter: LogicalExpression | null = useMemo(() => {
-    if (!useParentFilter || !dataSourceManagerForNavigations || !parentSchema || !parent) return null
+    if (!useParentFilter || !dataSourceManagerForNavigations || !parentSchema || !parent)
+      return null
     try {
-      return getParentFilter(dataSourceManagerForNavigations.getSchemaRoot(), parentSchema, entitySchema, parent)
+      return getParentFilter(
+        dataSourceManagerForNavigations.getSchemaRoot(),
+        parentSchema,
+        entitySchema,
+        parent,
+      )
     } catch (error) {
       console.warn('EntityTable: no parent filter', error)
       return null
@@ -352,7 +370,8 @@ export const EntityTable1: React.FC<
     setDetailsVisible(true)
   }
   // GuiFAD: when the type must be chosen first, the insert button opens the types
-  const insertTypes: IDataSource[] = dataSourcesForm && dataSourcesForm.length > 1 ? dataSourcesForm : []
+  const insertTypes: IDataSource[] =
+    dataSourcesForm && dataSourcesForm.length > 1 ? dataSourcesForm : []
   const [total, setTotal] = useState<number | null>(null)
   const insertBlocked: boolean = maxRecords !== undefined && total !== null && total >= maxRecords
   const openDetails = (record: any) => {
@@ -391,7 +410,11 @@ export const EntityTable1: React.FC<
           reload()
           onRecordsChanged?.()
           if (r === true) showToast({ message: 'Deletion successful', level: 'success' })
-          else showToast({ message: 'Not all of the selected records could be deleted', level: 'warning' })
+          else
+            showToast({
+              message: 'Not all of the selected records could be deleted',
+              level: 'warning',
+            })
         })
         .catch((ex: any) => {
           reload()
@@ -410,7 +433,11 @@ export const EntityTable1: React.FC<
         reload()
       })
       .catch((ex: any) =>
-        showToast({ title: 'Copying the record failed', message: `${ex?.message ?? ex}`, level: 'danger' }),
+        showToast({
+          title: 'Copying the record failed',
+          message: `${ex?.message ?? ex}`,
+          level: 'danger',
+        }),
       )
   }
 
@@ -424,7 +451,10 @@ export const EntityTable1: React.FC<
     }))
     let result: Promise<Blob>
     if (kind == 'raw') {
-      result = format == 'csv' ? exportToCsv(dataSource, filter, sorting) : exportToTsv(dataSource, filter, sorting)
+      result =
+        format == 'csv'
+          ? exportToCsv(dataSource, filter, sorting)
+          : exportToTsv(dataSource, filter, sorting)
     } else {
       const visible: SchemaColumn[] = state.columns
       const tableColumns: TableColumn[] = visible.map((c) => {
@@ -507,7 +537,11 @@ export const EntityTable1: React.FC<
             items={[
               { label: 'Raw data as CSV', onClick: () => exportData('raw', 'csv') },
               { label: 'Raw data as TSV', onClick: () => exportData('raw', 'tsv') },
-              { label: 'Table as CSV', onClick: () => exportData('table', 'csv'), separatorBefore: true },
+              {
+                label: 'Table as CSV',
+                onClick: () => exportData('table', 'csv'),
+                separatorBefore: true,
+              },
               { label: 'Table as TSV', onClick: () => exportData('table', 'tsv') },
             ]}
           />
@@ -539,7 +573,9 @@ export const EntityTable1: React.FC<
 
   return (
     <>
-      <div className={`UShell_EntityTable flex h-full w-full flex-col overflow-hidden ${className ?? ''}`}>
+      <div
+        className={`UShell_EntityTable flex h-full w-full flex-col overflow-hidden ${className ?? ''}`}
+      >
         <DataSourceTable
           key={entityName}
           aria-label={entitySchema.namePlural || entitySchema.name}
@@ -563,9 +599,7 @@ export const EntityTable1: React.FC<
           activeId={selectionStyle == 'row' && selectedIds.length == 1 ? selectedIds[0] : null}
           activeStyle={selectionStyle == 'row' ? 'strong' : 'subtle'}
           empty={
-            <span className='text-fg-muted'>
-              {maxRecords == 1 ? ONLY_ONE : 'No items exist.'}
-            </span>
+            <span className='text-fg-muted'>{maxRecords == 1 ? ONLY_ONE : 'No items exist.'}</span>
           }
           selectedIds={selectedIds}
           onSelectionChange={(_, selected) => changeSelection(selected)}

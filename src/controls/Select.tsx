@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react'
+import Icon from '../icons/Icon'
 import {
   autoUpdate,
   flip,
@@ -123,42 +124,9 @@ export function selectValueEquals(a: any, b: any): boolean {
   return false
 }
 
-const chevron = (
-  <svg
-    viewBox='0 0 16 16'
-    className='h-4 w-4 shrink-0'
-    fill='none'
-    stroke='currentColor'
-    strokeWidth='1.5'
-    aria-hidden='true'
-  >
-    <path d='M4 6l4 4 4-4' strokeLinecap='round' strokeLinejoin='round'></path>
-  </svg>
-)
-const cross = (
-  <svg
-    viewBox='0 0 16 16'
-    className='h-3.5 w-3.5'
-    fill='none'
-    stroke='currentColor'
-    strokeWidth='1.75'
-    aria-hidden='true'
-  >
-    <path d='M4 4l8 8M12 4l-8 8' strokeLinecap='round'></path>
-  </svg>
-)
-const check = (
-  <svg
-    viewBox='0 0 16 16'
-    className='h-4 w-4 shrink-0'
-    fill='none'
-    stroke='currentColor'
-    strokeWidth='2'
-    aria-hidden='true'
-  >
-    <path d='M4 8.5l2.5 2.5L12 5.5' strokeLinecap='round' strokeLinejoin='round'></path>
-  </svg>
-)
+const chevron = <Icon name='chevron-down' />
+const cross = <Icon name='x' size='small' />
+const check = <Icon name='check' />
 
 /**
  * Selection of one value (default) or several values (`multiple`) from a list: a combobox with

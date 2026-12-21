@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import {
+  Icon,
   Button,
   Checkbox,
   DateInput,
@@ -14,7 +15,6 @@ import {
   TextInput,
   toDateInputValue,
 } from '../../../index'
-import { MailIcon, SearchIcon } from './icons'
 
 // #region TextBasic
 export const TextBasic = () => {
@@ -22,12 +22,16 @@ export const TextBasic = () => {
   return (
     <div className='flex w-80 flex-col gap-3'>
       <TextInput aria-label='Name' value={name} onChange={setName} clearable />
-      <TextInput aria-label='Search' placeholder='Search employees…' prefix={<SearchIcon />} />
+      <TextInput
+        aria-label='Search'
+        placeholder='Search employees…'
+        prefix={<Icon name='search' />}
+      />
       <TextInput
         aria-label='E-mail'
         type='email'
         placeholder='name@company.com'
-        prefix={<MailIcon />}
+        prefix={<Icon name='mail' />}
       />
       <TextInput aria-label='Read only' value='EMP-00042' readOnly />
       <TextInput aria-label='Disabled' value='Not editable' disabled />
@@ -59,7 +63,7 @@ export const TextControlled = () => {
 export const TextPrefixSuffix = () => (
   <div className='grid w-full max-w-2xl grid-cols-1 gap-4 sm:grid-cols-2'>
     <FormField label='Icon prefix'>
-      <TextInput placeholder='Search invoices…' prefix={<SearchIcon />} />
+      <TextInput placeholder='Search invoices…' prefix={<Icon name='search' />} />
     </FormField>
     <FormField label='Text prefix'>
       <TextInput defaultValue='portal.company.com' prefix='https://' />
@@ -81,7 +85,7 @@ export const TextClearable = () => {
     <div className='flex w-80 flex-col gap-2'>
       <TextInput
         aria-label='Search employees'
-        prefix={<SearchIcon />}
+        prefix={<Icon name='search' />}
         value={query}
         onChange={setQuery}
         clearable

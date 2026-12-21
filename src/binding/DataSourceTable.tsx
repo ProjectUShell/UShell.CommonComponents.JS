@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react'
+import Icon from '../icons/Icon'
 import { LogicalExpression } from 'fusefx-repositorycontract'
 import { IDataSource } from 'ushell-modulebase'
 import DataTable, { DataTableProps } from '../controls/DataTable'
@@ -327,16 +328,7 @@ function DataSourceTable<T = any>(props: DataSourceTableProps<T>): React.ReactEl
                 onClick={() => state.setFilter(f.key, null)}
                 className='inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full hover:bg-hover'
               >
-                <svg
-                  viewBox='0 0 16 16'
-                  className='h-3 w-3'
-                  fill='none'
-                  stroke='currentColor'
-                  strokeWidth='2'
-                  aria-hidden='true'
-                >
-                  <path d='M4 4l8 8M12 4l-8 8' strokeLinecap='round'></path>
-                </svg>
+                <Icon name='x' className='h-3 w-3' />
               </button>
             </span>
           ))}
@@ -364,16 +356,7 @@ function DataSourceTable<T = any>(props: DataSourceTableProps<T>): React.ReactEl
                   onClick={() => state.removeAdvancedFilter(i)}
                   className='inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full hover:bg-hover'
                 >
-                  <svg
-                    viewBox='0 0 16 16'
-                    className='h-3 w-3'
-                    fill='none'
-                    stroke='currentColor'
-                    strokeWidth='2'
-                    aria-hidden='true'
-                  >
-                    <path d='M4 4l8 8M12 4l-8 8' strokeLinecap='round'></path>
-                  </svg>
+                  <Icon name='x' className='h-3 w-3' />
                 </button>
               </span>
             )
@@ -451,18 +434,7 @@ function DataSourceTable<T = any>(props: DataSourceTableProps<T>): React.ReactEl
   )
 }
 
-const FunnelIcon = () => (
-  <svg
-    viewBox='0 0 16 16'
-    className='h-3.5 w-3.5'
-    fill='none'
-    stroke='currentColor'
-    strokeWidth='1.5'
-    aria-hidden='true'
-  >
-    <path d='M2.5 3h11l-4.25 5v4.5l-2.5 1V8z' strokeLinejoin='round' />
-  </svg>
-)
+const FunnelIcon = () => <Icon name='funnel' size='small' />
 
 /** the column filters of the state as one expression (without fixed filter, advanced filter and search) */
 function columnFilterExpression(state: DataSourceTableState<any>): LogicalExpression | null {

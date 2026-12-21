@@ -1,4 +1,5 @@
 import React from 'react'
+import Icon from '../../../icons/Icon'
 import SettingsDropdown from '../_Molecules/SettingsDropdown'
 import { UShellThemeOptions } from '../../../theming/UShellTheme'
 import { LayoutMode, ColorMode, ShellSettings } from '../ShellSettings'
@@ -61,20 +62,7 @@ const TopBar: React.FC<{
         <div className='flex gap-1 items-center content-center py-2'>
           {layoutMode == LayoutMode.Vertical && (
             <button className='ml-4' onClick={() => toggleSidebarOpen()}>
-              <svg
-                xmlns='http://www.w3.org/2000/svg'
-                fill='none'
-                viewBox='0 0 24 24'
-                strokeWidth={1.5}
-                stroke='currentColor'
-                className='w-6 h-6'
-              >
-                <path
-                  strokeLinecap='round'
-                  strokeLinejoin='round'
-                  d='M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5'
-                />
-              </svg>
+              <Icon name='menu' size={24} />
             </button>
           )}
           <h1>{title}</h1>

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
 import {
+  Icon,
   Alert,
   Button,
   confirmDialog,
@@ -20,7 +21,6 @@ import {
   ToastView,
   Tooltip,
 } from '../../../index'
-import { DownloadIcon, SaveIcon, TrashIcon } from './icons'
 
 // #region DialogBasic
 export const DialogBasic = () => {
@@ -147,12 +147,12 @@ export const DialogFooter = () => {
         description='Permanent · since 01.04.2019'
         footer={
           <>
-            <Button variant='subtle' icon={<TrashIcon />} className='mr-auto'>
+            <Button variant='subtle' icon={<Icon name='trash-2' />} className='mr-auto'>
               Delete contract
             </Button>
             <Button onClick={() => setOpen(false)}>Cancel</Button>
             <Button onClick={() => setOpen(false)}>Save as draft</Button>
-            <Button variant='primary' icon={<SaveIcon />} onClick={() => setOpen(false)}>
+            <Button variant='primary' icon={<Icon name='save' />} onClick={() => setOpen(false)}>
               Save
             </Button>
           </>
@@ -371,7 +371,7 @@ export const ConfirmExample = () => {
     <>
       <Button
         variant='danger'
-        icon={<TrashIcon />}
+        icon={<Icon name='trash-2' />}
         onClick={async () => {
           const ok = await confirmDialog({
             title: "Delete employee 'Anna Müller'?",
@@ -552,7 +552,7 @@ export const DrawerLongContent = () => {
               className='flex items-center justify-between border-b border-border px-4 py-2'
             >
               <span>{`Payslip ${String((i % 12) + 1).padStart(2, '0')}/${i < 12 ? 2023 : 2022}`}</span>
-              <Button size='small' variant='subtle' icon={<DownloadIcon />}>
+              <Button size='small' variant='subtle' icon={<Icon name='download' />}>
                 PDF
               </Button>
             </li>
@@ -681,7 +681,7 @@ export const ToastProgrammatic = () => {
   return (
     <>
       <Button
-        icon={<DownloadIcon />}
+        icon={<Icon name='download' />}
         disabled={id != null}
         onClick={() => {
           const toastId = showToast({ message: 'Exporting 1,250 employees…', duration: 0 })

@@ -1,4 +1,5 @@
 import React, { useMemo, useRef } from 'react'
+import Icon from '../../../icons/Icon'
 import { EntitySchema, SchemaRoot } from 'fusefx-modeldescription'
 import Button from '../../../controls/Button'
 import Checkbox from '../../../controls/Checkbox'
@@ -33,18 +34,7 @@ const isNumber = (c: SchemaColumn): boolean =>
   ['integer', 'number', 'decimal', 'currency', 'percent'].includes(c.type ?? '')
 const isDate = (c: SchemaColumn): boolean => c.type == 'date' || c.type == 'datetime'
 
-const RemoveIcon = () => (
-  <svg
-    viewBox='0 0 16 16'
-    className='h-3.5 w-3.5'
-    fill='none'
-    stroke='currentColor'
-    strokeWidth='1.6'
-    aria-hidden='true'
-  >
-    <path d='M4 4l8 8M12 4l-8 8' strokeLinecap='round' />
-  </svg>
-)
+const RemoveIcon = () => <Icon name='x' size='small' />
 
 export interface ReportChartEditorProps {
   entitySchema: EntitySchema

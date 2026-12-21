@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
+import Icon from '../icons/Icon'
 import { cx } from './controlStyles'
 import Checkbox from './Checkbox'
 import Spinner from './Spinner'
@@ -100,18 +101,11 @@ function descendantIds(
 }
 
 const Chevron: React.FC<{ open: boolean }> = ({ open }) => (
-  <svg
-    viewBox='0 0 16 16'
-    aria-hidden='true'
-    className={cx('h-3.5 w-3.5 transition-transform', open && 'rotate-90')}
-    fill='none'
-    stroke='currentColor'
-    strokeWidth={2}
-    strokeLinecap='round'
-    strokeLinejoin='round'
-  >
-    <path d='M6 3.5 10.5 8 6 12.5' />
-  </svg>
+  <Icon
+    name='chevron-right'
+    size='small'
+    className={cx('transition-transform', open && 'rotate-90')}
+  />
 )
 
 /**

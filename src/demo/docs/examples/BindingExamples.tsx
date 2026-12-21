@@ -3,6 +3,7 @@ import { EntitySchema, SchemaRoot } from 'fusefx-modeldescription'
 import { LogicalExpression } from 'fusefx-repositorycontract'
 import { IDataSource } from 'ushell-modulebase'
 import {
+  Icon,
   Button,
   DataSourceTable,
   FilterBuilder,
@@ -20,7 +21,6 @@ import {
   Select,
   useDataSourceTable,
 } from '../../../index'
-import { PlusIcon, TrashIcon } from './icons'
 
 // ------------------------------------------------------------------ demo database (browser storage)
 // The examples run without a backend: a LocalStoreDataSourceManager is an IDataSourceManager like
@@ -503,7 +503,7 @@ export function DataSourceTableCommands() {
           <div className='flex gap-2'>
             <Button
               size='small'
-              icon={<PlusIcon />}
+              icon={<Icon name='plus' />}
               onClick={() => {
                 const record = customers.entityFactoryMethod()
                 record.name = `New customer ${new Date().toLocaleTimeString()}`
@@ -522,7 +522,7 @@ export function DataSourceTableCommands() {
           { label: 'Open', onClick: () => setOpened('opened ' + record.name) },
           {
             label: 'Delete',
-            icon: <TrashIcon />,
+            icon: <Icon name='trash-2' />,
             danger: true,
             separatorBefore: true,
             onClick: () =>

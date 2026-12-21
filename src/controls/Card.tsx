@@ -1,4 +1,5 @@
 import React, { useId, useState } from 'react'
+import Icon from '../icons/Icon'
 import { cx } from './controlStyles'
 
 export interface CardProps extends Omit<React.HTMLAttributes<HTMLElement>, 'title' | 'onClick'> {
@@ -143,19 +144,13 @@ const Card: React.FC<CardProps> = ({
                 onClick={toggle}
                 className='-m-1 flex min-w-0 grow items-start gap-2 rounded-control p-1 text-left outline-none hover:bg-hover focus-visible:ushell-focus'
               >
-                <svg
-                  viewBox='0 0 16 16'
-                  aria-hidden='true'
+                <Icon
+                  name='chevron-right'
                   className={cx(
-                    'mt-0.5 h-4 w-4 shrink-0 text-fg-muted transition-transform',
+                    'mt-0.5 text-fg-muted transition-transform',
                     !isCollapsed && 'rotate-90',
                   )}
-                  fill='none'
-                  stroke='currentColor'
-                  strokeWidth={2}
-                >
-                  <path d='M6 3.5 10.5 8 6 12.5' strokeLinecap='round' strokeLinejoin='round' />
-                </svg>
+                />
                 {titleBlock}
               </button>
             </Heading>

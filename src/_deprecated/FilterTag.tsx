@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import Icon from '../icons/Icon'
 import { LogicalExpression } from 'fusefx-repositorycontract'
 import { FieldSchema, RelationSchema } from 'fusefx-modeldescription'
 import Popover from '../controls/Popover'
@@ -19,7 +20,14 @@ const FilterTag: React.FC<{
   onUpdateFilter: (f: LogicalExpression) => void
   onDelete: () => void
   dataSourceManagerForNavigations?: IDataSourceManagerWidget
-}> = ({ filter, fields, fkRelations, onUpdateFilter, onDelete, dataSourceManagerForNavigations }) => {
+}> = ({
+  filter,
+  fields,
+  fkRelations,
+  onUpdateFilter,
+  onDelete,
+  dataSourceManagerForNavigations,
+}) => {
   const [open, setOpen] = useState(false)
   const text: string = describeExpression(
     filter,
@@ -46,7 +54,12 @@ const FilterTag: React.FC<{
           </div>
         )}
       >
-        <button type='button' className='truncate text-left' title={text} aria-label={`Edit filter: ${text}`}>
+        <button
+          type='button'
+          className='truncate text-left'
+          title={text}
+          aria-label={`Edit filter: ${text}`}
+        >
           {text}
         </button>
       </Popover>
@@ -56,9 +69,7 @@ const FilterTag: React.FC<{
         onClick={onDelete}
         className='inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full hover:bg-hover'
       >
-        <svg viewBox='0 0 16 16' className='h-3 w-3' fill='none' stroke='currentColor' strokeWidth='2' aria-hidden='true'>
-          <path d='M4 4l8 8M12 4l-8 8' strokeLinecap='round'></path>
-        </svg>
+        <Icon name='x' className='h-3 w-3' />
       </button>
     </span>
   )

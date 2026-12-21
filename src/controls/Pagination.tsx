@@ -1,4 +1,5 @@
 import React from 'react'
+import Icon from '../icons/Icon'
 import { cx } from './controlStyles'
 import Select from './Select'
 
@@ -36,20 +37,7 @@ export function pageList(page: number, count: number, siblings = 1): (number | '
 }
 
 const Arrow: React.FC<{ left?: boolean }> = ({ left }) => (
-  <svg
-    viewBox='0 0 16 16'
-    fill='none'
-    stroke='currentColor'
-    strokeWidth='1.75'
-    className='h-4 w-4'
-    aria-hidden='true'
-  >
-    <path
-      d={left ? 'M10 4L6 8l4 4' : 'M6 4l4 4-4 4'}
-      strokeLinecap='round'
-      strokeLinejoin='round'
-    ></path>
-  </svg>
+  <Icon name={left ? 'chevron-left' : 'chevron-right'} />
 )
 
 /**

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react'
+import Icon from '../icons/Icon'
 import { IDataSource, IDataSourceManagerWidget } from 'ushell-modulebase'
 import LookupSelect, { SingleLookupSelectProps } from './LookupSelect'
 import IconButton from '../controls/IconButton'
@@ -9,22 +10,8 @@ import { EntitySchemaService } from '../data/EntitySchemaService'
 import { DEFAULT_LOOKUP_DIALOG_THRESHOLD, useRecordUi } from './recordLinks'
 import { cx } from '../controls/controlStyles'
 
-const icon = (d: string) => (
-  <svg
-    viewBox='0 0 16 16'
-    className='h-4 w-4'
-    fill='none'
-    stroke='currentColor'
-    strokeWidth='1.5'
-    strokeLinecap='round'
-    strokeLinejoin='round'
-    aria-hidden='true'
-  >
-    <path d={d} />
-  </svg>
-)
-const MoreIcon = () => icon('M3.5 8h.01M8 8h.01M12.5 8h.01')
-const OpenIcon = () => icon('M9 2.5h4.5V7M13.5 2.5 7.5 8.5M12 9.5v4H2.5V4h4')
+const MoreIcon = () => <Icon name='ellipsis' />
+const OpenIcon = () => <Icon name='external-link' />
 
 /** number of entries of a lookup data source (cached per data source for the page) */
 const countCache = new WeakMap<IDataSource, Promise<number>>()

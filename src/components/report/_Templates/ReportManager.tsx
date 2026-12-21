@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import Icon from '../../../icons/Icon'
 import { useQuery } from '@tanstack/react-query'
 import { EntitySchema } from 'fusefx-modeldescription'
 import Button from '../../../controls/Button'
@@ -93,20 +94,7 @@ function getErrorMessage(e: unknown): string {
   return e instanceof Error ? e.message : String(e)
 }
 
-const RefreshIcon = () => (
-  <svg
-    viewBox='0 0 16 16'
-    className='h-4 w-4'
-    fill='none'
-    stroke='currentColor'
-    strokeWidth='1.4'
-    strokeLinecap='round'
-    strokeLinejoin='round'
-    aria-hidden='true'
-  >
-    <path d='M13 8a5 5 0 1 1-1.5-3.5L13 6M13 2.8V6H9.8' />
-  </svg>
-)
+const RefreshIcon = () => <Icon name='refresh-cw' />
 
 const same = (a: ReportDefinition | null, b: ReportDefinition | null): boolean =>
   JSON.stringify(a) == JSON.stringify(b)

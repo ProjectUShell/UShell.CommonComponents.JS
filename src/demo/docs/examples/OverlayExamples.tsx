@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react'
 import {
+  Icon,
   Button,
   Checkbox,
   FormField,
@@ -10,7 +11,6 @@ import {
   TextInput,
   Tooltip,
 } from '../../../index'
-import { CopyIcon, DownloadIcon, EditIcon, FilterIcon, SettingsIcon, TrashIcon } from './icons'
 
 // #region TooltipExample
 export const TooltipExample = () => (
@@ -24,7 +24,7 @@ export const TooltipExample = () => (
     <Tooltip content='Right' placement='right'>
       <Button variant='subtle'>Right</Button>
     </Tooltip>
-    <IconButton icon={<SettingsIcon />} label='IconButton brings its own tooltip' />
+    <IconButton icon={<Icon name='settings' />} label='IconButton brings its own tooltip' />
   </>
 )
 // #endregion
@@ -132,7 +132,7 @@ export const TooltipToggle = () => {
     <>
       <Switch label='Show hints' checked={hints} onChange={setHints} />
       <Tooltip content='Exports the invoices of the filter' disabled={!hints}>
-        <Button icon={<DownloadIcon />}>Export</Button>
+        <Button icon={<Icon name='download' />}>Export</Button>
       </Tooltip>
     </>
   )
@@ -185,7 +185,7 @@ export const PopoverExample = () => (
       </div>
     )}
   >
-    <Button icon={<FilterIcon />}>Filter</Button>
+    <Button icon={<Icon name='funnel' />}>Filter</Button>
   </Popover>
 )
 // #endregion
@@ -234,7 +234,7 @@ export const PopoverControlled = () => {
           </div>
         }
       >
-        <Button icon={<EditIcon />}>Comment</Button>
+        <Button icon={<Icon name='pencil' />}>Comment</Button>
       </Popover>
       <Button variant='subtle' onClick={() => setOpen(true)}>
         Open from outside
@@ -306,8 +306,8 @@ export const PopoverFocus = () => (
       content={(close) => (
         <div className='flex flex-col'>
           {[
-            { label: 'Duplicate', icon: <CopyIcon /> },
-            { label: 'Delete', icon: <TrashIcon /> },
+            { label: 'Duplicate', icon: <Icon name='copy' /> },
+            { label: 'Delete', icon: <Icon name='trash-2' /> },
           ].map((i) => (
             <button
               key={i.label}

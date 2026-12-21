@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import Icon from '../icons/Icon'
 import { LogicalExpression } from 'fusefx-repositorycontract'
 import Button from '../controls/Button'
 import IconButton from '../controls/IconButton'
@@ -38,30 +39,8 @@ export interface SavedFiltersProps {
   disabled?: boolean
 }
 
-const BookmarkIcon = () => (
-  <svg
-    viewBox='0 0 16 16'
-    className='h-3.5 w-3.5'
-    fill='none'
-    stroke='currentColor'
-    strokeWidth='1.6'
-    aria-hidden='true'
-  >
-    <path d='M4 2.5h8v11l-4-2.8-4 2.8z' strokeLinejoin='round' />
-  </svg>
-)
-const RemoveIcon = () => (
-  <svg
-    viewBox='0 0 16 16'
-    className='h-3.5 w-3.5'
-    fill='none'
-    stroke='currentColor'
-    strokeWidth='1.8'
-    aria-hidden='true'
-  >
-    <path d='M4 4l8 8M12 4l-8 8' strokeLinecap='round' />
-  </svg>
-)
+const BookmarkIcon = () => <Icon name='bookmark' size='small' />
+const RemoveIcon = () => <Icon name='x' size='small' />
 
 /**
  * A menu of the filters the user saved for an entity: apply, save the current filter under a name,
@@ -118,7 +97,10 @@ const SavedFilters: React.FC<SavedFiltersProps> = ({
                     type='button'
                     className='min-w-0 flex-1 truncate rounded-control px-2 py-1 text-left text-sm text-fg outline-none hover:bg-hover focus-visible:ushell-focus'
                     onClick={() => {
-                      onApply((filters[n] ?? []).filter((e) => !!e), n)
+                      onApply(
+                        (filters[n] ?? []).filter((e) => !!e),
+                        n,
+                      )
                       close()
                     }}
                   >
@@ -155,7 +137,12 @@ const SavedFilters: React.FC<SavedFiltersProps> = ({
               }}
               className='min-w-0 flex-1'
             />
-            <Button size='small' variant='primary' disabled={!hasCurrent || !trimmed} onClick={save}>
+            <Button
+              size='small'
+              variant='primary'
+              disabled={!hasCurrent || !trimmed}
+              onClick={save}
+            >
               Save
             </Button>
           </div>

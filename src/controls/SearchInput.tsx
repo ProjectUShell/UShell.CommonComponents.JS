@@ -1,4 +1,5 @@
 import React, { forwardRef, useEffect, useRef, useState } from 'react'
+import Icon from '../icons/Icon'
 import TextInput, { TextInputProps } from './TextInput'
 
 export interface SearchInputProps extends Omit<TextInputProps, 'prefix' | 'type' | 'onChange'> {
@@ -12,19 +13,7 @@ export interface SearchInputProps extends Omit<TextInputProps, 'prefix' | 'type'
   searchOnBlur?: boolean
 }
 
-const SearchIcon = () => (
-  <svg
-    viewBox='0 0 16 16'
-    fill='none'
-    stroke='currentColor'
-    strokeWidth='1.6'
-    className='h-4 w-4'
-    aria-hidden='true'
-  >
-    <circle cx='7' cy='7' r='4.5'></circle>
-    <path d='M10.5 10.5L14 14' strokeLinecap='round'></path>
-  </svg>
-)
+const SearchIcon = () => <Icon name='search' />
 
 /**
  * Search field with icon, clear button and debounced search. Escape clears the text.

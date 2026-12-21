@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import Icon from '../icons/Icon'
 import Button, { ButtonVariant } from './Button'
 import { ControlSize, cx } from './controlStyles'
 import { MenuItem, MenuList } from './MenuButton'
@@ -20,18 +21,7 @@ export interface SplitButtonProps {
   className?: string
 }
 
-const chevron = (
-  <svg
-    viewBox='0 0 16 16'
-    className='h-4 w-4'
-    fill='none'
-    stroke='currentColor'
-    strokeWidth='1.5'
-    aria-hidden='true'
-  >
-    <path d='M4 6l4 4 4-4' strokeLinecap='round' strokeLinejoin='round'></path>
-  </svg>
-)
+const chevron = <Icon name='chevron-down' />
 
 /**
  * A main action plus related variants in a menu, e.g. "Save" + "Save as copy".

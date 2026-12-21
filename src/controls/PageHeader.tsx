@@ -1,4 +1,5 @@
 import React from 'react'
+import Icon from '../icons/Icon'
 import { cx } from './controlStyles'
 import Breadcrumb, { BreadcrumbItem } from './Breadcrumb'
 import IconButton from './IconButton'
@@ -30,18 +31,7 @@ export interface PageHeaderProps {
   className?: string
 }
 
-const BackIcon = () => (
-  <svg
-    viewBox='0 0 16 16'
-    aria-hidden='true'
-    className='h-4 w-4'
-    fill='none'
-    stroke='currentColor'
-    strokeWidth={2}
-  >
-    <path d='M10 3.5 5.5 8 10 12.5' strokeLinecap='round' strokeLinejoin='round' />
-  </svg>
-)
+const BackIcon = () => <Icon name='chevron-left' />
 
 /**
  * Head of a page or workspace: where am I (breadcrumb, title), what is it (description, status,

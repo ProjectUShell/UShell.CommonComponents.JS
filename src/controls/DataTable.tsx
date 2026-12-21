@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import Icon from '../icons/Icon'
 import { cx } from './controlStyles'
 import Checkbox from './Checkbox'
 import IconButton from './IconButton'
@@ -162,82 +163,24 @@ function densityClassNames(density: DataTableDensity): {
 }
 
 const sortIcon = (descending: boolean) => (
-  <svg
-    viewBox='0 0 16 16'
-    className='h-3.5 w-3.5 shrink-0'
-    fill='none'
-    stroke='currentColor'
-    strokeWidth='1.75'
-    aria-hidden='true'
-  >
-    {descending ? (
-      <path d='M8 3v10M4 9l4 4 4-4' strokeLinecap='round' strokeLinejoin='round'></path>
-    ) : (
-      <path d='M8 13V3M4 7l4-4 4 4' strokeLinecap='round' strokeLinejoin='round'></path>
-    )}
-  </svg>
+  <Icon name={descending ? 'arrow-down' : 'arrow-up'} size='small' />
 )
 
 const chevronRight = (open: boolean) => (
-  <svg
-    viewBox='0 0 16 16'
-    className={cx('h-3.5 w-3.5 transition-transform', open && 'rotate-90')}
-    fill='none'
-    stroke='currentColor'
-    strokeWidth='1.75'
-    aria-hidden='true'
-  >
-    <path d='M6 4l4 4-4 4' strokeLinecap='round' strokeLinejoin='round'></path>
-  </svg>
+  <Icon
+    name='chevron-right'
+    size='small'
+    className={cx('transition-transform', open && 'rotate-90')}
+  />
 )
 
-const funnelIcon = (
-  <svg
-    viewBox='0 0 16 16'
-    className='h-3.5 w-3.5'
-    fill='none'
-    stroke='currentColor'
-    strokeWidth='1.5'
-    aria-hidden='true'
-  >
-    <path d='M2.5 3h11l-4.25 5v4.5l-2.5 1V8z' strokeLinejoin='round'></path>
-  </svg>
-)
+const funnelIcon = <Icon name='funnel' size='small' />
 
-const dotsIcon = (
-  <svg viewBox='0 0 16 16' className='h-4 w-4' fill='currentColor' aria-hidden='true'>
-    <circle cx='3.5' cy='8' r='1.25'></circle>
-    <circle cx='8' cy='8' r='1.25'></circle>
-    <circle cx='12.5' cy='8' r='1.25'></circle>
-  </svg>
-)
+const dotsIcon = <Icon name='ellipsis' />
 
-const columnsIcon = (
-  <svg
-    viewBox='0 0 16 16'
-    className='h-4 w-4'
-    fill='none'
-    stroke='currentColor'
-    strokeWidth='1.5'
-    aria-hidden='true'
-  >
-    <rect x='2' y='2.5' width='12' height='11' rx='1.5'></rect>
-    <path d='M6 2.5v11M10 2.5v11'></path>
-  </svg>
-)
+const columnsIcon = <Icon name='columns-3' />
 
-const checkIcon = (
-  <svg
-    viewBox='0 0 16 16'
-    className='mx-auto h-4 w-4'
-    fill='none'
-    stroke='currentColor'
-    strokeWidth='2'
-    aria-hidden='true'
-  >
-    <path d='M3.5 8.5l3 3 6-7' strokeLinecap='round' strokeLinejoin='round'></path>
-  </svg>
-)
+const checkIcon = <Icon name='check' className='mx-auto' />
 
 /** the default content of a cell: formatted according to the column type */
 function DefaultCell(props: { column: DataTableColumn; value: unknown; formatted: string }) {

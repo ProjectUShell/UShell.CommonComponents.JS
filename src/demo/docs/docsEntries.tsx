@@ -12,6 +12,7 @@ import * as data from './pages/DataPages'
 import * as charts from './pages/ChartPages'
 import * as reports from './pages/ReportPages'
 import * as boards from './pages/BoardPages'
+import * as icons from './pages/IconPages'
 import * as binding from './pages/BindingPages'
 import * as massEdit from './pages/MassEditPages'
 import * as guifadPages from './pages/GuifadPages'
@@ -83,6 +84,13 @@ export const entries: DocEntry[] = [
     title: 'Migration',
     section: 'Getting started',
     render: () => <foundation.MigrationPage />,
+  },
+
+  {
+    id: 'icon',
+    title: 'Icon',
+    section: 'Basics',
+    render: () => <icons.IconPage />,
   },
 
   {
@@ -634,6 +642,7 @@ export const readPageOf = createPageReader([
   [charts, source('./ChartPages.tsx').default],
   [reports, source('./ReportPages.tsx').default],
   [boards, source('./BoardPages.tsx').default],
+  [icons, source('./IconPages.tsx').default],
   [binding, source('./BindingPages.tsx').default],
   [massEdit, source('./MassEditPages.tsx').default],
   [guifadPages, source('./GuifadPages.tsx').default],

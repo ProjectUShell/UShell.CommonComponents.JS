@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react'
+import Icon from '../icons/Icon'
 import { Placement } from '@floating-ui/react'
 import Button, { ButtonVariant } from './Button'
 import { ControlSize, cx } from './controlStyles'
@@ -17,18 +18,7 @@ export interface MenuItem {
   separatorBefore?: boolean
 }
 
-const chevron = (
-  <svg
-    viewBox='0 0 16 16'
-    className='h-4 w-4'
-    fill='none'
-    stroke='currentColor'
-    strokeWidth='1.5'
-    aria-hidden='true'
-  >
-    <path d='M4 6l4 4 4-4' strokeLinecap='round' strokeLinejoin='round'></path>
-  </svg>
-)
+const chevron = <Icon name='chevron-down' />
 
 /** the list of a menu: buttons with role menuitem, arrow keys move the focus */
 export const MenuList: React.FC<{ items: MenuItem[]; close: () => void }> = ({ items, close }) => {

@@ -8,6 +8,11 @@ This files contains a version history including all changes relevant for semanti
 
 ## Upcoming Changes
 
+ - New Feature: `Icon` - 150 icons by name in one style (drawings of `lucide-react`, new dependency), sizes, `filled`, `label`, `fallback`; also takes common names of Font Awesome (`fa-user`) and PrimeIcons (`pi pi-user`); searchable list in the documentation
+ - New Feature: `registerIcons` adds own icons by name for the shell and all modules; `resolveIconName`, `hasIcon`, `getIconNames`, `iconGroups`
+ - New Feature: `getIcon` finds all icons of the set and the names of the other libraries (before: ten names) and warns about unknown names; `TabItem.icon`
+ - All controls and the files in `_Icons` use the icon set; the files stay as deprecated shells with the same props
+ - Fix: the side menu of the shell covered the content on wide screens as soon as a loaded module used the class `fixed`
  - New Feature: `DataSourceKanban` - a kanban board of any `IDataSource` in one line: columns from known values, yes / no or a lookup, card fields with labels of the schema, a move is saved at once and taken back with a message when saving fails
  - New Feature: `KanbanBoard` with keyboard, "Move to ..." menu for touch screens, own cards (`renderCard`), column titles, colors and limits, `canMove`, `onMove`, `onCardClick`, `readOnly`; `priorityField` is optional; the former props still work
  - New Feature: `Dashboard` - grid of cards that users move, resize, remove and add themselves, stored in the browser (`storageKey`) or by the application (`layout`, `onLayoutChange`)

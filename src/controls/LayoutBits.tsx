@@ -1,4 +1,6 @@
 import React from 'react'
+import Icon from '../icons/Icon'
+import type { IconName } from '../icons/iconSet'
 import { cx } from './controlStyles'
 
 // ------------------------------------------------------------------------------------- Divider
@@ -92,12 +94,12 @@ export interface EmptyStateProps {
   className?: string
 }
 
-const kindPaths: { [k in EmptyStateKind]: string } = {
-  empty: 'M4 7h16v12H4zM4 7l2-3h12l2 3M9 12h6',
-  search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5M8.5 11h5',
-  error: 'M12 3 2 21h20zM12 10v5M12 18h.01',
-  noAccess: 'M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4',
-  done: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8 12l3 3 5-6',
+const kindIcons: { [k in EmptyStateKind]: IconName } = {
+  empty: 'inbox',
+  search: 'search',
+  error: 'triangle-alert',
+  noAccess: 'lock',
+  done: 'circle-check',
 }
 
 /**
@@ -139,17 +141,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
       aria-hidden='true'
     >
       {icon ?? (
-        <svg
-          viewBox='0 0 24 24'
-          className={size == 'small' ? 'h-4 w-4' : size == 'medium' ? 'h-6 w-6' : 'h-8 w-8'}
-          fill='none'
-          stroke='currentColor'
-          strokeWidth={1.6}
-          strokeLinecap='round'
-          strokeLinejoin='round'
-        >
-          <path d={kindPaths[kind]} />
-        </svg>
+        <Icon name={kindIcons[kind]} size={size == 'small' ? 16 : size == 'medium' ? 24 : 32} />
       )}
     </span>
     <p className={cx('m-0 font-semibold text-fg', size == 'large' ? 'text-lg' : 'text-sm')}>

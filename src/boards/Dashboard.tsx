@@ -1,4 +1,5 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import Icon from '../icons/Icon'
 import { loadJson, safeRemoveItem, saveJson } from '../_Utilities/SafeStorage'
 import Button from '../controls/Button'
 import Card from '../controls/Card'
@@ -72,16 +73,7 @@ export interface DashboardProps {
 
 const storageName = (key: string): string => 'UShell_Dashboard_' + key
 
-const MoveIcon = () => (
-  <svg viewBox='0 0 16 16' className='h-4 w-4' fill='currentColor' aria-hidden='true'>
-    {[4, 8, 12].map((y) => (
-      <React.Fragment key={y}>
-        <circle cx='6' cy={y} r='1.1' />
-        <circle cx='10' cy={y} r='1.1' />
-      </React.Fragment>
-    ))}
-  </svg>
-)
+const MoveIcon = () => <Icon name='grip-vertical' />
 
 /**
  * Grid of cards (figures, charts, lists) that users arrange themselves: "Customize" lets them move, resize,

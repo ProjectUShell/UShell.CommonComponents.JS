@@ -29,7 +29,7 @@ const VerticalShellLayout: React.FC<{
 
       {menuItems.length > 0 && (
         <div
-          className={`fixed lg:static flex flex-col z-10 top-10 bottom-0 left-0
+          className={`max-lg:fixed flex flex-col z-10 top-10 bottom-0 left-0
           bg-menu dark:bg-menuDark border-r border-menuBorder dark:border-menuBorderDark overflow-hidden transform ${
             sidebarOpen
               ? 'translate-x-0 w-96  ease-out transition-all duration-200'

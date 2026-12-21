@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import Icon from '../icons/Icon'
 import MenuButton from '../controls/MenuButton'
 import { Skeleton } from '../controls/LayoutBits'
 import { cx } from '../controls/controlStyles'
@@ -53,13 +54,7 @@ interface Target {
   index: number
 }
 
-const DotsIcon = () => (
-  <svg viewBox='0 0 16 16' className='h-4 w-4' fill='currentColor' aria-hidden='true'>
-    <circle cx='3.5' cy='8' r='1.25' />
-    <circle cx='8' cy='8' r='1.25' />
-    <circle cx='12.5' cy='8' r='1.25' />
-  </svg>
-)
+const DotsIcon = () => <Icon name='ellipsis' />
 
 /**
  * Cards in columns, moved by drag and drop, keyboard or menu. The board never changes the cards: it reports

@@ -1,21 +1,11 @@
 import React, { useId, useState } from 'react'
+import Icon from '../icons/Icon'
 import Button from '../controls/Button'
 import IconButton from '../controls/IconButton'
 import { EmptyState, Skeleton } from '../controls/LayoutBits'
 import { cx } from '../controls/controlStyles'
 
-const TableIcon = () => (
-  <svg
-    viewBox='0 0 16 16'
-    className='h-4 w-4'
-    fill='none'
-    stroke='currentColor'
-    strokeWidth='1.25'
-    aria-hidden='true'
-  >
-    <path d='M2 3h12v10H2zM2 6.5h12M2 9.75h12M6.5 6.5V13' />
-  </svg>
-)
+const TableIcon = () => <Icon name='table' />
 
 /** props every chart has */
 export interface ChartFrameProps {

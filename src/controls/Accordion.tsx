@@ -1,4 +1,5 @@
 import React, { useId, useRef, useState } from 'react'
+import Icon from '../icons/Icon'
 import { cx } from './controlStyles'
 
 export interface AccordionItem {
@@ -139,19 +140,10 @@ const Accordion: React.FC<AccordionProps> = ({
                   isOpen && classNameBgHeaderActive,
                 )}
               >
-                <svg
-                  viewBox='0 0 16 16'
-                  fill='none'
-                  stroke='currentColor'
-                  strokeWidth='1.75'
-                  className={cx(
-                    'h-4 w-4 shrink-0 text-fg-muted transition-transform',
-                    isOpen && 'rotate-90',
-                  )}
-                  aria-hidden='true'
-                >
-                  <path d='M6 4l4 4-4 4' strokeLinecap='round' strokeLinejoin='round'></path>
-                </svg>
+                <Icon
+                  name='chevron-right'
+                  className={cx('text-fg-muted transition-transform', isOpen && 'rotate-90')}
+                />
                 <span className='min-w-0 grow'>{item.title ?? item.label}</span>
               </button>
             </h3>

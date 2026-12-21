@@ -1,18 +1,6 @@
-import React from 'react'
+import { legacyIcon } from '../icons/legacyIcon'
 
-const MenuAlt4 = () => {
-  return (
-    <svg
-      xmlns='http://www.w3.org/2000/svg'
-      className='h-6 w-6'
-      fill='none'
-      viewBox='0 0 24 24'
-      stroke='currentColor'
-      strokeWidth={2}
-    >
-      <path strokeLinecap='round' strokeLinejoin='round' d='M4 8h16M4 16h16' />
-    </svg>
-  )
-}
+/** @deprecated use `<Icon name='menu' />` */
+const MenuAlt4 = legacyIcon('menu', 'fixed', 1.5, 2)
 
 export default MenuAlt4

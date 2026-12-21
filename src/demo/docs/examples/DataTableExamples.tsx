@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react'
 import {
+  Icon,
   Button,
   DataTable,
   DataTableColumn,
@@ -14,7 +15,6 @@ import {
   rootsOfFlatList,
   sortDataTableRecords,
 } from '../../../index'
-import { DownloadIcon, PlusIcon, TrashIcon } from './icons'
 
 const Value: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div className='text-xs text-fg-muted'>{children}</div>
@@ -777,12 +777,12 @@ export const DataTableWithToolbar = () => {
             aria-label='Contract commands'
             className='min-w-0 flex-1'
             items={[
-              { id: 'new', label: 'New', icon: <PlusIcon />, variant: 'primary' },
-              { id: 'export', label: 'Export', icon: <DownloadIcon /> },
+              { id: 'new', label: 'New', icon: <Icon name='plus' />, variant: 'primary' },
+              { id: 'export', label: 'Export', icon: <Icon name='download' /> },
               {
                 id: 'delete',
                 label: `Delete (${selected.length})`,
-                icon: <TrashIcon />,
+                icon: <Icon name='trash-2' />,
                 danger: true,
                 disabled: selected.length == 0,
               },
@@ -846,7 +846,7 @@ export const DataTableEmpty = () => (
       empty={
         <div className='flex flex-col items-center gap-2 py-4 text-sm text-fg-muted'>
           No contracts for this customer.
-          <Button size='small' variant='primary' icon={<PlusIcon />}>
+          <Button size='small' variant='primary' icon={<Icon name='plus' />}>
             Create contract
           </Button>
         </div>

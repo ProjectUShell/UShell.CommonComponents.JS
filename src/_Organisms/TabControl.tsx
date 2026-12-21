@@ -5,6 +5,7 @@ export class TabItem {
   id: string = ''
   tag: any | undefined
   title: string | React.JSX.Element = ''
+  icon?: React.ReactNode
   canClose: boolean = true
   renderMethod?: () => JSX.Element
 }
@@ -111,6 +112,7 @@ const TabControl: React.FC<{
       items={tabItems.map((ti) => ({
         id: ti.id,
         label: ti.title,
+        icon: ti.icon,
         closable: ti.canClose,
         content: ti.renderMethod ? () => ti.renderMethod!() : undefined,
       }))}

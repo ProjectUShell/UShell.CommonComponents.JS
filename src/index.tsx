@@ -36,7 +36,11 @@ export { Table }
 export { MultiSelectFilter }
 export { ShellLayout }
 export { FuseDataStore }
-export { FuseRequestError, SchemaRootLoadError, normalizeFilterForBackend } from './data/FuseDataStore'
+export {
+  FuseRequestError,
+  SchemaRootLoadError,
+  normalizeFilterForBackend,
+} from './data/FuseDataStore'
 export { FieldOperators } from './data/FieldOperators'
 export { FuseDataSourceBody }
 export { FuseDataSourceRoute }
@@ -75,6 +79,7 @@ export type { MenuItemType } from './_Molecules/Menu'
 export { TreeView1 } from './_Molecules/TreeView'
 export type { TreeNode, TreeNodeRenderData, ExpandTrigger } from './_Molecules/TreeView'
 export { default as MultiPanelLayout, PanelItem } from './_Organisms/MultiPanelLayout'
+export * from './icons'
 export * from './boards'
 // overlays & feedback
 /** @deprecated use Dialog (same component family, new props: open, onClose, footer, size) */

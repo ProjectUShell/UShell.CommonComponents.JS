@@ -1,4 +1,5 @@
 import React, { useLayoutEffect, useRef, useState } from 'react'
+import Icon from '../icons/Icon'
 import { ControlSize, cx } from './controlStyles'
 import Button, { ButtonVariant } from './Button'
 import IconButton from './IconButton'
@@ -41,13 +42,7 @@ export interface ToolbarProps {
 
 const noItems: ToolbarItem[] = []
 
-const MoreIcon = () => (
-  <svg viewBox='0 0 16 16' aria-hidden='true' className='h-4 w-4' fill='currentColor'>
-    <circle cx='3' cy='8' r='1.4' />
-    <circle cx='8' cy='8' r='1.4' />
-    <circle cx='13' cy='8' r='1.4' />
-  </svg>
-)
+const MoreIcon = () => <Icon name='ellipsis' />
 
 /** removes separators at the start / end and double separators */
 function tidy(items: ToolbarItem[]): ToolbarItem[] {

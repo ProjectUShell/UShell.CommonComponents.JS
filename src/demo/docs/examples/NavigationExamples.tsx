@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react'
 import {
+  Icon,
   Accordion,
   Breadcrumb,
   Button,
@@ -19,18 +20,8 @@ import {
   TreeItem,
   TreeView,
 } from '../../../index'
-import { EditIcon, MailIcon, PlusIcon, SettingsIcon, TrashIcon } from './icons'
 
 /** small helpers for the examples */
-const svg = (d: string) => () => (
-  <svg viewBox='0 0 24 24' className='h-4 w-4' fill='none' stroke='currentColor' strokeWidth={1.8}>
-    <path d={d} strokeLinecap='round' strokeLinejoin='round' />
-  </svg>
-)
-const FolderIcon = svg('M3 6h6l2 2h10v11H3z')
-const FileIcon = svg('M6 3h8l4 4v14H6zM14 3v4h4')
-const UserIcon = svg('M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0')
-const HomeIcon = svg('M3 11l9-7 9 7v9H3z')
 const Value: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <span className='text-sm text-fg-muted'>{children}</span>
 )
@@ -78,9 +69,9 @@ export const TabsIconsBadges = () => (
   <Tabs
     aria-label='Inbox'
     items={[
-      { id: 'mail', label: 'Messages', icon: <MailIcon />, badge: 12 },
-      { id: 'people', label: 'Contacts', icon: <UserIcon /> },
-      { id: 'settings', label: 'Settings', icon: <SettingsIcon />, badge: '!' },
+      { id: 'mail', label: 'Messages', icon: <Icon name='mail' />, badge: 12 },
+      { id: 'people', label: 'Contacts', icon: <Icon name='user' /> },
+      { id: 'settings', label: 'Settings', icon: <Icon name='settings' />, badge: '!' },
     ]}
   />
 )
@@ -138,7 +129,7 @@ export const TabsClosable = () => {
           <IconButton
             size='small'
             label='Open policy'
-            icon={<PlusIcon />}
+            icon={<Icon name='plus' />}
             onClick={() => {
               const id = 'new' + Date.now()
               setTabs([
@@ -168,10 +159,10 @@ export const TabsActions = () => (
     items={employeeTabs}
     actions={
       <>
-        <Button size='small' variant='subtle' icon={<EditIcon />}>
+        <Button size='small' variant='subtle' icon={<Icon name='pencil' />}>
           Edit
         </Button>
-        <Button size='small' variant='primary' icon={<PlusIcon />}>
+        <Button size='small' variant='primary' icon={<Icon name='plus' />}>
           New
         </Button>
       </>
@@ -285,11 +276,11 @@ const hrMenu: NavMenuItem[] = [
     type: 'group',
     label: 'Human resources',
     children: [
-      { id: 'employees', label: 'Employees', icon: <UserIcon />, badge: 12 },
+      { id: 'employees', label: 'Employees', icon: <Icon name='user' />, badge: 12 },
       {
         id: 'payroll',
         label: 'Payroll',
-        icon: <FileIcon />,
+        icon: <Icon name='file-text' />,
         children: [
           { id: 'runs', label: 'Payroll runs' },
           {
@@ -309,8 +300,13 @@ const hrMenu: NavMenuItem[] = [
     type: 'group',
     label: 'Administration',
     children: [
-      { id: 'settings', label: 'Settings', icon: <SettingsIcon /> },
-      { id: 'archive', label: 'Archive (no permission)', icon: <FolderIcon />, disabled: true },
+      { id: 'settings', label: 'Settings', icon: <Icon name='settings' /> },
+      {
+        id: 'archive',
+        label: 'Archive (no permission)',
+        icon: <Icon name='folder' />,
+        disabled: true,
+      },
     ],
   },
 ]
@@ -413,7 +409,7 @@ export const NavMenuHorizontal = () => {
         value={current}
         onSelect={(id) => setCurrent(id)}
         items={[
-          { id: 'dashboard', label: 'Dashboard', icon: <HomeIcon /> },
+          { id: 'dashboard', label: 'Dashboard', icon: <Icon name='house' /> },
           { id: 'hr-top', label: 'Human resources', children: hrMenu[0].children },
           { id: 'admin-top', label: 'Administration', children: hrMenu[1].children },
           { id: 'reports-top', label: 'Reports', disabled: true },
@@ -516,9 +512,9 @@ export const BreadcrumbBasic = () => (
 export const BreadcrumbIcons = () => (
   <Breadcrumb
     items={[
-      { label: 'Home', icon: <HomeIcon />, onClick: () => {} },
-      { label: 'Documents', icon: <FolderIcon />, onClick: () => {} },
-      { label: 'Contract.pdf', icon: <FileIcon /> },
+      { label: 'Home', icon: <Icon name='house' />, onClick: () => {} },
+      { label: 'Documents', icon: <Icon name='folder' />, onClick: () => {} },
+      { label: 'Contract.pdf', icon: <Icon name='file-text' /> },
     ]}
   />
 )
@@ -777,20 +773,25 @@ export const TreeIcons = () => (
         {
           id: 'contracts',
           label: 'Contracts',
-          icon: <FolderIcon />,
+          icon: <Icon name='folder' />,
           badge: 3,
           children: [
-            { id: 'c1', label: 'Lease 2026.pdf', icon: <FileIcon /> },
-            { id: 'c2', label: 'Service agreement.pdf', icon: <FileIcon /> },
-            { id: 'c3', label: 'NDA (archived).pdf', icon: <FileIcon />, disabled: true },
+            { id: 'c1', label: 'Lease 2026.pdf', icon: <Icon name='file-text' /> },
+            { id: 'c2', label: 'Service agreement.pdf', icon: <Icon name='file-text' /> },
+            {
+              id: 'c3',
+              label: 'NDA (archived).pdf',
+              icon: <Icon name='file-text' />,
+              disabled: true,
+            },
           ],
         },
         {
           id: 'invoices',
           label: 'Invoices',
-          icon: <FolderIcon />,
+          icon: <Icon name='folder' />,
           badge: 128,
-          children: [{ id: 'i1', label: '2026-11.pdf', icon: <FileIcon /> }],
+          children: [{ id: 'i1', label: '2026-11.pdf', icon: <Icon name='file-text' /> }],
         },
       ]}
     />
@@ -886,14 +887,14 @@ export const TreeActions = () => {
                 size='small'
                 variant='subtle'
                 label={`Add below ${item.text ?? item.label}`}
-                icon={<PlusIcon />}
+                icon={<Icon name='plus' />}
                 onClick={() => setLast('add below ' + item.id)}
               />
               <IconButton
                 size='small'
                 variant='subtle'
                 label={`Delete ${item.text ?? item.label}`}
-                icon={<TrashIcon />}
+                icon={<Icon name='trash-2' />}
                 onClick={() => setLast('delete ' + item.id)}
               />
             </>

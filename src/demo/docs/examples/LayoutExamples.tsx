@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import {
+  Icon,
   Button,
   Card,
   Divider,
@@ -14,18 +15,6 @@ import {
   Toolbar,
   ToolbarItem,
 } from '../../../index'
-import {
-  CopyIcon,
-  DownloadIcon,
-  EditIcon,
-  FilterIcon,
-  MailIcon,
-  PlusIcon,
-  SaveIcon,
-  SearchIcon,
-  SettingsIcon,
-  TrashIcon,
-} from './icons'
 
 const Value: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <span className='text-sm text-fg-muted'>{children}</span>
@@ -83,13 +72,18 @@ export const CardVariants = () => (
 export const CardParts = () => (
   <div className='w-full max-w-md'>
     <Card
-      icon={<MailIcon />}
+      icon={<Icon name='mail' />}
       title='Payslip November'
       description='Sent to 128 employees'
       actions={
         <>
-          <IconButton size='small' variant='subtle' label='Download' icon={<DownloadIcon />} />
-          <IconButton size='small' variant='subtle' label='Delete' icon={<TrashIcon />} />
+          <IconButton
+            size='small'
+            variant='subtle'
+            label='Download'
+            icon={<Icon name='download' />}
+          />
+          <IconButton size='small' variant='subtle' label='Delete' icon={<Icon name='trash-2' />} />
         </>
       }
       footer={
@@ -201,13 +195,13 @@ export const CardKpis = () => (
 // ================================================================== Toolbar
 
 const tableCommands: ToolbarItem[] = [
-  { id: 'new', label: 'New', icon: <PlusIcon />, variant: 'primary', priority: 'high' },
-  { id: 'edit', label: 'Edit', icon: <EditIcon /> },
-  { id: 'copy', label: 'Copy', icon: <CopyIcon /> },
-  { id: 'delete', label: 'Delete', icon: <TrashIcon />, danger: true },
+  { id: 'new', label: 'New', icon: <Icon name='plus' />, variant: 'primary', priority: 'high' },
+  { id: 'edit', label: 'Edit', icon: <Icon name='pencil' /> },
+  { id: 'copy', label: 'Copy', icon: <Icon name='copy' /> },
+  { id: 'delete', label: 'Delete', icon: <Icon name='trash-2' />, danger: true },
   { id: 'sep1', type: 'separator', label: '' },
-  { id: 'export', label: 'Export', icon: <DownloadIcon />, priority: 'low' },
-  { id: 'mail', label: 'Send by mail', icon: <MailIcon />, priority: 'low' },
+  { id: 'export', label: 'Export', icon: <Icon name='download' />, priority: 'low' },
+  { id: 'mail', label: 'Send by mail', icon: <Icon name='mail' />, priority: 'low' },
 ]
 
 // #region ToolbarBasic
@@ -230,12 +224,18 @@ export const ToolbarIconOnly = () => (
   <Toolbar
     aria-label='Text'
     items={[
-      { id: 'save', label: 'Save', icon: <SaveIcon />, iconOnly: true },
-      { id: 'copy', label: 'Copy', icon: <CopyIcon />, iconOnly: true },
+      { id: 'save', label: 'Save', icon: <Icon name='save' />, iconOnly: true },
+      { id: 'copy', label: 'Copy', icon: <Icon name='copy' />, iconOnly: true },
       { id: 's', type: 'separator', label: '' },
-      { id: 'search', label: 'Search', icon: <SearchIcon />, iconOnly: true },
-      { id: 'filter', label: 'Filter', icon: <FilterIcon />, iconOnly: true },
-      { id: 'settings', label: 'Settings', icon: <SettingsIcon />, iconOnly: true, disabled: true },
+      { id: 'search', label: 'Search', icon: <Icon name='search' />, iconOnly: true },
+      { id: 'filter', label: 'Filter', icon: <Icon name='funnel' />, iconOnly: true },
+      {
+        id: 'settings',
+        label: 'Settings',
+        icon: <Icon name='settings' />,
+        iconOnly: true,
+        disabled: true,
+      },
     ]}
   />
 )
@@ -267,7 +267,7 @@ export const ToolbarToggles = () => {
         {
           id: 'filter',
           label: 'Filter',
-          icon: <FilterIcon />,
+          icon: <Icon name='funnel' />,
           iconOnly: true,
           type: 'toggle',
           pressed: filter,
@@ -287,8 +287,8 @@ export const ToolbarEnd = () => (
       variant='bordered'
       items={tableCommands.slice(0, 4)}
       endItems={[
-        { id: 'search', label: 'Search', icon: <SearchIcon />, iconOnly: true },
-        { id: 'settings', label: 'Settings', icon: <SettingsIcon />, iconOnly: true },
+        { id: 'search', label: 'Search', icon: <Icon name='search' />, iconOnly: true },
+        { id: 'settings', label: 'Settings', icon: <Icon name='settings' />, iconOnly: true },
       ]}
     />
   </div>
@@ -302,7 +302,7 @@ export const ToolbarCustom = () => {
     <Toolbar
       aria-label='Tasks'
       items={[
-        { id: 'new', label: 'New task', icon: <PlusIcon />, variant: 'primary' },
+        { id: 'new', label: 'New task', icon: <Icon name='plus' />, variant: 'primary' },
         { id: 's', type: 'separator', label: '' },
         {
           id: 'mine',
@@ -419,10 +419,10 @@ export const PageHeaderFull = () => (
       }
       actions={
         <>
-          <Button variant='subtle' icon={<MailIcon />}>
+          <Button variant='subtle' icon={<Icon name='mail' />}>
             Message
           </Button>
-          <Button variant='primary' icon={<EditIcon />}>
+          <Button variant='primary' icon={<Icon name='pencil' />}>
             Edit
           </Button>
         </>
@@ -461,7 +461,7 @@ export const PageHeaderSizes = () => (
         <PageHeader
           size={s}
           headingLevel={2}
-          icon={<SettingsIcon />}
+          icon={<Icon name='settings' />}
           title={`size='${s}'`}
           description='Title, description and actions'
           actions={<Button size={s == 'large' ? 'medium' : 'small'}>Action</Button>}
@@ -626,7 +626,7 @@ export const EmptyKinds = () => (
       title='No contracts yet'
       description='Create the first one.'
       actions={
-        <Button size='small' variant='primary' icon={<PlusIcon />}>
+        <Button size='small' variant='primary' icon={<Icon name='plus' />}>
           New contract
         </Button>
       }
@@ -658,7 +658,7 @@ export const EmptyKinds = () => (
     <EmptyState
       bordered
       size='small'
-      icon={<MailIcon />}
+      icon={<Icon name='mail' />}
       title='Own icon'
       description='icon replaces the kind icon.'
     />
@@ -688,7 +688,7 @@ export const EmptyInCard = () => (
   <div className='w-full max-w-md'>
     <Card
       title='Attachments'
-      actions={<IconButton size='small' variant='subtle' label='Add' icon={<PlusIcon />} />}
+      actions={<IconButton size='small' variant='subtle' label='Add' icon={<Icon name='plus' />} />}
     >
       <EmptyState size='small' title='No attachments' description='Drop files here or use +.' />
     </Card>
@@ -780,11 +780,19 @@ export const SkeletonStatic = () => (
 
 const structurePanel = {
   title: 'Structure',
-  icon: <SettingsIcon />,
+  icon: <Icon name='settings' />,
   content: <Box>Structure tree</Box>,
 }
-const searchPanel = { title: 'Search', icon: <SearchIcon />, content: <Box>Search panel</Box> }
-const filterPanel = { title: 'Filter', icon: <FilterIcon />, content: <Box>Filter panel</Box> }
+const searchPanel = {
+  title: 'Search',
+  icon: <Icon name='search' />,
+  content: <Box>Search panel</Box>,
+}
+const filterPanel = {
+  title: 'Filter',
+  icon: <Icon name='funnel' />,
+  content: <Box>Filter panel</Box>,
+}
 
 // #region MplArrow
 export const MplArrow = () => (

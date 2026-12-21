@@ -1,4 +1,5 @@
 import React from 'react'
+import Icon from '../icons/Icon'
 import { cx } from './controlStyles'
 import MenuButton from './MenuButton'
 
@@ -20,18 +21,7 @@ export interface BreadcrumbProps {
   className?: string
 }
 
-const Separator = () => (
-  <svg
-    viewBox='0 0 16 16'
-    fill='none'
-    stroke='currentColor'
-    strokeWidth='1.5'
-    className='h-3.5 w-3.5 shrink-0 text-fg-subtle'
-    aria-hidden='true'
-  >
-    <path d='M6 4l4 4-4 4' strokeLinecap='round' strokeLinejoin='round'></path>
-  </svg>
-)
+const Separator = () => <Icon name='chevron-right' size='small' className='text-fg-subtle' />
 
 /**
  * Where the user is: the path from the root to the current page; all but the last entry

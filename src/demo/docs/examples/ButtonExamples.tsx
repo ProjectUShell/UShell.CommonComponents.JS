@@ -1,16 +1,13 @@
 import React, { useState } from 'react'
-import { Button, Checkbox, IconButton, MenuButton, SplitButton, TextInput } from '../../../index'
 import {
-  CopyIcon,
-  DownloadIcon,
-  EditIcon,
-  FilterIcon,
-  MailIcon,
-  PlusIcon,
-  SaveIcon,
-  SettingsIcon,
-  TrashIcon,
-} from './icons'
+  Icon,
+  Button,
+  Checkbox,
+  IconButton,
+  MenuButton,
+  SplitButton,
+  TextInput,
+} from '../../../index'
 
 // #region Variants
 export const ButtonVariants = () => (
@@ -26,11 +23,11 @@ export const ButtonVariants = () => (
 // #region Icons
 export const ButtonIcons = () => (
   <>
-    <Button variant='primary' icon={<PlusIcon />}>
+    <Button variant='primary' icon={<Icon name='plus' />}>
       New employee
     </Button>
-    <Button icon={<DownloadIcon />}>Export</Button>
-    <Button variant='subtle' icon={<FilterIcon />} iconPosition='end'>
+    <Button icon={<Icon name='download' />}>Export</Button>
+    <Button variant='subtle' icon={<Icon name='funnel' />} iconPosition='end'>
       Filter
     </Button>
   </>
@@ -40,8 +37,8 @@ export const ButtonIcons = () => (
 // #region IconPositions
 export const ButtonIconPositions = () => (
   <>
-    <Button icon={<MailIcon />}>Send payslip</Button>
-    <Button icon={<MailIcon />} iconPosition='end'>
+    <Button icon={<Icon name='mail' />}>Send payslip</Button>
+    <Button icon={<Icon name='mail' />} iconPosition='end'>
       Send payslip
     </Button>
   </>
@@ -51,10 +48,10 @@ export const ButtonIconPositions = () => (
 // #region IconOnly
 export const ButtonIconOnly = () => (
   <>
-    <Button variant='primary' icon={<PlusIcon />} aria-label='New employee' />
-    <Button icon={<EditIcon />} aria-label='Edit contract' />
-    <Button variant='subtle' icon={<SettingsIcon />} aria-label='Settings' />
-    <Button variant='danger' icon={<TrashIcon />} aria-label='Delete invoice' />
+    <Button variant='primary' icon={<Icon name='plus' />} aria-label='New employee' />
+    <Button icon={<Icon name='pencil' />} aria-label='Edit contract' />
+    <Button variant='subtle' icon={<Icon name='settings' />} aria-label='Settings' />
+    <Button variant='danger' icon={<Icon name='trash-2' />} aria-label='Delete invoice' />
   </>
 )
 // #endregion
@@ -72,13 +69,13 @@ export const ButtonSizes = () => (
 // #region SizesWithIcon
 export const ButtonSizesWithIcon = () => (
   <>
-    <Button size='small' variant='primary' icon={<SaveIcon />}>
+    <Button size='small' variant='primary' icon={<Icon name='save' />}>
       Save
     </Button>
-    <Button size='medium' variant='primary' icon={<SaveIcon />}>
+    <Button size='medium' variant='primary' icon={<Icon name='save' />}>
       Save
     </Button>
-    <Button size='large' variant='primary' icon={<SaveIcon />}>
+    <Button size='large' variant='primary' icon={<Icon name='save' />}>
       Save
     </Button>
   </>
@@ -95,7 +92,7 @@ export const ButtonDisabled = () => (
     <Button variant='subtle' disabled>
       Details
     </Button>
-    <Button variant='danger' icon={<TrashIcon />} disabled>
+    <Button variant='danger' icon={<Icon name='trash-2' />} disabled>
       Delete
     </Button>
   </>
@@ -108,7 +105,7 @@ export const ButtonLoading = () => {
   return (
     <Button
       variant='primary'
-      icon={<SaveIcon />}
+      icon={<Icon name='save' />}
       loading={saving}
       onClick={() => {
         setSaving(true)
@@ -144,7 +141,7 @@ export const ButtonFullWidth = () => (
     <Button variant='primary' fullWidth>
       Sign in
     </Button>
-    <Button fullWidth icon={<DownloadIcon />}>
+    <Button fullWidth icon={<Icon name='download' />}>
       Download all payslips
     </Button>
   </div>
@@ -178,12 +175,12 @@ export const ButtonFormTypes = () => {
 // #region ActionRow
 export const ButtonActionRow = () => (
   <div className='flex w-full max-w-xl items-center gap-2 border-t border-border pt-3'>
-    <Button variant='subtle' icon={<TrashIcon />}>
+    <Button variant='subtle' icon={<Icon name='trash-2' />}>
       Delete draft
     </Button>
     <span className='flex-1' />
     <Button>Cancel</Button>
-    <Button variant='primary' icon={<SaveIcon />}>
+    <Button variant='primary' icon={<Icon name='save' />}>
       Save contract
     </Button>
   </div>
@@ -195,16 +192,16 @@ export const IconButtons = () => {
   const [filterOn, setFilterOn] = useState(false)
   return (
     <>
-      <IconButton icon={<EditIcon />} label='Edit' />
-      <IconButton icon={<CopyIcon />} label='Duplicate' />
-      <IconButton icon={<TrashIcon />} label='Delete' variant='danger' />
+      <IconButton icon={<Icon name='pencil' />} label='Edit' />
+      <IconButton icon={<Icon name='copy' />} label='Duplicate' />
+      <IconButton icon={<Icon name='trash-2' />} label='Delete' variant='danger' />
       <IconButton
-        icon={<FilterIcon />}
+        icon={<Icon name='funnel' />}
         label='Show filter'
         pressed={filterOn}
         onClick={() => setFilterOn((f) => !f)}
       />
-      <IconButton icon={<PlusIcon />} label='Add' variant='primary' />
+      <IconButton icon={<Icon name='plus' />} label='Add' variant='primary' />
     </>
   )
 }
@@ -213,10 +210,10 @@ export const IconButtons = () => {
 // #region IconButtonVariants
 export const IconButtonVariants = () => (
   <>
-    <IconButton icon={<PlusIcon />} label='Add employee' variant='primary' />
-    <IconButton icon={<EditIcon />} label='Edit employee' variant='secondary' />
-    <IconButton icon={<CopyIcon />} label='Duplicate employee' variant='subtle' />
-    <IconButton icon={<TrashIcon />} label='Delete employee' variant='danger' />
+    <IconButton icon={<Icon name='plus' />} label='Add employee' variant='primary' />
+    <IconButton icon={<Icon name='pencil' />} label='Edit employee' variant='secondary' />
+    <IconButton icon={<Icon name='copy' />} label='Duplicate employee' variant='subtle' />
+    <IconButton icon={<Icon name='trash-2' />} label='Delete employee' variant='danger' />
   </>
 )
 // #endregion
@@ -224,18 +221,22 @@ export const IconButtonVariants = () => (
 // #region IconButtonSizes
 export const IconButtonSizes = () => (
   <>
-    <IconButton icon={<SettingsIcon />} label='Settings (small)' size='small' />
-    <IconButton icon={<SettingsIcon />} label='Settings (medium)' size='medium' />
-    <IconButton icon={<SettingsIcon />} label='Settings (large)' size='large' />
+    <IconButton icon={<Icon name='settings' />} label='Settings (small)' size='small' />
+    <IconButton icon={<Icon name='settings' />} label='Settings (medium)' size='medium' />
+    <IconButton icon={<Icon name='settings' />} label='Settings (large)' size='large' />
     <IconButton
-      icon={<SettingsIcon />}
+      icon={<Icon name='settings' />}
       label='Settings (small, secondary)'
       size='small'
       variant='secondary'
     />
-    <IconButton icon={<SettingsIcon />} label='Settings (medium, secondary)' variant='secondary' />
     <IconButton
-      icon={<SettingsIcon />}
+      icon={<Icon name='settings' />}
+      label='Settings (medium, secondary)'
+      variant='secondary'
+    />
+    <IconButton
+      icon={<Icon name='settings' />}
       label='Settings (large, secondary)'
       size='large'
       variant='secondary'
@@ -251,13 +252,13 @@ export const IconButtonToggle = () => {
   return (
     <>
       <IconButton
-        icon={<FilterIcon />}
+        icon={<Icon name='funnel' />}
         label={filter ? 'Hide filter' : 'Show filter'}
         pressed={filter}
         onClick={() => setFilter((f) => !f)}
       />
       <IconButton
-        icon={<MailIcon />}
+        icon={<Icon name='mail' />}
         label='Notify by e-mail'
         variant='secondary'
         pressed={notify}
@@ -274,10 +275,10 @@ export const IconButtonToggle = () => {
 // #region IconButtonDisabled
 export const IconButtonDisabled = () => (
   <>
-    <IconButton icon={<PlusIcon />} label='Add' variant='primary' disabled />
-    <IconButton icon={<EditIcon />} label='Edit' variant='secondary' disabled />
-    <IconButton icon={<CopyIcon />} label='Duplicate' disabled />
-    <IconButton icon={<TrashIcon />} label='Delete' variant='danger' disabled />
+    <IconButton icon={<Icon name='plus' />} label='Add' variant='primary' disabled />
+    <IconButton icon={<Icon name='pencil' />} label='Edit' variant='secondary' disabled />
+    <IconButton icon={<Icon name='copy' />} label='Duplicate' disabled />
+    <IconButton icon={<Icon name='trash-2' />} label='Delete' variant='danger' disabled />
   </>
 )
 // #endregion
@@ -285,8 +286,8 @@ export const IconButtonDisabled = () => (
 // #region IconButtonNoTooltip
 export const IconButtonNoTooltip = () => (
   <>
-    <IconButton icon={<EditIcon />} label='Edit (with tooltip)' />
-    <IconButton icon={<EditIcon />} label='Edit (no tooltip)' showTooltip={false} />
+    <IconButton icon={<Icon name='pencil' />} label='Edit (with tooltip)' />
+    <IconButton icon={<Icon name='pencil' />} label='Edit (no tooltip)' showTooltip={false} />
   </>
 )
 // #endregion
@@ -301,10 +302,10 @@ export const IconButtonRow = () => (
       <div key={invoice.no} className='flex items-center gap-3 px-3 py-1'>
         <span className='w-32 font-mono text-xs'>{invoice.no}</span>
         <span className='flex-1'>{invoice.customer}</span>
-        <IconButton icon={<EditIcon />} label={`Edit ${invoice.no}`} size='small' />
-        <IconButton icon={<DownloadIcon />} label={`Download ${invoice.no}`} size='small' />
+        <IconButton icon={<Icon name='pencil' />} label={`Edit ${invoice.no}`} size='small' />
+        <IconButton icon={<Icon name='download' />} label={`Download ${invoice.no}`} size='small' />
         <IconButton
-          icon={<TrashIcon />}
+          icon={<Icon name='trash-2' />}
           label={`Delete ${invoice.no}`}
           size='small'
           variant='danger'
@@ -320,7 +321,7 @@ export const MenuButtons = () => (
   <>
     <MenuButton
       label='Export'
-      icon={<DownloadIcon />}
+      icon={<Icon name='download' />}
       items={[
         { label: 'CSV', onClick: () => console.log('csv') },
         { label: 'Excel', onClick: () => console.log('xlsx'), hint: 'Ctrl+E' },
@@ -329,7 +330,7 @@ export const MenuButtons = () => (
           label: 'Delete export history',
           danger: true,
           separatorBefore: true,
-          icon: <TrashIcon />,
+          icon: <Icon name='trash-2' />,
         },
       ]}
     />
@@ -371,11 +372,16 @@ export const MenuItemKinds = () => (
   <MenuButton
     label='Invoice'
     items={[
-      { label: 'Edit', icon: <EditIcon />, hint: 'F2' },
-      { label: 'Duplicate', icon: <CopyIcon />, hint: 'Ctrl+D' },
-      { label: 'Send by e-mail', icon: <MailIcon /> },
-      { label: 'Download PDF', icon: <DownloadIcon />, disabled: true },
-      { label: 'Cancel invoice', icon: <TrashIcon />, danger: true, separatorBefore: true },
+      { label: 'Edit', icon: <Icon name='pencil' />, hint: 'F2' },
+      { label: 'Duplicate', icon: <Icon name='copy' />, hint: 'Ctrl+D' },
+      { label: 'Send by e-mail', icon: <Icon name='mail' /> },
+      { label: 'Download PDF', icon: <Icon name='download' />, disabled: true },
+      {
+        label: 'Cancel invoice',
+        icon: <Icon name='trash-2' />,
+        danger: true,
+        separatorBefore: true,
+      },
     ]}
   />
 )
@@ -390,7 +396,7 @@ export const MenuVariants = () => {
       <MenuButton label='Secondary' items={items} />
       <MenuButton label='Subtle' variant='subtle' items={items} />
       <MenuButton label='Danger' variant='danger' items={items} />
-      <MenuButton label='With icon' icon={<DownloadIcon />} items={items} />
+      <MenuButton label='With icon' icon={<Icon name='download' />} items={items} />
     </>
   )
 }
@@ -415,7 +421,7 @@ export const MenuStates = () => (
     <MenuButton label='Disabled' disabled items={[{ label: 'Approve' }]} />
     <MenuButton
       label='Actions'
-      icon={<SettingsIcon />}
+      icon={<Icon name='settings' />}
       hideChevron
       variant='subtle'
       items={[{ label: 'Recalculate' }, { label: 'Lock period' }]}
@@ -472,7 +478,7 @@ export const SplitButtons = () => (
     <SplitButton
       variant='primary'
       label='Save'
-      icon={<SaveIcon />}
+      icon={<Icon name='save' />}
       onClick={() => console.log('save')}
       items={[
         { label: 'Save and close', onClick: () => console.log('save and close') },
@@ -499,13 +505,17 @@ export const SplitActions = () => {
       <SplitButton
         variant='primary'
         label='Save'
-        icon={<SaveIcon />}
+        icon={<Icon name='save' />}
         onClick={() => setLast('Save')}
         items={[
           { label: 'Save and close', hint: 'Ctrl+Enter', onClick: () => setLast('Save and close') },
           { label: 'Save and new', onClick: () => setLast('Save and new') },
-          { label: 'Save as template', icon: <CopyIcon />, onClick: () => setLast('Template') },
-          { label: 'Save as PDF', icon: <DownloadIcon />, disabled: true },
+          {
+            label: 'Save as template',
+            icon: <Icon name='copy' />,
+            onClick: () => setLast('Template'),
+          },
+          { label: 'Save as PDF', icon: <Icon name='download' />, disabled: true },
         ]}
       />
       {last && <span className='text-sm text-fg-muted'>Action: {last}</span>}
@@ -536,15 +546,15 @@ export const SplitSizes = () => {
       <SplitButton
         size='small'
         label='Small'
-        icon={<MailIcon />}
+        icon={<Icon name='mail' />}
         onClick={() => {}}
         items={items}
       />
-      <SplitButton label='Medium' icon={<MailIcon />} onClick={() => {}} items={items} />
+      <SplitButton label='Medium' icon={<Icon name='mail' />} onClick={() => {}} items={items} />
       <SplitButton
         size='large'
         label='Large'
-        icon={<MailIcon />}
+        icon={<Icon name='mail' />}
         onClick={() => {}}
         items={items}
       />
@@ -586,7 +596,7 @@ export const ButtonLinks = () => (
     <Button
       href='data:text/csv;charset=utf-8,Name;Amount%0AAnna;25'
       download='export.csv'
-      icon={<DownloadIcon />}
+      icon={<Icon name='download' />}
     >
       Download CSV
     </Button>
