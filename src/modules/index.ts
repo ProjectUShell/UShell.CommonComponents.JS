@@ -15,4 +15,8 @@ export type {
 export { default as TableModule } from './TableModule'
 export { default as FormModule } from './FormModule'
 export { default as GuifadStandardModule } from './GuifadStandardModule'
+export { default as ListDetailModule } from './ListDetailModule'
+export { default as KanbanModule } from './KanbanModule'
+export { default as CalendarModule } from './CalendarModule'
+export { default as TimelineModule } from './TimelineModule'
 export { announceRecordsChanged, useRecordsChanged } from './moduleRuntime'

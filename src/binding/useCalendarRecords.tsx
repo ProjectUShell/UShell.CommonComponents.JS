@@ -63,8 +63,8 @@ export interface CalendarBindingProps<T = any> extends Omit<
   formProps?: Partial<DataSourceFormProps<T>>
   /** instead of the form */
   onItemClick?: (record: T) => void
-  /** instead of the form */
-  onCreate?: (slot: CalendarSlot) => void
+  /** instead of the form; `values`: the fields of a new record at this time */
+  onCreate?: (slot: CalendarSlot, values: { [field: string]: unknown }) => void
   /** false: this record cannot be moved */
   canChange?: (record: T) => boolean
   /** own content; `text(field)` is the formatted value with lookup labels */
@@ -327,7 +327,6 @@ export function useCalendarRecords<T = any>(
   const [edited, setEdited] = useState<{ record: T; isNew: boolean } | null>(null)
   const withForm: boolean = props.editForm !== false
   const create = (slot: CalendarSlot) => {
-    if (props.onCreate) return props.onCreate(slot)
     if (!dataSource) return
     const values: { [field: string]: unknown } = { ...defaultValues }
     values[startField] = toFieldValue(slot.start, start?.type, null)
@@ -335,6 +334,7 @@ export function useCalendarRecords<T = any>(
     if (endField && (end?.required || !slot.allDay || slot.end != slot.start))
       values[endField] = toFieldValue(slot.end, end?.type, null)
     if (rowField && slot.rowId !== undefined) values[rowField] = slot.rowId
+    if (props.onCreate) return props.onCreate(slot, values)
     setEdited({ record: createRecordOf(dataSource, formFields, values), isNew: true })
   }
   const closeForm = (changed: boolean) => {

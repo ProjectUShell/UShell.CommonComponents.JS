@@ -1,6 +1,8 @@
 import React, { useMemo, useRef, useState } from 'react'
 import { UsecaseState } from 'ushell-modulebase'
 import { Button, findStandardModule, Tabs } from '../../..'
+import { useDemoDatabase } from './BindingExamples'
+import { useAbsences } from './CalendarExamples'
 import { useGuifadDatabase } from './GuifadExamples'
 
 /** the parts of a module description an example needs */
@@ -13,6 +15,8 @@ export interface ModuleDemoDescription {
     unitOfWorkDefaults: any
   }[]
   commands?: any[]
+  /** example data; default: customers with orders */
+  database?: 'segments' | 'absences'
 }
 
 const pick = (source: any, path: string): any =>
@@ -41,9 +45,13 @@ const titleOf = (state: UsecaseState): string =>
 const ModuleDemo: React.FC<ModuleDemoDescription & { height?: number }> = ({
   usecases,
   commands = [],
+  database,
   height = 380,
 }) => {
-  const manager: any = useGuifadDatabase()
+  const crm: any = useGuifadDatabase()
+  const segments: any = useDemoDatabase()
+  const absences: any = useAbsences()
+  const manager: any = database == 'segments' ? segments : database == 'absences' ? absences : crm
   const [, render] = useState(0)
   const [message, setMessage] = useState('')
   const [active, setActive] = useState('0')

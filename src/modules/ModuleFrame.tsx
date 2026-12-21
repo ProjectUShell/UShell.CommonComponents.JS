@@ -1,7 +1,12 @@
 import React from 'react'
 import { IDataSource, IWidget } from 'ushell-modulebase'
 import Alert from '../controls/Alert'
-import { checkParameters, ModuleParameter, ModuleProblem } from './moduleDescription'
+import {
+  checkParameters,
+  ModuleParameter,
+  ModuleProblem,
+  parameterValue,
+} from './moduleDescription'
 
 /** what is wrong with the description of the use case, readable for the one who wrote it */
 export const ModuleProblems: React.FC<{ problems: ModuleProblem[]; usecaseKey?: string }> = ({
@@ -37,6 +42,18 @@ export function moduleProblems(
       parameter: 'entityName',
       message: `There is no data source for the entity '${entityName}'. Declare it in 'datastores' of the module description; it may also be missing because you are not signed in.`,
     })
+  const fields: string[] | undefined = dataSource?.entitySchema?.fields.map((f) =>
+    f.name.toLowerCase(),
+  )
+  descriptions.forEach((d) => {
+    const name: unknown = parameterValue(d, widget.state.unitOfWork)
+    if (d.type != 'field' || d.fieldOf || !fields || typeof name != 'string') return
+    if (!fields.includes(name.toLowerCase()))
+      problems.push({
+        parameter: d.name,
+        message: `'${d.name}': the entity '${entityName}' has no field '${name}'.`,
+      })
+  })
   return problems
 }
 

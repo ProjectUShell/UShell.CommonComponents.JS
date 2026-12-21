@@ -137,21 +137,28 @@ const RECORDS_CHANGED = 'ushell.records-changed'
  * Tells all modules on the page (also those of other bundles) that records of an entity were changed.
  * Call it after saving in an own module, then the open standard modules load again.
  */
-export function announceRecordsChanged(entityName: string): void {
-  window.dispatchEvent(new CustomEvent(RECORDS_CHANGED, { detail: { entityName } }))
+export function announceRecordsChanged(entityName: string, source?: object): void {
+  window.dispatchEvent(new CustomEvent(RECORDS_CHANGED, { detail: { entityName, source } }))
 }
 
-export function useRecordsChanged(entityName: string | undefined, callback: () => void): void {
+/** `source`: own announcements with the same object are left out (the module shows them already) */
+export function useRecordsChanged(
+  entityName: string | undefined,
+  callback: () => void,
+  source?: object,
+): void {
   const latest = useRef(callback)
   latest.current = callback
   useEffect(() => {
     if (!entityName) return
     const listener = (e: Event) => {
-      if ((e as CustomEvent).detail?.entityName == entityName) latest.current()
+      const detail: any = (e as CustomEvent).detail
+      if (source && detail?.source === source) return
+      if (detail?.entityName == entityName) latest.current()
     }
     window.addEventListener(RECORDS_CHANGED, listener)
     return () => window.removeEventListener(RECORDS_CHANGED, listener)
-  }, [entityName])
+  }, [entityName, source])
 }
 
 /** `identityLabelPattern` of the layout ('{FirstName} {LastName}'), otherwise the label of the schema */

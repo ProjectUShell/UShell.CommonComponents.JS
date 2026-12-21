@@ -33,7 +33,10 @@ const E: React.FC<{
 type Rows = React.ComponentProps<typeof PropsTable>['rows']
 
 const typeText = (p: StandardModule['parameters'][number]): string =>
-  p.choices ? p.choices.map((c) => JSON.stringify(c.value)).join(' | ') : p.type
+  p.choices
+    ? (p.type == 'choices' ? 'list of ' : '') +
+      p.choices.map((c) => JSON.stringify(c.value)).join(' | ')
+    : p.type
 
 /** the tables come from the description of the module, they cannot differ from what it does */
 const Reference: React.FC<{ module: StandardModule }> = ({ module }) => {
@@ -48,7 +51,14 @@ const Reference: React.FC<{ module: StandardModule }> = ({ module }) => {
           : p.default === undefined
             ? undefined
             : JSON.stringify(p.default),
-        description: p.aliases ? `${p.description} Also: ${p.aliases.join(', ')}.` : p.description,
+        description: [
+          p.description,
+          p.aliases && `Also: ${p.aliases.join(', ')}.`,
+          p.items &&
+            `Fields: ${p.items.map((x) => `${x.name} (${x.required ? 'required, ' : ''}${x.description})`).join('; ')}`,
+        ]
+          .filter(Boolean)
+          .join(' '),
       }))
   return (
     <>
@@ -88,21 +98,23 @@ const Reference: React.FC<{ module: StandardModule }> = ({ module }) => {
           </div>
         ))}
       </Section>
-      <Section title='Values for commands'>
-        <Prose>
-          <p>
-            The module writes these values to its unit of work; commands of the use case read them
-            with <InlineCode>unitOfWork://name</InlineCode>.
-          </p>
-        </Prose>
-        <PropsTable
-          rows={module.outputs.map((o) => ({
-            name: o.name,
-            type: 'unitOfWork',
-            description: o.description,
-          }))}
-        />
-      </Section>
+      {module.outputs.length > 0 && (
+        <Section title='Values for commands'>
+          <Prose>
+            <p>
+              The module writes these values to its unit of work; commands of the use case read them
+              with <InlineCode>unitOfWork://name</InlineCode>.
+            </p>
+          </Prose>
+          <PropsTable
+            rows={module.outputs.map((o) => ({
+              name: o.name,
+              type: 'unitOfWork',
+              description: o.description,
+            }))}
+          />
+        </Section>
+      )}
     </>
   )
 }
@@ -110,7 +122,7 @@ const Reference: React.FC<{ module: StandardModule }> = ({ module }) => {
 export const ModulesOverviewPage = () => (
   <DocPage
     title='Standard modules'
-    lead='Whole use cases that a module description uses by name, without own code: tables, forms and guifad.'
+    lead='Whole use cases that a module description uses by name, without own code: lists, forms, boards, calendars and more.'
     imports={['standardModules', 'findStandardModule', 'checkParameters']}
   >
     <Section title='Overview'>
@@ -373,5 +385,250 @@ export const GuifadModulePage = () => (
       <E name='guifadLabelsLeft' title='Labels on the left' height={520} />
     </Section>
     <Reference module={findStandardModule('guifad')!} />
+  </DocPage>
+)
+
+export const ListDetailModulePage = () => (
+  <DocPage
+    title='List with detail'
+    lead='A list and next to it the selected record, with its form and everything that belongs to it as tabs.'
+    imports={['ListDetailModule']}
+  >
+    <Section title='Details'>
+      <E
+        name='listDetailBasic'
+        title='Basic'
+        description='Only the entity: the detail is the form of the record.'
+        height={440}
+      />
+      <E
+        name='listDetailTabs'
+        title='Form and orders'
+        description='Every detail is a standard module. keyField is the field with the key of the customer.'
+        height={440}
+      />
+      <E
+        name='listDetailOrders'
+        title='Only what belongs to it'
+        description='One detail has no tabs.'
+        height={440}
+      />
+    </Section>
+    <Section title='Display'>
+      <E name='listDetailBelow' title='Detail below the list' height={440} />
+      <E
+        name='listDetailSize'
+        title='Size of the list'
+        description='In percent at the start; the line can be moved.'
+        height={440}
+      />
+      <E
+        name='listDetailLayout'
+        title='Layout'
+        description='One layout for the list and the details.'
+        height={440}
+      />
+    </Section>
+    <Section title='What the user may do'>
+      <E
+        name='listDetailFixedValues'
+        title='Fixed values'
+        description='Only customers of one country; new ones get it.'
+        height={440}
+      />
+      <E name='listDetailNoSearch' title='Without search and new records' height={440} />
+      <E name='listDetailReadOnly' title='Read only' height={440} />
+    </Section>
+    <Section title='Event examples'>
+      <E
+        name='listDetailOpensTab'
+        title='A double click opens a tab'
+        description='A click selects, a double click opens the form in a tab of its own.'
+        height={440}
+      />
+    </Section>
+    <Reference module={findStandardModule('list-detail')!} />
+  </DocPage>
+)
+
+export const KanbanModulePage = () => (
+  <DocPage
+    title='Board'
+    lead='Records as cards in columns; moving a card saves the new value at once.'
+    imports={['KanbanModule']}
+  >
+    <Section title='Columns'>
+      <E
+        name='kanbanBasic'
+        title='Known values'
+        description='The columns come from the schema.'
+        height={400}
+      />
+      <E
+        name='kanbanLookup'
+        title='Records of a lookup'
+        description='One column per country.'
+        height={400}
+      />
+      <E
+        name='kanbanColumns'
+        title='Own columns'
+        description='Selection, order, color and limit.'
+        height={400}
+      />
+      <E
+        name='kanbanLimits'
+        title='Limit'
+        description='A column with too many cards is marked.'
+        height={400}
+      />
+      <E
+        name='kanbanBlock'
+        title='Limit that blocks'
+        description='A full column takes no more cards.'
+        height={400}
+      />
+    </Section>
+    <Section title='Cards'>
+      <E name='kanbanTitleField' title='Heading of the cards' height={400} />
+      <E name='kanbanCardFields' title='More fields' height={400} />
+      <E name='kanbanTitle' title='Heading above the board' height={400} />
+    </Section>
+    <Section title='Which records'>
+      <E name='kanbanFixedValues' title='Fixed values' height={400} />
+      <E name='kanbanFilter' title='Fixed filter' height={400} />
+    </Section>
+    <Section title='What the user may do'>
+      <E name='kanbanNoSearch' title='Without search and new records' height={400} />
+      <E
+        name='kanbanNoMenu'
+        title='Without menu to move'
+        description='Dragging still works.'
+        height={400}
+      />
+      <E name='kanbanReadOnly' title='Read only' height={400} />
+    </Section>
+    <Section title='Event examples'>
+      <E
+        name='kanbanEvents'
+        title='Commands'
+        description='Click on a card or move it: the line below shows the event.'
+        height={400}
+      />
+    </Section>
+    <Reference module={findStandardModule('kanban')!} />
+  </DocPage>
+)
+
+export const CalendarModulePage = () => (
+  <DocPage
+    title='Calendar'
+    lead='Records with a date as month, week, day or agenda; entries can be moved and created.'
+    imports={['CalendarModule']}
+  >
+    <Section title='Data'>
+      <E
+        name='calendarBasic'
+        title='One date'
+        description='Only the start: every record is on one day.'
+        height={520}
+      />
+      <E name='calendarEnd' title='Start and end' height={520} />
+      <E
+        name='calendarCategories'
+        title='Colors'
+        description='By a field with known values.'
+        height={520}
+      />
+      <E
+        name='calendarTexts'
+        title='Text of the entries'
+        description='The employee as text, more fields in the tooltip.'
+        height={520}
+      />
+      <E
+        name='calendarFixedValues'
+        title='Fixed values'
+        description='Only one employee, with values for new records.'
+        height={520}
+      />
+      <E name='calendarAllDay' title='Whole days' description='Times are ignored.' height={520} />
+    </Section>
+    <Section title='Views'>
+      <E name='calendarWeek' title='Week' description='With visible hours.' height={520} />
+      <E
+        name='calendarWorkingHours'
+        title='Working hours'
+        description='Steps of 30 minutes.'
+        height={520}
+      />
+      <E
+        name='calendarDay'
+        title='Day'
+        description='The user can choose between day and week.'
+        height={520}
+      />
+      <E name='calendarAgenda' title='Only the agenda' height={520} />
+      <E name='calendarWeekdays' title='Without weekends' height={520} />
+      <E
+        name='calendarWeekStart'
+        title='Week starts on Sunday'
+        description='And without the numbers of the weeks.'
+        height={520}
+      />
+      <E name='calendarNoLegend' title='Without legend' height={520} />
+    </Section>
+    <Section title='What the user may do'>
+      <E name='calendarReadOnly' title='Read only' height={520} />
+    </Section>
+    <Section title='Event examples'>
+      <E
+        name='calendarEvents'
+        title='Commands'
+        description='Click on an entry or a free day, or move an entry.'
+        height={520}
+      />
+    </Section>
+    <Reference module={findStandardModule('calendar')!} />
+  </DocPage>
+)
+
+export const TimelineModulePage = () => (
+  <DocPage
+    title='Timeline'
+    lead='Records as bars in rows, for example absences per employee.'
+    imports={['TimelineModule']}
+  >
+    <Section title='Rows'>
+      <E name='timelineBasic' title='Records of a lookup' height={360} />
+      <E name='timelineGroups' title='Groups' height={360} />
+      <E name='timelineDescription' title='Second line' height={360} />
+      <E name='timelineRowHeader' title='Heading and width' height={360} />
+      <E name='timelineKnownValues' title='Known values as rows' height={360} />
+      <E name='timelineUsedRows' title='Only rows with entries' height={360} />
+    </Section>
+    <Section title='Entries'>
+      <E name='timelineCategories' title='Colors' height={360} />
+      <E name='timelineConflicts' title='Mark overlaps' height={360} />
+    </Section>
+    <Section title='Zoom'>
+      <E name='timelineZoomWeek' title='Week' height={360} />
+      <E name='timelineZoomQuarter' title='Quarter' height={360} />
+      <E name='timelineZoomYear' title='Year' height={360} />
+      <E name='timelineOneZoom' title='Only one zoom' height={360} />
+    </Section>
+    <Section title='What the user may do'>
+      <E name='timelineSameRow' title='Entries stay in their row' height={360} />
+      <E name='timelineReadOnly' title='Read only' height={360} />
+    </Section>
+    <Section title='Event examples'>
+      <E
+        name='timelineEvents'
+        title='Commands'
+        description='Click on an entry or a free time, or move an entry.'
+        height={360}
+      />
+    </Section>
+    <Reference module={findStandardModule('timeline')!} />
   </DocPage>
 )

@@ -79,8 +79,10 @@ describe('module descriptions', () => {
         expect(p.description, `${m.widgetClass}.${p.name}`).toBeTruthy()
         if (p.type == 'choice') expect(p.choices?.length).toBeGreaterThan(1)
       })
+      // the defaults fit; only required parameters are missing
       const wrong = checkParameters(m.parameters, { entityName: 'Customer' })
-      expect(wrong).toEqual([])
+      const required = m.parameters.filter((p) => p.required && p.name != 'entityName')
+      expect(wrong.map((p) => p.parameter)).toEqual(required.map((p) => p.name))
     })
   })
 

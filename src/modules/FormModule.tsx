@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react'
+import React, { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { IDataSource, IDataSourceManagerWidget, IWidget } from 'ushell-modulebase'
 import { LayoutDescriptionRoot } from '../[Move2LayoutDescription]/LayoutDescriptionRoot'
 import DataSourceForm from '../binding/DataSourceForm'
@@ -17,6 +17,7 @@ import {
 } from './commonParameters'
 import { StandardModule } from './moduleDescription'
 import { ModuleArea, ModuleProblems, moduleProblems } from './ModuleFrame'
+import { ModuleDirtyContext } from './ModuleDirtyContext'
 import {
   announceRecordsChanged,
   canCloseUsecase,
@@ -151,6 +152,11 @@ const RecordForm: React.FC<{
     saveViewState({ draft: form.dirty ? { recordKey: recordKey ?? null, values } : null })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, form.loading, form.record, form.original])
+
+  const reportDirty = useContext(ModuleDirtyContext)
+  useEffect(() => {
+    if (ready) reportDirty?.(form.dirty)
+  }, [ready, form.dirty, reportDirty])
 
   const label: string = form.isNew ? '' : recordLabelOf(schema, form.original, layout)
 

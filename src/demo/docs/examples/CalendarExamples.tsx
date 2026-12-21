@@ -473,7 +473,7 @@ const absenceSchema: any = {
 }
 let manager: LocalStoreDataSourceManager | null = null
 /** employees and absences in the browser; a module gets the same interface from its host */
-function useAbsences(): LocalStoreDataSourceManager {
+export function useAbsences(): LocalStoreDataSourceManager {
   return useMemo(() => {
     if (manager) return manager
     manager = new LocalStoreDataSourceManager(absenceSchema, 'docs-calendar')

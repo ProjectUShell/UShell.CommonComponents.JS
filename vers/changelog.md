@@ -8,6 +8,10 @@ This files contains a version history including all changes relevant for semanti
 
 ## Upcoming Changes
 
+ - New Feature: standard modules `list-detail` (list with the form and the related records of the selected one), `kanban`, `calendar` and `timeline`
+ - New Feature: standard modules can contain other standard modules (`details` of `list-detail`); the parameter descriptions know lists of objects, several choices, ranges and modules
+ - New Feature: standard modules name fields that do not exist in the entity
+ - New Feature: `DataSourceCalendar` / `DataSourceTimeline`: `onCreate` gets the values of the new record as second argument
  - New Feature: standard modules `table`, `form` and `guifad` (`standardModules`, `findStandardModule`): whole use cases a module description names in `widgetClass`, with a description of all parameters, events and values for commands (`checkParameters` finds missing and wrong ones)
  - New Feature: events of the standard modules start commands of the use case (`events` in the unit of work, also per entity), e.g. a double click opens a record in a new tab
  - New Feature: `GuifadModule`: `rootEntityName`, `recordKey`, `pageSizes`, `labelPosition` and `events` in the unit of work; `Guifad`: `canEnterRecord`, `onRecordSaved`, `reloadTrigger`

@@ -9,7 +9,9 @@ import { IWidget } from 'ushell-modulebase'
  * Type of a parameter; decides the editor in the designer:
  * 'entity' (name of an entity), 'field' / 'fields' (names of its fields), 'layout' (LayoutDescriptionRoot),
  * 'filter' (LogicalExpression), 'sorting' ([{ key, descending }]), 'values' ({ field: value }),
- * 'recordKey' (key of a record), 'numbers' (list of numbers)
+ * 'recordKey' (key of a record), 'numbers' (list of numbers), 'choices' (several of the choices),
+ * 'range' ({ from, to } as numbers), 'items' (list of objects, described by `items`),
+ * 'value' (any value of a field), 'module' (`widgetClass` of a standard module), 'moduleParameters' (parameters of that module)
  */
 export type ModuleParameterType =
   | 'text'
@@ -25,6 +27,12 @@ export type ModuleParameterType =
   | 'sorting'
   | 'values'
   | 'recordKey'
+  | 'choices'
+  | 'range'
+  | 'items'
+  | 'value'
+  | 'module'
+  | 'moduleParameters'
 
 export interface ModuleParameter {
   /** field of the unit of work (`unitOfWorkDefaults` of the use case) */
@@ -35,8 +43,12 @@ export interface ModuleParameter {
   required?: boolean
   /** value that is used when the parameter is missing */
   default?: unknown
-  /** only for type 'choice' */
+  /** for the types 'choice' and 'choices' */
   choices?: { value: string | number; label: string }[]
+  /** for type 'items': the fields of each entry */
+  items?: ModuleParameter[]
+  /** for type 'field': the parameter with the field whose referenced entity has this one */
+  fieldOf?: string
   /** other names that are accepted as well (older descriptions) */
   aliases?: string[]
   /** group in the property editor */
@@ -109,6 +121,7 @@ function expected(p: ModuleParameter, value: unknown): string | undefined {
   switch (p.type) {
     case 'text':
     case 'entity':
+    case 'module':
     case 'field':
       return typeof value == 'string' ? undefined : 'a text'
     case 'number':
@@ -123,6 +136,18 @@ function expected(p: ModuleParameter, value: unknown): string | undefined {
       return p.choices?.some((c) => c.value === value)
         ? undefined
         : 'one of ' + (p.choices ?? []).map((c) => c.value).join(', ')
+    case 'choices':
+      return Array.isArray(value) &&
+        value.length > 0 &&
+        value.every((v) => p.choices?.some((c) => c.value === v))
+        ? undefined
+        : 'a list with some of ' + (p.choices ?? []).map((c) => c.value).join(', ')
+    case 'range':
+      return typeof (value as any)?.from == 'number' && typeof (value as any)?.to == 'number'
+        ? undefined
+        : '{ from, to } with numbers'
+    case 'items':
+      return Array.isArray(value) && value.every(isObject) ? undefined : 'a list of objects'
     case 'sorting':
       return Array.isArray(value) && value.every((s: any) => typeof s?.key == 'string')
         ? undefined
@@ -130,6 +155,7 @@ function expected(p: ModuleParameter, value: unknown): string | undefined {
     case 'layout':
     case 'filter':
     case 'values':
+    case 'moduleParameters':
       return isObject(value) ? undefined : 'an object'
     default:
       return undefined
@@ -147,6 +173,15 @@ export function checkParameters(parameters: ModuleParameter[], unitOfWork: any):
     }
     const type: string | undefined = expected(p, value)
     if (type) problems.push({ parameter: p.name, message: `'${p.name}' has to be ${type}.` })
+    else if (p.type == 'items' && p.items)
+      (value as any[]).forEach((entry, i) =>
+        checkParameters(p.items!, entry).forEach((problem) =>
+          problems.push({
+            parameter: `${p.name}.${i}.${problem.parameter}`,
+            message: `${p.name}, entry ${i + 1}: ${problem.message}`,
+          }),
+        ),
+      )
   })
   return problems
 }
