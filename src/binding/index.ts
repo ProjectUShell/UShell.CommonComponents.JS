@@ -3,6 +3,8 @@
  */
 export { default as DataSourceTable } from './DataSourceTable'
 export type { DataSourceTableProps } from './DataSourceTable'
+export { default as DataSourceChart } from './DataSourceChart'
+export type { DataSourceChartProps, DataSourceChartPoint } from './DataSourceChart'
 export { useDataSourceTable, countRecords } from './useDataSourceTable'
 export type {
   UseDataSourceTableOptions,

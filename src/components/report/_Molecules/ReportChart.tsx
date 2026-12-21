@@ -1,11 +1,14 @@
 import React, { useMemo } from 'react'
+import { EntitySchema } from 'fusefx-modeldescription'
 import { IReportService } from '../IReportService'
 import { ReportServiceConnector } from '../ReportServiceConnector'
-import { useQuery } from '@tanstack/react-query'
-import { EnsureQueryClient, ReportError } from '../EnsureQueryClient'
 import { ReportDefinition } from '../ReportDefinition'
+import { describeIncomplete } from '../ReportUtils'
+import { useReportResult } from '../useReportResult'
+import { useReportFields } from '../useReportFields'
 import ReportChartView from './ReportChartView'
 
+/** the count of a FUSE-fx report service as chart */
 const ReportChart: React.FC<{ reportServiceUrl: string; dark: boolean }> = ({
   reportServiceUrl,
   dark,
@@ -23,69 +26,72 @@ const ReportChart: React.FC<{ reportServiceUrl: string; dark: boolean }> = ({
       legend={true}
       xAxis={true}
       yAxis={true}
-    ></ReportChart1>
+    />
   )
 }
 
-export const ReportChart1: React.FC<{
+export interface ReportChart1Props {
   reportService: IReportService
   report: ReportDefinition
-  dark: boolean
+  /** @deprecated without effect, the colors follow the theme */
+  dark?: boolean
   legend: boolean
   xAxis: boolean
   yAxis: boolean
-}> = ({ reportService, report, dark, legend, xAxis, yAxis }) => {
-  return (
-    <EnsureQueryClient>
-      <ReportChart1Inner
-        reportService={reportService}
-        report={report}
-        dark={dark}
-        legend={legend}
-        xAxis={xAxis}
-        yAxis={yAxis}
-      ></ReportChart1Inner>
-    </EnsureQueryClient>
-  )
+  /** labels of the fields and known values */
+  entitySchema?: EntitySchema
+  /** button that shows the values as a table (default true) */
+  tableToggle?: boolean
+  /** changing this value loads again */
+  reloadKey?: unknown
 }
 
-export const ReportChart1Inner: React.FC<{
-  reportService: IReportService
-  report: ReportDefinition
-  dark: boolean
-  legend: boolean
-  xAxis: boolean
-  yAxis: boolean
-}> = ({ reportService, report, dark, legend, xAxis, yAxis }) => {
-  const { isLoading, error, data } = useQuery({
-    queryKey: [`report_${report.name}`, report],
-    // errors (also synchronous ones) reject the query and are rendered below
-    queryFn: async () => reportService.generateReport(report, [report.sortedBy], report.limit, 0),
-  })
-
-  if (error) {
-    return <ReportError error={error}></ReportError>
-  }
-
-  if (isLoading) {
-    return <div>Loading</div>
-  }
-
-  if (!data) {
-    return <div>No data</div>
-  }
-
+/** the chart of a report */
+export const ReportChart1: React.FC<ReportChart1Props> = ({
+  reportService,
+  report,
+  legend,
+  xAxis,
+  yAxis,
+  entitySchema,
+  tableToggle,
+  reloadKey,
+}) => {
+  const { result, resultReport, loading, error, reload } = useReportResult(
+    reportService,
+    report,
+    [report.sortedBy ?? ''],
+    report.limit,
+    0,
+    reloadKey,
+  )
+  const { labels } = useReportFields(entitySchema, reportService.schemaRoot)
   return (
     <div className='flex h-full max-h-full min-h-48 w-full'>
       <ReportChartView
-        data={data.page ?? []}
-        report={report}
+        data={result?.page ?? []}
+        // the data of the last result with the current look
+        report={{
+          ...report,
+          groupBy: resultReport.groupBy,
+          stackBy: resultReport.stackBy,
+          reportValues: resultReport.reportValues,
+        }}
         legend={legend}
         xAxis={xAxis}
         yAxis={yAxis}
+        fieldLabels={labels}
+        tableToggle={tableToggle}
+        loading={loading}
+        error={error}
+        onRetry={reload}
+        note={describeIncomplete(result, { limited: true })}
       />
     </div>
   )
 }
+
+/** @deprecated use ReportChart1 */
+export const ReportChart1Inner = ReportChart1
 
 export default ReportChart

@@ -20,6 +20,7 @@ import * as nav from './pages/NavigationPages'
 import * as layout from './pages/LayoutPages'
 import * as data from './pages/DataPages'
 import * as charts from './pages/ChartPages'
+import * as reports from './pages/ReportPages'
 import * as binding from './pages/BindingPages'
 import * as massEdit from './pages/MassEditPages'
 import * as guifadPages from './pages/GuifadPages'
@@ -308,44 +309,58 @@ const entries: DocEntry[] = [
   {
     id: 'charts',
     title: 'Overview',
-    section: 'Charts',
+    section: 'Charts and reports',
     status: 'new',
     render: () => <charts.ChartsGuidePage />,
   },
   {
     id: 'stat-tile',
     title: 'StatTile',
-    section: 'Charts',
+    section: 'Charts and reports',
     status: 'new',
     render: () => <charts.StatTilePage />,
   },
   {
     id: 'bar-chart',
     title: 'BarChart',
-    section: 'Charts',
+    section: 'Charts and reports',
     status: 'new',
     render: () => <charts.BarChartPage />,
   },
   {
     id: 'line-chart',
     title: 'LineChart',
-    section: 'Charts',
+    section: 'Charts and reports',
     status: 'new',
     render: () => <charts.LineChartPage />,
   },
   {
     id: 'area-chart',
     title: 'AreaChart',
-    section: 'Charts',
+    section: 'Charts and reports',
     status: 'new',
     render: () => <charts.AreaChartPage />,
   },
   {
     id: 'pie-chart',
     title: 'PieChart',
-    section: 'Charts',
+    section: 'Charts and reports',
     status: 'new',
     render: () => <charts.PieChartPage />,
+  },
+  {
+    id: 'data-source-chart',
+    title: 'DataSourceChart',
+    section: 'Charts and reports',
+    status: 'new',
+    render: () => <reports.DataSourceChartPage />,
+  },
+  {
+    id: 'reports',
+    title: 'ReportManager',
+    section: 'Charts and reports',
+    status: 'new',
+    render: () => <reports.ReportsPage />,
   },
   {
     id: 'binding-guide',

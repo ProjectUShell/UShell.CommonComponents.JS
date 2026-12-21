@@ -1,55 +1,67 @@
-import React, { useState } from 'react'
-import { ReportDefinition } from '../ReportDefinition'
+import React, { useEffect, useState } from 'react'
+import { EntitySchema } from 'fusefx-modeldescription'
+import Tabs from '../../../controls/Tabs'
 import { IReportService } from '../IReportService'
+import { ReportDefinition } from '../ReportDefinition'
 import { ReportChart1 } from '../_Molecules/ReportChart'
 import ReportTable from '../_Molecules/ReportTable'
-import { EntitySchema } from 'fusefx-modeldescription'
 
+/** the result of a report as chart or table; starts with what the report is made for */
 const ReportResultViewer: React.FC<{
   report: ReportDefinition
   reportService: IReportService
   entitySchema: EntitySchema
-  dark: boolean
-}> = ({ report, reportService, entitySchema, dark }) => {
-  const [tab, setTab] = useState<'table' | 'chart'>('table')
+  /** @deprecated without effect, the colors follow the theme */
+  dark?: boolean
+  /** content right of the tabs */
+  actions?: React.ReactNode
+  /** changing this value loads again */
+  reloadKey?: unknown
+}> = ({ report, reportService, entitySchema, actions, reloadKey }) => {
+  const preferred: string = report.type == 'Table' ? 'table' : 'chart'
+  const [tab, setTab] = useState<string>(preferred)
+  useEffect(() => setTab(preferred), [preferred, report.type])
   return (
-    <div className='h-full w-full flex flex-col'>
-      <div className='toolbar flex border-b border-bg8 dark:border-bg8dark text-sm'>
-        <div className='flex gap-4 border-bg8 dark:border-bg8dark px-2'>
-          <button
-            onClick={(e) => setTab('table')}
-            className={`${tab == 'table' ? 'border-b-2 border-prim2' : ''}`}
-          >
-            <div className='p-2'>Table</div>
-          </button>
-          <button
-            onClick={(e) => setTab('chart')}
-            className={`p-2 ${tab == 'chart' ? 'border-b-2 border-prim2' : ''}`}
-          >
-            <div className=''>Chart</div>
-          </button>
-        </div>
-      </div>
-      <div className='h-full overflow-auto'>
-        {tab == 'table' && (
-          <ReportTable
-            reportService={reportService}
-            report={report}
-            entitySchema={entitySchema}
-          ></ReportTable>
-        )}
-        {tab == 'chart' && (
-          <ReportChart1
-            reportService={reportService}
-            report={report}
-            dark={dark}
-            legend={true}
-            xAxis={true}
-            yAxis={true}
-          ></ReportChart1>
-        )}
-      </div>
-    </div>
+    <Tabs
+      fill
+      size='small'
+      aria-label='Result'
+      value={tab}
+      onChange={setTab}
+      panelClassName='overflow-auto p-3'
+      actions={actions}
+      items={[
+        {
+          id: 'chart',
+          label: 'Chart',
+          content: () => (
+            <ReportChart1
+              reportService={reportService}
+              report={report}
+              entitySchema={entitySchema}
+              reloadKey={reloadKey}
+              // there is a tab for the table
+              tableToggle={false}
+              legend
+              xAxis
+              yAxis
+            />
+          ),
+        },
+        {
+          id: 'table',
+          label: 'Table',
+          content: () => (
+            <ReportTable
+              reportService={reportService}
+              report={report}
+              entitySchema={entitySchema}
+              reloadKey={reloadKey}
+            />
+          ),
+        },
+      ]}
+    />
   )
 }
 

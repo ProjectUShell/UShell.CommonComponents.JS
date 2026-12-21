@@ -444,7 +444,7 @@ function Select<T = any>(props: SelectProps<T>): React.JSX.Element {
               styleType: legacyStyleType,
               bgClassName: legacyBgClassName,
             }),
-            multiple && 'h-auto min-h-control flex-wrap py-[3px]',
+            multiple && 'h-auto! min-h-control flex-wrap py-[3px]',
             interactive && 'cursor-pointer',
             className,
           ),
@@ -525,8 +525,9 @@ function Select<T = any>(props: SelectProps<T>): React.JSX.Element {
           value={inputText}
           className={cx(
             innerInputClassName,
-            'h-full',
-            multiple && 'min-w-[4rem]',
+            multiple ? 'h-5' : 'h-full',
+            // closed: no second line only for the empty input
+            multiple && (open || values.length == 0) && 'min-w-[4rem]',
             (!searchable || readOnly) && 'cursor-pointer caret-transparent',
             !multiple && !open && 'truncate',
           )}

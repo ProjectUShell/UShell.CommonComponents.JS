@@ -1,110 +1,131 @@
-import React, { useState } from 'react'
-import TabControl from '../../../_Organisms/TabControl'
-import LogicalExpressionEditor from '../../../_deprecated/LogicalExpressionEditor'
-import LogicalExpressionTree from '../../../_deprecated/LogicalExpressionTree'
-import { LocalStoreDataSource } from '../../../data/LocalStoreDataSource'
-import { FuseDataStore } from '../../../data/FuseDataStore'
-import { LogicalExpression } from 'fusefx-repositorycontract'
-import { IReportService } from '../IReportService'
-import { EntitySchema } from 'fusefx-modeldescription'
+import React, { useMemo, useState } from 'react'
+import { EntitySchema, SchemaRoot } from 'fusefx-modeldescription'
+import { IDataSourceManagerWidget } from 'ushell-modulebase'
+import FilterBuilder from '../../../binding/FilterBuilder'
+import {
+  countConditions,
+  expressionToFilterGroup,
+  filterFieldsOf,
+} from '../../../binding/filterModel'
+import { lookupOptionsLoader } from '../../../binding/lookupOptions'
+import Button from '../../../controls/Button'
+import Tabs from '../../../controls/Tabs'
+import Tooltip from '../../../controls/Tooltip'
 import { ReportDefinition } from '../ReportDefinition'
+import { cleanReportFilter } from '../ReportUtils'
+import { useReportFields } from '../useReportFields'
 import ReportChartEditor from '../_Molecules/ReportChartEditor'
-import Tooltip from '../../../_Atoms/Tooltip'
 
-const ReportEditor: React.FC<{
+export interface ReportEditorProps {
   entitySchema: EntitySchema
   report: ReportDefinition
   setReport: (rd: ReportDefinition) => void
   saveReport: (rd: ReportDefinition) => void
   deleteReport: (rd: ReportDefinition) => void
   canSave: (rd: ReportDefinition) => { success: boolean; reason: string }
-}> = ({ entitySchema, report, setReport, saveReport, deleteReport, canSave }) => {
-  const [tab, setTab] = useState<'query' | 'chart'>('chart')
+  /** relations and known values for labels and filter */
+  schemaRoot?: SchemaRoot | null
+  /** finds referenced records in the filter */
+  dataSourceManager?: IDataSourceManagerWidget | null
+  /** offers periods (year, month, ...) of date fields */
+  supportsDateParts?: boolean
+  /** default 'Save' / 'Delete' */
+  saveLabel?: string
+  deleteLabel?: string
+}
 
-  const canSaveRes: { success: boolean; reason: string } = canSave(report)
+/** edits a report: chart (groups, values, sorting) and filter */
+const ReportEditor: React.FC<ReportEditorProps> = ({
+  entitySchema,
+  report,
+  setReport,
+  saveReport,
+  deleteReport,
+  canSave,
+  schemaRoot,
+  dataSourceManager,
+  supportsDateParts,
+  saveLabel = 'Save',
+  deleteLabel = 'Delete',
+}) => {
+  const [tab, setTab] = useState<string>('chart')
+  const { columns } = useReportFields(entitySchema, schemaRoot)
+  const fields = useMemo(() => filterFieldsOf(columns), [columns])
+  const check: { success: boolean; reason: string } = report.name?.trim()
+    ? canSave(report)
+    : { success: false, reason: 'The report needs a name' }
+  const filter = cleanReportFilter(report.filter)
+  const conditions: number = filter ? countConditions(expressionToFilterGroup(filter, fields)) : 0
+  const save = (
+    <Button
+      size='small'
+      variant='primary'
+      disabled={!check.success}
+      onClick={() => saveReport(report)}
+    >
+      {saveLabel}
+    </Button>
+  )
 
   return (
-    <div className='UShell_ReportEditor border-0 border-red-400  w-full h-full flex flex-col  '>
-      <div className='toolbar flex border-b border-bg8 dark:border-bg8dark text-sm'>
-        <div className='flex gap-4 border-bg8 dark:border-bg8dark px-2'>
-          <button
-            onClick={(e) => setTab('chart')}
-            className={`p-2 ${tab == 'chart' ? 'border-b-2 border-prim2' : ''}`}
-          >
-            <div className=''>Chart</div>
-          </button>
-          <button
-            onClick={(e) => setTab('query')}
-            className={`${tab == 'query' ? 'border-b-2 border-prim2' : ''}`}
-          >
-            <div className='p-2'>Query</div>
-          </button>
-        </div>
-        <div className='flex gap-4 py-1 ml-2 my-2 border-l-2'>
-          <div className=' ml-2 p-2 hover:bg-bg6 dark:hover:bg-bg5dark'>
-            <button
-              id={`ReportSaveButton_${report.name}`}
-              className='disabled:text-red-400'
-              disabled={!canSaveRes.success}
-              onClick={() => saveReport(report)}
-            >
-              {!canSaveRes.success && (
-                <Tooltip targetId={`ReportSaveButton_${report.name}`}>{canSaveRes.reason}</Tooltip>
-              )}
-              Save
-            </button>
+    <div className='UShell_ReportEditor flex h-full w-full min-w-0 flex-col'>
+      <Tabs
+        fill
+        className='min-h-0 flex-1'
+        size='small'
+        aria-label='Report'
+        value={tab}
+        onChange={setTab}
+        panelClassName='overflow-auto p-3'
+        actions={
+          <div className='flex items-center gap-1'>
+            {check.success ? (
+              save
+            ) : (
+              // a disabled button gets no events: the wrapper carries the tooltip
+              <Tooltip content={check.reason}>
+                <span tabIndex={0}>{save}</span>
+              </Tooltip>
+            )}
+            <Button size='small' variant='subtle' onClick={() => deleteReport(report)}>
+              {deleteLabel}
+            </Button>
           </div>
-          <div className=' ml-2 p-2 hover:bg-bg6 dark:hover:bg-bg5dark'>
-            <button className='text-red-500 dark:text-red-300' onClick={() => deleteReport(report)}>
-              Delete
-            </button>
-          </div>
-        </div>
-      </div>
-      <div className='h-full overflow-auto'>
-        {tab == 'query' && (
-          <div
-            className='bg-navigation dark:bg-navigationDark p-1 m-2 rounded-sm
-              shadow-md shadow-bg8 dark:shadow-bg8dark'
-          >
-            <LogicalExpressionTree
-              dataSourceManagerForNavigations={new FuseDataStore('fuseUrl', 'body')}
-              expression={
-                report.filter || {
-                  matchAll: true,
-                  negate: false,
-                  subTree: [],
-                  predicates: [{ fieldName: '', operator: '', valueSerialized: '' }],
-                }
-              }
-              fields={entitySchema.fields}
-              fkRelations={[]}
-              onUpdateExpression={(e) => {
-                setReport({ ...report, filter: e })
-              }}
-              classNameBgInput='bg-content dark:bg-contentDark'
-              classNameBgInputHover='bg-bg2'
-              classNameBgInputHoverDark='bg-bg2dark'
-            ></LogicalExpressionTree>
-          </div>
-        )}
-        {tab == 'chart' && (
-          <div className='p-2 h-full'>
-            <div
-              className='bg-navigation dark:bg-navigationDark p-1 m-0 rounded-sm
-             shadow-md shadow-bg8 dark:shadow-bg8dark h-full'
-            >
+        }
+        items={[
+          {
+            id: 'chart',
+            label: 'Chart',
+            content: () => (
               <ReportChartEditor
                 entitySchema={entitySchema}
+                schemaRoot={schemaRoot}
+                supportsDateParts={supportsDateParts}
                 reportChartDefinition={report}
-                onUpdateDefinition={(d) => {
-                  setReport({ ...report, ...d })
-                }}
-              ></ReportChartEditor>{' '}
-            </div>
-          </div>
-        )}
-      </div>
+                onUpdateDefinition={(d) => setReport({ ...report, ...d })}
+              />
+            ),
+          },
+          {
+            id: 'query',
+            label: 'Filter',
+            badge: conditions || undefined,
+            content: () => (
+              <FilterBuilder
+                aria-label='Filter of the report'
+                fields={fields}
+                value={report.filter ?? null}
+                onChange={(e) => setReport({ ...report, filter: e ?? undefined })}
+                loadLookupOptions={(field, search) =>
+                  field.lookupEntityName
+                    ? lookupOptionsLoader(dataSourceManager, field.lookupEntityName)(search)
+                    : Promise.resolve([])
+                }
+              />
+            ),
+          },
+        ]}
+      />
     </div>
   )
 }

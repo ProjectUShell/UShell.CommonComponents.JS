@@ -222,7 +222,13 @@ const CartesianChart: React.FC<
     horizontal ? (
       <XAxis key='x' type='number' {...valueProps} />
     ) : (
-      <XAxis key='x' type='category' minTickGap={12} {...categoryProps} />
+      <XAxis
+        key='x'
+        type='category'
+        minTickGap={12}
+        interval='equidistantPreserveStart'
+        {...categoryProps}
+      />
     ),
     horizontal ? (
       <YAxis key='y' type='category' width='auto' {...categoryProps} />
@@ -266,7 +272,8 @@ const CartesianChart: React.FC<
   ]
   const margin = {
     top: referenceLines.length > 0 || valueLabels ? 20 : 8,
-    right: valueLabels && horizontal ? 48 : 12,
+    // lines end at the edge: room for half of the last category
+    right: valueLabels && horizontal ? 48 : kind != 'bar' && categoryAxis ? 28 : 12,
     bottom: 0,
     left: 0,
   }

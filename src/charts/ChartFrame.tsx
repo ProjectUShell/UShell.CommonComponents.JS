@@ -33,6 +33,8 @@ export interface ChartFrameProps {
   onRetry?: () => void
   /** text without data (default "No data") */
   emptyText?: string
+  /** small text below the chart: source, restrictions of the data */
+  note?: React.ReactNode
   /** button that shows the values as a table (default true) - the accessible form of the chart, keep it */
   tableToggle?: boolean
   /** start with the table */
@@ -151,6 +153,7 @@ export const ChartFrame: React.FC<
   error,
   onRetry,
   emptyText = 'No data',
+  note,
   tableToggle = true,
   defaultShowTable = false,
   'aria-label': label,
@@ -243,6 +246,7 @@ export const ChartFrame: React.FC<
       >
         {body}
       </div>
+      {note && hasPlot && <div className='text-xs text-fg-muted'>{note}</div>}
     </figure>
   )
 }

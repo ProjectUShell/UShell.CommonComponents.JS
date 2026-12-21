@@ -1,659 +1,301 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useMemo, useRef } from 'react'
+import { EntitySchema, SchemaRoot } from 'fusefx-modeldescription'
+import Button from '../../../controls/Button'
+import Checkbox from '../../../controls/Checkbox'
+import FormField from '../../../controls/FormField'
+import IconButton from '../../../controls/IconButton'
+import NumberInput from '../../../controls/NumberInput'
+import Select, { SelectOption } from '../../../controls/Select'
+import TextInput from '../../../controls/TextInput'
+import { SchemaColumn } from '../../../binding/schemaColumns'
 import { ChartType, ReportChartDefinition } from '../ReportDefinition'
-import InputField from '../../guifad/_Atoms/InputField'
-import DropdownSelect from '../../../_Atoms/DropdownSelect'
-import { EntitySchema, FieldSchema } from 'fusefx-modeldescription'
-import TrashIcon from '../../../_Icons/TrashIcon'
-import PlusCircleIcon from '../../../_Icons/PlusCircleIcon'
-import ChartPieIcon from '../../../_Icons/ChartPieIcon'
-import ChartBarIcon from '../../../_Icons/ChartBarIcon'
-import PresentationChartBarIcon from '../../../_Icons/PresentationChartBarIcon'
-import PresentationChartILinecon from '../../../_Icons/PresentationChartILinecon'
-import TableCellsIcon from '../../../_Icons/TableCellsIcon'
-import MultiSelect from '../../../_Atoms/MultiSelect'
-import DropdownMultiSelect from '../../../_Atoms/DropdownMultiSelect'
-import MultiInputField from '../../../_Atoms/MultiInputField'
+import { AggregateFunction, DATE_PARTS, parseReportValue } from '../reportEvaluation'
+import { describeReportKey } from '../ReportUtils'
+import { useReportFields } from '../useReportFields'
 
-const aggregateFunctions: string[] = ['Count', 'Sum', 'Avg', 'Min', 'Max']
-function applyAggregate(aggregateFunction: string, fieldName: string) {
-  return `${aggregateFunction}(${fieldName})`
-}
+const CHART_TYPES: SelectOption<ChartType>[] = [
+  { value: 'Table', label: 'Table' },
+  { value: 'Bar', label: 'Bars' },
+  { value: 'Line', label: 'Line' },
+  { value: 'Area', label: 'Area' },
+  { value: 'Pie', label: 'Pie' },
+  { value: 'Donut', label: 'Donut' },
+]
+const FUNCTIONS: SelectOption<AggregateFunction>[] = [
+  { value: 'count', label: 'Count' },
+  { value: 'sum', label: 'Sum' },
+  { value: 'avg', label: 'Average' },
+  { value: 'min', label: 'Minimum' },
+  { value: 'max', label: 'Maximum' },
+]
 
-const ReportChartEditor: React.FC<{
+const isNumber = (c: SchemaColumn): boolean =>
+  ['integer', 'number', 'decimal', 'currency', 'percent'].includes(c.type ?? '')
+const isDate = (c: SchemaColumn): boolean => c.type == 'date' || c.type == 'datetime'
+
+const RemoveIcon = () => (
+  <svg
+    viewBox='0 0 16 16'
+    className='h-3.5 w-3.5'
+    fill='none'
+    stroke='currentColor'
+    strokeWidth='1.6'
+    aria-hidden='true'
+  >
+    <path d='M4 4l8 8M12 4l-8 8' strokeLinecap='round' />
+  </svg>
+)
+
+export interface ReportChartEditorProps {
   entitySchema: EntitySchema
   reportChartDefinition: ReportChartDefinition
   onUpdateDefinition: (updatedDefinition: ReportChartDefinition) => void
-}> = ({ entitySchema, reportChartDefinition, onUpdateDefinition }) => {
-  const [currentCustomValue, setCurrentCustomValue] = useState('')
-  const [sortDescending, setSortDescending] = useState(
-    reportChartDefinition.sortedBy.startsWith('^'),
-  )
-  const [currentAggregatFunction, setCurrentAggregatFunction] = useState<string>('avg')
-  const [currentAggregateField, setCurrentAggregateField] = useState<string | null>(null)
+  /** relations and known values (labels of the fields) */
+  schemaRoot?: SchemaRoot | null
+  /** offers periods of date fields for group by, e.g. "Order Date (month)" */
+  supportsDateParts?: boolean
+}
+
+/** the form of a report: name, chart type, groups, values, sorting */
+const ReportChartEditor: React.FC<ReportChartEditorProps> = ({
+  entitySchema,
+  reportChartDefinition: definition,
+  onUpdateDefinition,
+  schemaRoot,
+  supportsDateParts = false,
+}) => {
+  const { columns, labels } = useReportFields(entitySchema, schemaRoot)
+  const groupBy: string[] = definition.groupBy ?? []
+  const stackBy: string[] = definition.stackBy ?? []
+  const values: string[] = definition.reportValues ?? []
 
   // the definition prop is never mutated: every change creates a new definition. The latest
   // emitted definition is kept so several changes in the same tick build on each other.
-  const latestDefinition = useRef<ReportChartDefinition>(reportChartDefinition)
-  latestDefinition.current = reportChartDefinition
+  const latest = useRef<ReportChartDefinition>(definition)
+  latest.current = definition
   function update(changes: Partial<ReportChartDefinition>) {
-    const updated: ReportChartDefinition = { ...latestDefinition.current, ...changes }
-    latestDefinition.current = updated
-    onUpdateDefinition(updated)
+    const next: ReportChartDefinition = { ...latest.current, ...changes }
+    // a sorting by something that is no longer in the report is dropped
+    const key: string = (next.sortedBy ?? '').replace('^', '')
+    const removed: boolean =
+      [...groupBy, ...values].includes(key) &&
+      ![...(next.groupBy ?? []), ...(next.reportValues ?? [])].includes(key)
+    if (removed) next.sortedBy = ''
+    latest.current = next
+    onUpdateDefinition(next)
   }
 
-  useEffect(() => {
-    if (!currentAggregatFunction || !currentAggregateField) return
-    commitReportValue()
-  }, [currentAggregatFunction, currentAggregateField])
-
-  function toggleInList(list: string[] | undefined, entry: string, v: boolean): string[] {
-    const current: string[] = list || []
-    if (!v) return current.filter((x) => x != entry)
-    return current.includes(entry) ? [...current] : [...current, entry]
-  }
-
-  function setGroupBy(fieldName: string, v: boolean) {
-    update({ groupBy: toggleInList(latestDefinition.current.groupBy, fieldName, v) })
-  }
-
-  function setStackBy(fieldName: string, v: boolean) {
-    update({ stackBy: toggleInList(latestDefinition.current.stackBy, fieldName, v) })
-  }
-
-  function setValue(valueName: string, v: boolean) {
-    if (!valueName || valueName == '') return
-    update({ reportValues: toggleInList(latestDefinition.current.reportValues, valueName, v) })
-  }
-
-  function isCustomValue(valueName: string) {
-    for (let af of aggregateFunctions) {
-      if (valueName.includes(af)) {
-        return false
-      }
-    }
-    return true
-  }
-
-  const chartTypeEnum: { label: ChartType; icon: JSX.Element }[] = [
-    { label: 'Table', icon: <TableCellsIcon></TableCellsIcon> },
-    { label: 'Bar', icon: <ChartBarIcon></ChartBarIcon> },
-    { label: 'Pie', icon: <ChartPieIcon></ChartPieIcon> },
-    { label: 'Line', icon: <PresentationChartILinecon></PresentationChartILinecon> },
-    { label: 'Area', icon: <PresentationChartBarIcon></PresentationChartBarIcon> },
-    { label: 'Donut', icon: <ChartPieIcon></ChartPieIcon> },
+  const label = (key: string): string => describeReportKey(key, labels)
+  /** keeps stored entries that are not in the schema visible, so they can be removed */
+  const withStored = (
+    options: SelectOption<string>[],
+    stored: string[],
+  ): SelectOption<string>[] => [
+    ...options,
+    ...stored
+      .filter((s) => !!s && !options.some((o) => o.value == s))
+      .map((s) => ({ value: s, label: label(s) })),
   ]
+  const groupOptions: SelectOption<string>[] = useMemo(
+    () => [
+      ...columns.map((c) => ({ value: c.fieldName, label: label(c.fieldName), group: 'Fields' })),
+      ...(supportsDateParts
+        ? columns.filter(isDate).flatMap((c) =>
+            DATE_PARTS.map((part) => {
+              const value: string = `${part}(${c.fieldName})`
+              return { value, label: label(value), group: 'Periods' }
+            }),
+          )
+        : []),
+    ],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [columns, supportsDateParts],
+  )
 
-  function getFieldsAsDict(): any {
-    const result: any = {}
-    entitySchema.fields.forEach((f) => {
-      result[f.name] = f.name
-    })
-    return result
+  const fieldsFor = (fn: AggregateFunction): SchemaColumn[] => {
+    if (fn == 'sum' || fn == 'avg')
+      return columns.filter((c) => isNumber(c) && !c.lookupEntityName && !c.choices)
+    if (fn == 'min' || fn == 'max') return columns.filter((c) => isNumber(c) || isDate(c))
+    return columns
   }
+  const setValue = (index: number, fn: AggregateFunction, field?: string) => {
+    const fields: SchemaColumn[] = fieldsFor(fn)
+    const valid: boolean = !!field && fields.some((c) => c.fieldName == field)
+    const chosen: string | undefined = valid ? field : fn == 'count' ? '1' : fields[0]?.fieldName
+    if (!chosen) return
+    update({ reportValues: values.map((v, i) => (i == index ? `${fn}(${chosen})` : v)) })
+  }
+  /** the next value that is not in the report yet: the count, then sums */
+  const nextValue: string | undefined = [
+    'count(1)',
+    ...fieldsFor('sum').map((c) => `sum(${c.fieldName})`),
+    ...fieldsFor('avg').map((c) => `avg(${c.fieldName})`),
+  ].find((v) => !values.some((x) => x.toLowerCase() == v.toLowerCase()))
 
-  function getNumberFieldsAsDict(): any {
-    const result: any = {}
-    entitySchema.fields
-      .filter(
-        (f: FieldSchema) =>
-          ['int', 'integer', 'int16', 'int32', 'decimal', 'float', 'single'].includes(
-            f.type.toLowerCase(),
-          ) && f.name.toLowerCase() != 'id',
-      )
-      .forEach((f) => {
-        result[f.name] = f.name
-      })
-    return result
-  }
+  const sortedBy: string = definition.sortedBy ?? ''
+  const sortKey: string = sortedBy.replace('^', '')
+  const descending: boolean = sortedBy.startsWith('^')
+  const isBar: boolean = definition.type == 'Bar'
+  const isPie: boolean = definition.type == 'Pie' || definition.type == 'Donut'
 
-  function addReportValueField(aggregateField: string): void {
-    setCurrentAggregateField(aggregateField)
-  }
-
-  function addReportValueFunction(aggregateFunction: string): void {
-    setCurrentAggregatFunction(aggregateFunction)
-  }
-
-  function commitReportValue() {
-    const reportValues: string[] = [
-      ...(latestDefinition.current.reportValues || []),
-      `${currentAggregatFunction}(${currentAggregateField})`,
-    ]
-    setCurrentAggregatFunction('avg')
-    setCurrentAggregateField(null)
-    update({ reportValues })
-  }
-
-  function removeReportValue(reportValue: string) {
-    const current: string[] | undefined = latestDefinition.current.reportValues
-    if (!current) return
-    const idx: number = current.findIndex((rv) => rv == reportValue)
-    if (idx < 0) return
-    update({ reportValues: current.filter((_, i) => i !== idx) })
-  }
-
-  function getAggregateFunction(rv: string) {
-    return 'avg'
-  }
-
-  function getAggregateField(rv: string): string | null {
-    const indexOfOpen: number = rv.indexOf('(')
-    const indexOfClose: number = rv.indexOf(')')
-    if (indexOfOpen < 0 || indexOfClose < 0) return null
-    return rv.substring(indexOfOpen + 1, indexOfClose)
-  }
   return (
-    <div className='UShell_ReportEditorChart flex h-full w-full overflow-hidden border-0 p-2'>
-      <div
-        className='UShell_ReportEditorChart_Sidebar flex flex-col h-full 
-        overflow-y-auto overflow-x-hidden whitespace-nowrap mx-2 border-0'
-      >
-        <p className='p-1'> Chart type</p>
-        {chartTypeEnum.map((e) => (
-          <div
-            key={e.label}
-            className={`flex align-middle gap-1 p-2 pr-6 select-none border-l-4 
-           ${
-             reportChartDefinition.type == e.label
-               ? 'bg-prim3 dark:bg-prim4Dark border-prim6 dark:border-prim7Dark'
-               : 'hover:bg-contentHover dark:hover:bg-contentHoverDark border-transparent'
-           }`}
-            onClick={() => {
-              update({ type: e.label })
-            }}
-          >
-            {e.icon}
-            <p>{e.label}</p>
-          </div>
-        ))}
-      </div>
-      <div
-        className='UShell_ReportEditorChart_MainEditor flex flex-col gap-4 
-          h-full w-full p-2 px-4
-          border-0 overflow-auto'
-      >
-        <div className='flex w-full gap-2'>
-          <InputField
-            initialValue={reportChartDefinition.name}
-            inputType='string'
-            label='Name'
-            onValueChange={(n) => {
-              update({ name: n })
-            }}
-            classNameBg='bg-content dark:bg-contentDark'
-            classNameHoverBg='bg-bg2'
-            classNameHoverBgDark='bg-bg2dark'
-          ></InputField>
-          <InputField
-            initialValue={reportChartDefinition.folder}
-            inputType='string'
-            label='Folder'
-            onValueChange={(n) => {
-              update({ folder: n })
-            }}
-            classNameBg='bg-content dark:bg-contentDark'
-            classNameHoverBg='bg-bg2'
-            classNameHoverBgDark='bg-bg2dark'
-          ></InputField>
-        </div>
-        <div className='flex w-full gap-2'>
-          <InputField
-            initialValue={
-              reportChartDefinition.sortedBy.startsWith('^')
-                ? reportChartDefinition.sortedBy.substring(1)
-                : reportChartDefinition.sortedBy
-            }
-            inputType='string'
-            label='Sorted By'
-            allowedValues={getFieldsAsDict()}
-            onValueChange={(n: string) => {
-              if (
-                !entitySchema.fields.find(
-                  (f) => f.name == n || (n.startsWith('^') && n.substring(1) == f.name),
-                )
-              )
-                return
-              update({ sortedBy: sortDescending ? '^' + n : n })
-            }}
-            classNameBg='bg-content dark:bg-contentDark'
-            classNameHoverBg='bg-bg2'
-            classNameHoverBgDark='bg-bg2dark'
-          ></InputField>
-          <InputField
-            initialValue={sortDescending}
-            inputType='bool'
-            label='Descending'
-            onValueChange={(n: boolean) => {
-              setSortDescending(n)
-              let sortedBy: string = latestDefinition.current.sortedBy || ''
-              if (sortedBy.startsWith('^') && !n) {
-                sortedBy = sortedBy.substring(1)
-              }
-              if (!sortedBy.startsWith('^') && n) {
-                sortedBy = '^' + sortedBy
-              }
-              update({ sortedBy })
-            }}
-            classNameBg='bg-content dark:bg-contentDark'
-            classNameHoverBg='bg-bg2'
-            classNameHoverBgDark='bg-bg2dark'
-          ></InputField>
-        </div>
-        <div className='flex w-full gap-2'>
-          <InputField
-            initialValue={reportChartDefinition.limit}
-            inputType='number'
-            label='Limit'
-            onValueChange={(n) => {
-              update({ limit: n })
-            }}
-            classNameBg='bg-content dark:bg-contentDark'
-            classNameHoverBg='bg-bg2'
-            classNameHoverBgDark='bg-bg2dark'
-          ></InputField>
-          <InputField
-            initialValue={reportChartDefinition.prefixToRemove || ''}
-            inputType='string'
-            label='Prefix to Remove'
-            onValueChange={(n) => {
-              update({ prefixToRemove: n })
-            }}
-            classNameBg='bg-content dark:bg-contentDark'
-            classNameHoverBg='bg-bg2'
-            classNameHoverBgDark='bg-bg2dark'
-          ></InputField>
-        </div>
-        <div className='flex w-full gap-2'>
-          {reportChartDefinition.type == 'Bar' && (
-            <InputField
-              initialValue={reportChartDefinition.horizontal}
-              inputType='bool'
-              label='Horizontal'
-              onValueChange={(n: boolean) => {
-                update({ horizontal: n })
-              }}
-              classNameBg='bg-content dark:bg-contentDark'
-              classNameHoverBg='bg-bg2'
-              classNameHoverBgDark='bg-bg2dark'
-            ></InputField>
-          )}
-          {reportChartDefinition.type == 'Bar' && (
-            <InputField
-              initialValue={reportChartDefinition.stacked}
-              inputType='bool'
-              label='Stacked'
-              onValueChange={(n: boolean) => {
-                update({ stacked: n })
-              }}
-              classNameBg='bg-content dark:bg-contentDark'
-              classNameHoverBg='bg-bg2'
-              classNameHoverBgDark='bg-bg2dark'
-            ></InputField>
-          )}
-        </div>
-        <MultiInputField
-          label='Group by'
-          initialOptions={
-            reportChartDefinition.groupBy
-              ? reportChartDefinition.groupBy?.map((gp) => {
-                  return { label: gp, value: gp }
-                })
-              : []
-          }
-          onOptionsSet={(os) => {
-            update({ groupBy: os.map((o) => o.value) })
-          }}
-          options={entitySchema.fields.map((f) => {
-            return { label: f.name, value: f.name }
+    <div className='UShell_ReportEditorChart @container w-full'>
+      <div className='grid grid-cols-1 gap-3 @md:grid-cols-2'>
+        <FormField label='Name' required>
+          <TextInput value={definition.name ?? ''} onChange={(name) => update({ name })} />
+        </FormField>
+        <FormField label='Folder' description='Sub folders with "/"'>
+          <TextInput value={definition.folder ?? ''} onChange={(folder) => update({ folder })} />
+        </FormField>
+        <FormField label='Show as'>
+          <Select
+            options={CHART_TYPES}
+            value={definition.type}
+            onChange={(type) => type && update({ type })}
+          />
+        </FormField>
+        {isBar && (
+          <FormField label='Direction'>
+            <Select
+              options={[
+                { value: true, label: 'Columns (upright)' },
+                { value: false, label: 'Bars (lying)' },
+              ]}
+              value={!!definition.horizontal}
+              onChange={(horizontal) => horizontal !== null && update({ horizontal })}
+            />
+          </FormField>
+        )}
+        <FormField label='Group by' className='@md:col-span-2' description='One row or bar each'>
+          <Select
+            multiple
+            options={withStored(groupOptions, groupBy)}
+            value={groupBy}
+            onChange={(v) => update({ groupBy: v })}
+          />
+        </FormField>
+        <FormField
+          label='Split by'
+          className='@md:col-span-2'
+          description={isPie ? 'Not shown in a pie' : 'One color each'}
+        >
+          <Select
+            multiple
+            options={withStored(groupOptions, stackBy)}
+            value={stackBy}
+            onChange={(v) => update({ stackBy: v })}
+          />
+        </FormField>
+        {isBar && stackBy.length > 0 && (
+          <Checkbox
+            className='@md:col-span-2'
+            label='Side by side instead of stacked'
+            checked={!!definition.sideBySide}
+            onChange={(sideBySide) => update({ sideBySide })}
+          />
+        )}
+        <fieldset className='m-0 flex min-w-0 flex-col gap-2 border-0 p-0 @md:col-span-2'>
+          <legend className='mb-1 p-0 text-sm font-medium'>Values</legend>
+          {values.length == 0 && <span className='text-sm text-fg-muted'>Count of records</span>}
+          {values.map((v, i) => {
+            const parsed = parseReportValue(v)
+            return (
+              <div key={i} className='flex items-center gap-2' role='group' aria-label={label(v)}>
+                {parsed ? (
+                  <>
+                    <Select
+                      aria-label='Function'
+                      className='w-32 shrink-0'
+                      options={FUNCTIONS.filter((f) => fieldsFor(f.value).length > 0)}
+                      value={parsed.fn}
+                      onChange={(fn) => fn && setValue(i, fn, parsed.field)}
+                    />
+                    <Select
+                      aria-label='Field'
+                      className='min-w-0 flex-1'
+                      options={withStored(
+                        [
+                          ...(parsed.fn == 'count' ? [{ value: '1', label: 'Records' }] : []),
+                          ...fieldsFor(parsed.fn).map((c) => ({
+                            value: c.fieldName,
+                            label: label(c.fieldName),
+                          })),
+                        ],
+                        [parsed.field ?? '1'],
+                      )}
+                      value={parsed.field ?? '1'}
+                      onChange={(field) => field && setValue(i, parsed.fn, field)}
+                    />
+                  </>
+                ) : (
+                  // an own expression of a backend service
+                  <code className='min-w-0 flex-1 truncate text-sm'>{v}</code>
+                )}
+                <IconButton
+                  icon={<RemoveIcon />}
+                  label='Remove value'
+                  variant='subtle'
+                  onClick={() => update({ reportValues: values.filter((_, x) => x != i) })}
+                />
+              </div>
+            )
           })}
-          classNameBg='bg-content dark:bg-contentDark'
-          classNameHoverBg='bg-bg2'
-          classNameHoverBgDark='bg-bg2dark'
-        ></MultiInputField>
-        <MultiInputField
-          label='Stack by'
-          initialOptions={
-            reportChartDefinition.stackBy
-              ? reportChartDefinition.stackBy?.map((gp) => {
-                  return { label: gp, value: gp }
-                })
-              : []
-          }
-          onOptionsSet={(os) => {
-            update({ stackBy: os.map((o) => o.value) })
-          }}
-          options={entitySchema.fields.map((f) => {
-            return { label: f.name, value: f.name }
-          })}
-          classNameBg='bg-content dark:bg-contentDark'
-          classNameHoverBg='bg-bg2'
-          classNameHoverBgDark='bg-bg2dark'
-        ></MultiInputField>
-        {reportChartDefinition.reportValues?.map((rv) => (
-          <div key={rv} className='flex w-full gap-2'>
-            <InputField
-              initialValue={getAggregateFunction(rv)}
-              inputType='string'
-              label='Aggregate Function'
-              allowedValues={{ avg: 'Average', sum: 'Sum', min: 'Max', max: 'Max', count: 'Count' }}
-              onValueChange={(n: string) => {}}
-              classNameBg='bg-content dark:bg-contentDark'
-              classNameHoverBg='bg-bg2'
-              classNameHoverBgDark='bg-bg2dark'
-            ></InputField>
-            <InputField
-              label='Aggregate Field'
-              initialValue={getAggregateField(rv)}
-              onValueChange={(os) => {}}
-              allowedValues={getFieldsAsDict()}
-              inputType='string'
-              classNameBg='bg-content dark:bg-contentDark'
-              classNameHoverBg='bg-bg2'
-              classNameHoverBgDark='bg-bg2dark'
-            ></InputField>
-            <button
-              className='pt-5 text-red-500 dark:text-red-300'
-              onClick={() => removeReportValue(rv)}
+          <div>
+            <Button
+              size='small'
+              disabled={!nextValue}
+              onClick={() => nextValue && update({ reportValues: [...values, nextValue] })}
             >
-              <TrashIcon></TrashIcon>
-            </button>
+              Add value
+            </Button>
           </div>
-        ))}
-        <div className='flex w-full gap-2'>
-          <InputField
-            initialValue={currentAggregatFunction}
-            inputType='string'
-            label='Add Aggregate Function'
-            allowedValues={{ avg: 'Average', sum: 'Sum', min: 'Max', max: 'Max', count: 'Count' }}
-            onValueChange={(n: string) => {
-              addReportValueFunction(n)
-            }}
-            classNameBg='bg-content dark:bg-contentDark'
-            classNameHoverBg='bg-bg2'
-            classNameHoverBgDark='bg-bg2dark'
-          ></InputField>
-          <InputField
-            label='Add Aggregate Field'
-            initialValue={currentAggregateField}
-            onValueChange={(f) => {
-              addReportValueField(f)
-            }}
-            allowedValues={getNumberFieldsAsDict()}
-            inputType='string'
-            classNameBg='bg-content dark:bg-contentDark'
-            classNameHoverBg='bg-bg2'
-            classNameHoverBgDark='bg-bg2dark'
-          ></InputField>
-        </div>
+        </fieldset>
+        <FormField label='Sort by'>
+          <Select
+            clearable
+            placeholder='Group'
+            options={withStored(
+              [...groupBy, ...(values.length ? values : ['count(1)'])].map((k) => ({
+                value: k,
+                label: label(k),
+              })),
+              [sortKey],
+            )}
+            value={sortKey || null}
+            // the largest value first
+            onChange={(k) =>
+              update({ sortedBy: !k ? '' : descending || parseReportValue(k) ? '^' + k : k })
+            }
+          />
+        </FormField>
+        <FormField label='Order'>
+          <Select
+            disabled={!sortKey}
+            options={[
+              { value: false, label: 'Ascending' },
+              { value: true, label: 'Descending' },
+            ]}
+            value={descending}
+            onChange={(d) => d !== null && update({ sortedBy: (d ? '^' : '') + sortKey })}
+          />
+        </FormField>
+        <FormField label='Groups in the chart' description='The table shows all'>
+          <NumberInput
+            min={1}
+            decimals={0}
+            value={definition.limit ?? null}
+            onChange={(limit) => limit !== null && limit >= 1 && update({ limit })}
+          />
+        </FormField>
+        <FormField label='Hide in names' description='Text that is removed from the group names'>
+          <TextInput
+            value={definition.prefixToRemove ?? ''}
+            onChange={(prefixToRemove) => update({ prefixToRemove })}
+          />
+        </FormField>
       </div>
     </div>
   )
-
-  // return (
-  //   <div className='text-sm p-1 flex gap-2 w-full overflow-auto h-full'>
-  //     <div className='h-full border-0 '>
-  //       <div className='flex flex-col justify-between w-full'>
-  //         <InputField
-  //           initialValue={reportChartDefinition.name}
-  //           inputType='string'
-  //           label='Name'
-  //           onValueChange={(n) => {
-  //             reportChartDefinition.name = n
-  //             onUpdateDefinition(reportChartDefinition)
-  //           }}
-  //         ></InputField>
-  //       </div>
-  //       <div className='flex flex-col justify-between w-full'>
-  //         <InputField
-  //           initialValue={reportChartDefinition.folder}
-  //           inputType='string'
-  //           label='Folder'
-  //           onValueChange={(n) => {
-  //             reportChartDefinition.folder = n
-  //             onUpdateDefinition(reportChartDefinition)
-  //           }}
-  //         ></InputField>
-  //       </div>
-  //       <div className='flex flex-col justify-between w-full'>
-  //         <InputField
-  //           initialValue={reportChartDefinition.limit}
-  //           inputType='number'
-  //           label='Limit'
-  //           onValueChange={(n) => {
-  //             reportChartDefinition.limit = n
-  //             onUpdateDefinition(reportChartDefinition)
-  //           }}
-  //         ></InputField>
-  //       </div>
-  //       <div className='flex flex-col justify-between w-full'>
-  //         <InputField
-  //           initialValue={reportChartDefinition.sortedBy}
-  //           inputType='text'
-  //           label='Sorted By'
-  //           onValueChange={(n: string) => {
-  //             console.log('n', n.substring(1))
-  //             if (
-  //               !entitySchema.fields.find(
-  //                 (f) => f.name == n || (n.startsWith('^') && n.substring(1) == f.name),
-  //               )
-  //             )
-  //               return
-  //             console.log('yes')
-  //             reportChartDefinition.sortedBy = n
-  //             onUpdateDefinition(reportChartDefinition)
-  //           }}
-  //         ></InputField>
-  //       </div>
-  //       <div className='flex flex-col justify-between w-full'>
-  //         <label className='p-0'>Type</label>
-  //         <DropdownSelect
-  //           options={[
-  //             { label: 'Table', value: 'Table' },
-  //             { label: 'Bar', value: 'Bar' },
-  //             { label: 'Pie', value: 'Pie' },
-  //             { label: 'Line', value: 'Line' },
-  //             { label: 'Area', value: 'Area' },
-  //             { label: 'Donut', value: 'Donut' },
-  //           ]}
-  //           initialOption={{ label: reportChartDefinition.type, value: reportChartDefinition.type }}
-  //           onOptionSet={(o) => {
-  //             reportChartDefinition.type = o?.value
-  //             onUpdateDefinition(reportChartDefinition)
-  //           }}
-  //         ></DropdownSelect>
-  //       </div>
-  //       {reportChartDefinition.type == 'Bar' && (
-  //         <div className='flex justify-between w-full  gap-1'>
-  //           <label>Horizontal</label>
-  //           <div>
-  //             <input
-  //               className='h-full text-sm rounded-md bg-bg1 dark:bg-bg2dark block w-full p-1
-  //                border border-contentBorder dark:border-contentBorderDark'
-  //               type='checkbox'
-  //               checked={reportChartDefinition.horizontal}
-  //               onChange={(e) => {
-  //                 reportChartDefinition.horizontal = e.target.checked
-  //                 console.log('horizontal', reportChartDefinition.horizontal)
-  //                 onUpdateDefinition(reportChartDefinition)
-  //               }}
-  //             ></input>
-  //           </div>
-  //         </div>
-  //       )}
-  //       {reportChartDefinition.type == 'Line' && (
-  //         <div className='flex justify-between w-full  gap-1'>
-  //           <label>MultiAxis</label>
-  //           <div>
-  //             <input
-  //               className='h-full text-sm rounded-md bg-bg1 dark:bg-bg2dark block w-full p-1
-  //                border border-contentBorder dark:border-contentBorderDark'
-  //               type='checkbox'
-  //               checked={reportChartDefinition.multiAxis}
-  //               onChange={(e) => {
-  //                 reportChartDefinition.multiAxis = e.target.checked
-  //                 onUpdateDefinition(reportChartDefinition)
-  //               }}
-  //             ></input>
-  //           </div>
-  //         </div>
-  //       )}
-  //       {reportChartDefinition.type == 'Area' && (
-  //         <div className='flex justify-between w-full  gap-1'>
-  //           <label>Stacked</label>
-  //           <div>
-  //             <input
-  //               className='h-full text-sm rounded-md bg-bg1 dark:bg-bg2dark block w-full p-1
-  //                border border-contentBorder dark:border-contentBorderDark'
-  //               type='checkbox'
-  //               checked={reportChartDefinition.stacked}
-  //               onChange={(e) => {
-  //                 reportChartDefinition.stacked = e.target.checked
-  //                 onUpdateDefinition(reportChartDefinition)
-  //               }}
-  //             ></input>
-  //           </div>
-  //         </div>
-  //       )}
-  //     </div>
-  //     <div className='groupby'>
-  //       <label>Group By</label>
-  //       <div className='border p-1 dark:border-bg8dark'>
-  //         {entitySchema.fields.map((f) => (
-  //           <div key={f.name} className='flex justify-between w-full  gap-1'>
-  //             <label>{f.name}</label>
-  //             <div>
-  //               <input
-  //                 className='h-full text-sm rounded-md bg-bg1 dark:bg-bg2dark block w-full p-1
-  //                border border-contentBorder dark:border-contentBorderDark'
-  //                 type='checkbox'
-  //                 checked={
-  //                   reportChartDefinition.groupBy
-  //                     ? reportChartDefinition.groupBy.includes(f.name)
-  //                       ? true
-  //                       : false
-  //                     : false
-  //                 }
-  //                 onChange={(e) => {
-  //                   setGroupBy(f.name, e.target.checked)
-  //                 }}
-  //               ></input>
-  //             </div>
-  //           </div>
-  //         ))}
-  //       </div>
-  //     </div>
-  //     <div className='stackby'>
-  //       <label>Stack By</label>
-  //       <div className='border p-1 dark:border-bg8dark'>
-  //         {entitySchema.fields.map((f) => (
-  //           <div key={f.name} className='flex justify-between w-full  gap-1'>
-  //             <label>{f.name}</label>
-  //             <div>
-  //               <input
-  //                 className='h-full text-sm rounded-md bg-bg1 dark:bg-bg2dark block w-full p-1
-  //                border border-contentBorder dark:border-contentBorderDark'
-  //                 type='checkbox'
-  //                 checked={
-  //                   reportChartDefinition.stackBy
-  //                     ? reportChartDefinition.stackBy.includes(f.name)
-  //                       ? true
-  //                       : false
-  //                     : false
-  //                 }
-  //                 onChange={(e) => {
-  //                   setStackBy(f.name, e.target.checked)
-  //                 }}
-  //               ></input>
-  //             </div>
-  //           </div>
-  //         ))}
-  //       </div>
-  //     </div>
-  //     <div className='aggregates flex flex-col'>
-  //       <h1>Values</h1>
-  //       <div className='flex gap-1 overflow-auto'>
-  //         {aggregateFunctions.map((af) => (
-  //           <div className='' key={af}>
-  //             <div className=''>
-  //               <label>{af}</label>
-  //               <div className='border p-1 dark:border-bg8dark'>
-  //                 {entitySchema.fields
-  //                   .filter(
-  //                     (f: FieldSchema) =>
-  //                       ['int', 'integer', 'int16', 'int32', 'decimal', 'float', 'single'].includes(
-  //                         f.type.toLowerCase(),
-  //                       ) && f.name.toLowerCase() != 'id',
-  //                   )
-  //                   .map((f) => (
-  //                     <div key={f.name} className='flex justify-between w-full gap-1'>
-  //                       <label>{f.name}</label>
-  //                       <div>
-  //                         <input
-  //                           className='h-full text-sm rounded-md bg-bg1 dark:bg-bg2dark block w-full p-1
-  //                             border border-contentBorder dark:border-contentBorderDark'
-  //                           type='checkbox'
-  //                           checked={
-  //                             reportChartDefinition.reportValues
-  //                               ? reportChartDefinition.reportValues.includes(
-  //                                   applyAggregate(af, f.name),
-  //                                 )
-  //                                 ? true
-  //                                 : false
-  //                               : false
-  //                           }
-  //                           onChange={(e) => {
-  //                             setValue(applyAggregate(af, f.name), e.target.checked)
-  //                           }}
-  //                         ></input>
-  //                       </div>
-  //                     </div>
-  //                   ))}
-  //               </div>
-  //             </div>
-  //           </div>
-  //         ))}
-  //       </div>
-  //     </div>
-  //     <div className='aggregates flex flex-col  w-full'>
-  //       <h1>Custom Values</h1>
-  //       <div className='flex flex-col gap-1 overflow-auto w-full'>
-  //         {reportChartDefinition.reportValues
-  //           ?.filter((rv) => isCustomValue(rv))
-  //           .map((rv) => (
-  //             <div className='flex gap-1 w-full'>
-  //               <input
-  //                 className='border-bg6 dark:border-bg6dark border dark:bg-bg1dark px-1 outline-none w-full'
-  //                 defaultValue={rv}
-  //                 disabled
-  //               ></input>
-  //               <button
-  //                 className='hover:bg-bg6 dark:hover:bg-bg6dark p-1 rounded-sm  text-red-500 dark:text-red-400'
-  //                 onClick={() => setValue(rv, false)}
-  //               >
-  //                 <TrashIcon></TrashIcon>
-  //               </button>
-  //             </div>
-  //           ))}
-  //         <div className='flex gap-1'>
-  //           <input
-  //             className='border-bg6 dark:border-bg6dark border dark:bg-bg1dark px-1 outline-none  w-full'
-  //             value={currentCustomValue}
-  //             onChange={(e) => setCurrentCustomValue(e.target.value)}
-  //           ></input>
-  //           <button
-  //             className='hover:bg-bg6 dark:hover:bg-bg6dark p-1 rounded-sm'
-  //             onClick={(e: any) => {
-  //               setValue(currentCustomValue, true)
-  //               setCurrentCustomValue('')
-  //             }}
-  //           >
-  //             <PlusCircleIcon></PlusCircleIcon>
-  //           </button>
-  //         </div>
-  //       </div>
-  //     </div>
-  //   </div>
-  // )
 }
 
 export default ReportChartEditor

@@ -1,24 +1,27 @@
-import React, { useEffect, useMemo, useState } from 'react'
-import { ReportDefinition } from '../ReportDefinition'
-import ReportManagerBreadcrumb from '../_Molecules/ReportManagerBreadcrumb'
-import { LogicalExpression } from 'fusefx-repositorycontract'
-import ReportEditor from '../_Organisms/ReportEditor'
-import { IReportService } from '../IReportService'
-import { EntitySchema } from 'fusefx-modeldescription'
-import ReportResultViewer from '../_Organisms/ReportResultViewer'
-import { IReportRepository } from '../IReportRepository'
-import ReportExplorer from '../_Organisms/ReportExplorer'
+import React, { useEffect, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { EntitySchema } from 'fusefx-modeldescription'
+import Button from '../../../controls/Button'
+import IconButton from '../../../controls/IconButton'
+import { Skeleton } from '../../../controls/LayoutBits'
+import SplitPane from '../../../controls/SplitPane'
+import { confirmDialog } from '../../../controls/confirmDialog'
+import { showToast } from '../../../controls/Toast'
+import { IReportRepository } from '../IReportRepository'
+import { IReportService } from '../IReportService'
+import { ReportDefinition } from '../ReportDefinition'
 import { EnsureQueryClient, ReportError } from '../EnsureQueryClient'
-import { showNotification } from '../../../_Molecules/Notification'
-import PencilAlt from '../../../_Icons/PencilAlt'
-import PresentationChartBar from '../../../_Icons/PresentationChartBarIcon'
-import MenuAlt4 from '../../../_Icons/MenuAlt4'
+import ReportManagerBreadcrumb from '../_Molecules/ReportManagerBreadcrumb'
+import ReportEditor from '../_Organisms/ReportEditor'
+import ReportExplorer from '../_Organisms/ReportExplorer'
+import ReportResultViewer from '../_Organisms/ReportResultViewer'
 
+/** Reports of a repository: list, editor and result. */
 export const ReportManager1: React.FC<{
   reportRepository: IReportRepository
   reportSerivce: IReportService
-  dark: boolean
+  /** @deprecated without effect, the colors follow the theme */
+  dark?: boolean
   initialReport?: ReportDefinition
 }> = ({ reportRepository, reportSerivce, dark, initialReport }) => {
   return (
@@ -36,13 +39,16 @@ export const ReportManager1: React.FC<{
 export const ReportManager1Inner: React.FC<{
   reportRepository: IReportRepository
   reportSerivce: IReportService
-  dark: boolean
+  /** @deprecated without effect, the colors follow the theme */
+  dark?: boolean
   initialReport?: ReportDefinition
 }> = ({ reportRepository, reportSerivce, dark, initialReport }) => {
   const [r, setR] = useState(0)
   const { isLoading, error, data } = useQuery({
     queryKey: ['reportRepository', reportRepository, r],
     queryFn: async () => reportRepository.getReports(),
+    // the open report stays open while the list is loaded again after a save
+    placeholderData: (previous: ReportDefinition[] | undefined) => previous,
   })
 
   if (error) {
@@ -50,7 +56,7 @@ export const ReportManager1Inner: React.FC<{
   }
 
   if (isLoading) {
-    return <div>Loading</div>
+    return <Skeleton lines={4} />
   }
 
   if (!data) {
@@ -87,7 +93,25 @@ function getErrorMessage(e: unknown): string {
   return e instanceof Error ? e.message : String(e)
 }
 
-export const ReportManager: React.FC<{
+const RefreshIcon = () => (
+  <svg
+    viewBox='0 0 16 16'
+    className='h-4 w-4'
+    fill='none'
+    stroke='currentColor'
+    strokeWidth='1.4'
+    strokeLinecap='round'
+    strokeLinejoin='round'
+    aria-hidden='true'
+  >
+    <path d='M13 8a5 5 0 1 1-1.5-3.5L13 6M13 2.8V6H9.8' />
+  </svg>
+)
+
+const same = (a: ReportDefinition | null, b: ReportDefinition | null): boolean =>
+  JSON.stringify(a) == JSON.stringify(b)
+
+export interface ReportManagerProps {
   reportCollection: ReportDefinition[]
   /** may return a promise: errors are caught (the report stays open) */
   addOrUpdateReport: (r: ReportDefinition) => void | Promise<unknown>
@@ -95,27 +119,46 @@ export const ReportManager: React.FC<{
   deleteReport: (r: ReportDefinition) => void | Promise<unknown>
   canSaveReport: (r: ReportDefinition) => { success: boolean; reason: string }
   reportSerivce: IReportService
-  dark: boolean
+  /** @deprecated without effect, the colors follow the theme */
+  dark?: boolean
+  /** opens this report; if it does not exist, a new one with this name */
   reportName?: string
   initialReport?: ReportDefinition
-}> = ({
+}
+
+/**
+ * Lists stored reports, shows their result and lets the user build and change them. A stored report
+ * opens with its result only, "Edit" shows the editor beside it.
+ */
+export const ReportManager: React.FC<ReportManagerProps> = ({
   reportCollection,
   addOrUpdateReport,
   deleteReport,
   canSaveReport,
   reportSerivce,
   reportName,
-  dark,
   initialReport,
 }) => {
   const [currentReport, setCurrentReport] = useState<ReportDefinition | null>(null)
+  // the state that is stored; null: a new report
+  const [storedReport, setStoredReport] = useState<ReportDefinition | null>(null)
+  // to recognize changes of a new report
+  const [openedReport, setOpenedReport] = useState<ReportDefinition | null>(null)
+  const [editing, setEditing] = useState<boolean>(false)
+  const [reloadKey, setReloadKey] = useState<number>(0)
   const [entitySchema, setEntitySchema] = useState<EntitySchema | null>(null)
   const [entitySchemaError, setEntitySchemaError] = useState<unknown>(null)
-  const [viewMode, setViewMode] = useState<'split' | 'editor' | 'result'>('split')
+
+  function open(report: ReportDefinition | null, options: { isNew?: boolean } = {}) {
+    setCurrentReport(report)
+    setOpenedReport(report)
+    setStoredReport(options.isNew ? null : report)
+    setEditing(!!options.isNew)
+  }
 
   useEffect(() => {
     if (!initialReport) return
-    setCurrentReport(initialReport)
+    open(initialReport, { isNew: !reportCollection.some((r) => r.name == initialReport.name) })
   }, [initialReport])
 
   useEffect(() => {
@@ -135,25 +178,10 @@ export const ReportManager: React.FC<{
   }, [reportSerivce])
 
   useEffect(() => {
-    if (!reportName || reportName == '') {
-      return
-    }
-    for (let report of reportCollection) {
-      if (report.name == reportName) {
-        setCurrentReport(report)
-        return
-      }
-    }
-    setCurrentReport({
-      name: reportName,
-      folder: 'My Reports',
-      reportValues: [],
-      type: 'Table',
-      horizontal: false,
-      multiAxis: false,
-      stacked: false,
-      limit: 20,
-      sortedBy: '',
+    if (!reportName) return
+    const existing = reportCollection.find((r) => r.name == reportName)
+    open(existing ?? { ...new ReportDefinition(), name: reportName, type: 'Table' }, {
+      isNew: !existing,
     })
   }, [reportName])
 
@@ -165,98 +193,150 @@ export const ReportManager: React.FC<{
       ></ReportError>
     )
   }
-  if (!entitySchema) return <div>Loading...</div>
+  if (!entitySchema) return <Skeleton lines={4} />
+
+  const changed: boolean = !same(currentReport, openedReport)
+  const renamed: boolean = !!storedReport && currentReport?.name != storedReport.name
+
+  function createNewReport() {
+    const names: string[] = reportCollection.map((r) => r.name)
+    let name = 'New Report'
+    for (let i = 2; names.includes(name); i++) name = `New Report ${i}`
+    open({ ...new ReportDefinition(), name, horizontal: true }, { isNew: true })
+  }
+
+  async function close() {
+    if (
+      changed &&
+      !(await confirmDialog({
+        title: 'Discard the changes?',
+        message: `The changes of "${currentReport?.name}" are not saved.`,
+        confirmLabel: 'Discard',
+        danger: true,
+      }))
+    )
+      return
+    open(null)
+  }
+
+  async function save(r: ReportDefinition) {
+    const overwrites: boolean =
+      r.name != storedReport?.name && reportCollection.some((x) => x.name == r.name)
+    if (
+      overwrites &&
+      !(await confirmDialog({
+        title: 'Replace the report?',
+        message: `There is already a report "${r.name}".`,
+        confirmLabel: 'Replace',
+        danger: true,
+      }))
+    )
+      return
+    try {
+      await addOrUpdateReport(r)
+      setStoredReport(r)
+      setOpenedReport(r)
+      showToast({ level: 'success', message: `Report "${r.name}" saved` })
+    } catch (e) {
+      showToast({
+        level: 'danger',
+        message: `Report could not be saved: ${getErrorMessage(e)}`,
+      })
+    }
+  }
+
+  async function remove() {
+    if (!storedReport) {
+      await close()
+      return
+    }
+    const confirmed: boolean = await confirmDialog({
+      title: 'Delete the report?',
+      message: `"${storedReport.name}" will be deleted.`,
+      confirmLabel: 'Delete',
+      danger: true,
+    })
+    if (!confirmed) return
+    try {
+      await deleteReport(storedReport)
+      open(null)
+    } catch (e) {
+      // the report stays open when it could not be deleted
+      showToast({
+        level: 'danger',
+        message: `Report could not be deleted: ${getErrorMessage(e)}`,
+      })
+    }
+  }
+
+  const result = currentReport && (
+    <ReportResultViewer
+      report={currentReport}
+      reportService={reportSerivce}
+      entitySchema={entitySchema}
+      reloadKey={reloadKey}
+      actions={
+        <IconButton
+          size='small'
+          variant='subtle'
+          icon={<RefreshIcon />}
+          label='Load again'
+          onClick={() => setReloadKey((k) => k + 1)}
+        />
+      }
+    />
+  )
+
   return (
-    <div className='UShell_ReportManager w-full h-full flex flex-col px-2 border-0 border-red-400'>
-      <div className='UShell_ReportManager_TopBar flex justify-between border-0 border-red-400 w-full mb-4 mt-2'>
+    <div className='UShell_ReportManager flex h-full w-full min-w-0 flex-col gap-2 p-2'>
+      <div className='UShell_ReportManager_TopBar flex items-center justify-between gap-2'>
         <ReportManagerBreadcrumb
           reportCollection={reportCollection}
           report={currentReport}
-          setReport={setCurrentReport}
-        ></ReportManagerBreadcrumb>
-        <div className='flex gap-1'>
-          <button
-            className='hover:bg-bg4 dark:hover:bg-bg6dark p-1'
-            onClick={() => setViewMode('split')}
-          >
-            <MenuAlt4></MenuAlt4>
-          </button>
-          <button
-            className='hover:bg-bg4 dark:hover:bg-bg6dark p-1'
-            onClick={() => setViewMode('editor')}
-          >
-            <PencilAlt></PencilAlt>
-          </button>
-          <button
-            className='hover:bg-bg4 dark:hover:bg-bg6dark p-1'
-            onClick={() => setViewMode('result')}
-          >
-            <PresentationChartBar></PresentationChartBar>
-          </button>
-        </div>
+          setReport={(r) => (r ? open(r) : void close())}
+        />
+        {currentReport && (
+          <div className='flex items-center gap-2'>
+            {changed && <span className='text-xs text-fg-muted'>Not saved</span>}
+            <Button size='small' aria-pressed={editing} onClick={() => setEditing((e) => !e)}>
+              {editing ? 'Hide editor' : 'Edit'}
+            </Button>
+          </div>
+        )}
       </div>
-      {!currentReport && (
-        <ReportExplorer
-          reportCollection={reportCollection}
-          enterReport={(r) => setCurrentReport(r)}
-          createNewReport={() =>
-            setCurrentReport({
-              folder: 'My',
-              name: 'New Report',
-              type: 'Bar',
-              horizontal: false,
-              multiAxis: false,
-              stacked: false,
-              limit: 20,
-              sortedBy: '',
-            })
-          }
-        ></ReportExplorer>
-      )}
-      <div className='h-full w-full max-h-full overflow-hidden border-0 border-pink-400'>
-        <div
-          className={`editor border-0  w-full flex flex-col transition-all ${
-            viewMode == 'split' ? 'h-1/2' : viewMode == 'editor' ? 'h-full' : 'h-0 invisible'
-          }`}
-        >
-          {currentReport && (
+      <div className='min-h-0 flex-1 overflow-hidden'>
+        {!currentReport ? (
+          <ReportExplorer
+            reportCollection={reportCollection}
+            favoritesKey={entitySchema.name}
+            enterReport={(r) => open(r)}
+            createNewReport={createNewReport}
+          />
+        ) : editing ? (
+          <SplitPane
+            aria-label='Width of the editor'
+            defaultSize='40%'
+            minSize={280}
+            maxSize='70%'
+            storageKey='UShell_ReportManager_Split'
+          >
             <ReportEditor
               entitySchema={entitySchema}
+              schemaRoot={reportSerivce.schemaRoot}
+              dataSourceManager={reportSerivce.dataSourceManager}
+              supportsDateParts={reportSerivce.supportsDateParts}
               report={currentReport}
               setReport={(r) => setCurrentReport({ ...r })}
-              saveReport={(r) => {
-                Promise.resolve()
-                  .then(() => addOrUpdateReport(r))
-                  .catch((e) => {
-                    showNotification(`Report could not be saved: ${getErrorMessage(e)}`, 'Error')
-                  })
-              }}
-              deleteReport={(r) => {
-                Promise.resolve()
-                  .then(() => deleteReport(r))
-                  .then(() => setCurrentReport(null))
-                  .catch((e) => {
-                    // the report stays open when it could not be deleted
-                    showNotification(`Report could not be deleted: ${getErrorMessage(e)}`, 'Error')
-                  })
-              }}
+              saveReport={(r) => void save(r)}
+              saveLabel={renamed ? 'Save as new report' : 'Save'}
+              deleteReport={() => void remove()}
+              deleteLabel={storedReport ? 'Delete' : 'Discard'}
               canSave={canSaveReport}
-            ></ReportEditor>
-          )}
-        </div>
-        {currentReport && (
-          <div
-            className={`result w-full flex flex-col border-0 border-blue-400 ${
-              viewMode == 'split' ? 'h-1/2' : viewMode == 'result' ? 'h-full' : 'h-0'
-            }`}
-          >
-            <ReportResultViewer
-              report={currentReport}
-              reportService={reportSerivce}
-              entitySchema={entitySchema}
-              dark={dark}
-            ></ReportResultViewer>
-          </div>
+            />
+            {result}
+          </SplitPane>
+        ) : (
+          result
         )}
       </div>
     </div>

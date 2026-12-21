@@ -8,6 +8,14 @@ This files contains a version history including all changes relevant for semanti
 
 ## Upcoming Changes
 
+ - New Feature: `DataSourceChart` - a chart of any `IDataSource` in one line: groups (also periods like `month(OrderDate)`), split, count / sum / avg / min / max, labels of lookups and known values, `onSelect` with the filter of the records behind a point
+ - New Feature: `DataSourceReportService` - evaluates reports of any `IDataSource` in the browser (at most `maxRecords`, default 10,000; the result tells when not all were loaded), so `ReportManager` works without report service in the backend; `evaluateReport`, `reportRowFilter`, `describeReportKey`, `useReportFavorites` exported
+ - New Feature: `ReportManager` rebuilt on the design system: folders and search, favorites (stored in the browser), form editor with `FilterBuilder`, chart / table tabs, question before unsaved changes are lost and before reports are deleted or overwritten; same props and stored format, `dark` is ignored
+ - New Feature: `ReportDefinition.sideBySide`, `ChartFrame` `note`; `LocalStorageReportRepository` takes a storage key
+ - Breaking Change: "New Folder" of the report list is removed, folders come from the field "Folder" of the reports
+ - Fix: report editor - existing values were shown as "avg", changing them had no effect, "min" was labeled "Max"
+ - Fix: `ReportServiceConnector` rejects with the message of the server instead of swallowing errors
+ - Fix: `Select` with several values grew out of its frame in narrow forms
  - New Feature: charts `BarChart`, `LineChart`, `AreaChart`, `PieChart` (also donut) and `StatTile` - grouped / stacked / horizontal, reference lines, value formats like `DataTable` plus durations, legend that hides series, loading / empty / error states, the values as a table, selection by click; helpers `chartColor`, `formatChartValue`, `formatCompactValue`, `formatDuration`
  - New Feature: design tokens `--us-chart-1..8` (Tailwind `chart-1..8`) for chart series, with own values for dark mode, checked for color blind readers
  - report charts (`ReportManager`, `ReportChart`) use the new charts; `ReportDonutChart` and `getReportColor` are deprecated shells, their `dark` parameter is ignored (the colors follow the theme)

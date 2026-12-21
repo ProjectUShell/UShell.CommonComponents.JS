@@ -54,6 +54,7 @@ const frameRows: PropRow[] = [
     description: 'Message instead of the chart, with "Try again".',
   },
   { name: 'emptyText', type: 'string', default: "'No data'", description: 'Text without data.' },
+  { name: 'note', type: 'ReactNode', description: 'Small text below the chart, e.g. the source.' },
   {
     name: 'tableToggle / defaultShowTable',
     type: 'boolean',

@@ -1,94 +1,119 @@
-import React, { useMemo, useState } from 'react'
-import { IReportService } from '../IReportService'
-import { useQuery } from '@tanstack/react-query'
-import { LogicalExpression, PagingParams, SortingField } from 'fusefx-repositorycontract'
-import DataTable from '../../../controls/DataTable'
-import { DataTableColumn } from '../../../controls/dataTableModel'
-import { ReportDefinition } from '../ReportDefinition'
+import React, { useEffect, useMemo, useState } from 'react'
 import { EntitySchema } from 'fusefx-modeldescription'
-import { getTimeSpanString } from '../ReportUtils'
-import { ReportError } from '../EnsureQueryClient'
+import DataTable from '../../../controls/DataTable'
+import { DataTableColumn, DataTablePaging, DataTableSort } from '../../../controls/dataTableModel'
+import { formatChartValue } from '../../../charts/chartModel'
+import { IReportService } from '../IReportService'
+import { ReportDefinition } from '../ReportDefinition'
+import {
+  describeIncomplete,
+  describeReportKey,
+  formatReportField,
+  getReportSeries,
+  stackLabelOf,
+} from '../ReportUtils'
+import { useReportFields } from '../useReportFields'
+import { useReportResult } from '../useReportResult'
+import { reportValueFormat } from './ReportChartView'
 
+/** the result of a report as table: all groups, with paging and sorting by the report service */
 const ReportTable: React.FC<{
   reportService: IReportService
   report: ReportDefinition
   entitySchema: EntitySchema
-}> = ({ reportService, report, entitySchema }) => {
-  const [sortingParams, setSortingParams] = useState<SortingField[]>([])
-  const [pagingParams, setPagingParams] = useState<PagingParams>({ pageNumber: 1, pageSize: 100 })
+  /** changing this value loads again */
+  reloadKey?: unknown
+}> = ({ reportService, report, entitySchema, reloadKey }) => {
+  const sortedBy: string = report.sortedBy ?? ''
+  const initial = (): DataTableSort[] =>
+    sortedBy.replace('^', '')
+      ? [{ key: sortedBy.replace('^', ''), descending: sortedBy.startsWith('^') }]
+      : []
+  const [sorting, setSorting] = useState<DataTableSort[]>(initial)
+  const [paging, setPaging] = useState<DataTablePaging>({ page: 1, pageSize: 100 })
+  const definitionKey: string = JSON.stringify([
+    report.filter,
+    report.groupBy,
+    report.stackBy,
+    report.reportValues,
+    sortedBy,
+  ])
+  useEffect(() => {
+    setSorting(initial())
+    setPaging((p) => ({ ...p, page: 1 }))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [definitionKey])
 
-  const { isLoading, error, data } = useQuery({
-    queryKey: ['report', report, sortingParams, pagingParams],
-    // errors (also synchronous ones) reject the query and are rendered below
-    queryFn: async () =>
-      reportService.generateReport(
-        report,
-        sortingParams.map((sp) => (sp.descending ? '^' + sp.fieldName : sp.fieldName)),
-        pagingParams.pageSize,
-        (pagingParams.pageNumber - 1) * pagingParams.pageSize,
+  const { result, resultReport, loading, error } = useReportResult(
+    reportService,
+    report,
+    sorting.map((s) => (s.descending ? '^' + s.key : s.key)),
+    paging.pageSize,
+    (paging.page - 1) * paging.pageSize,
+    reloadKey,
+  )
+  const { labels } = useReportFields(entitySchema, reportService.schemaRoot)
+
+  const columns: DataTableColumn[] = useMemo(() => {
+    const groupBy: string[] = resultReport.groupBy ?? []
+    const stackBy: string[] = resultReport.stackBy ?? []
+    const page = result?.page ?? []
+    const found = getReportSeries(page, groupBy, stackBy, resultReport.reportValues ?? [])
+    const names = page.length ? groupBy.filter((g) => page.some((d) => g in d)) : groupBy
+    return [
+      ...names.map((g) => ({
+        key: g,
+        header: describeReportKey(g, labels),
+        value: (r: any) => r[g],
+        render: (v: unknown) => formatReportField(g, v),
+      })),
+      ...found.flatMap((g) =>
+        g.keys.map((key) => {
+          const stack: string | undefined = stackLabelOf(key, g.reportValue)
+          const label: string = describeReportKey(g.reportValue, labels)
+          const numeric: boolean = page.every((d) => d[key] == null || typeof d[key] == 'number')
+          return {
+            key,
+            header: stack ? (found.length > 1 ? `${stack}: ${label}` : stack) : label,
+            value: (r: any) => r[key],
+            type: numeric ? ('number' as const) : ('text' as const),
+            render: (v: unknown) =>
+              numeric
+                ? formatChartValue(v, reportValueFormat(key))
+                : v == null
+                  ? ''
+                  : formatReportField(key, v),
+          }
+        }),
       ),
-  })
-
-  const columns = useMemo(() => {
-    const c: DataTableColumn[] = []
-    if (!data?.page) return []
-    if (data.page?.length == 0) {
-      // sorted copies: the report definition must not be changed
-      ;[...(report.groupBy || [])].sort().forEach((g) => {
-        c.push({ key: g, header: g, sortable: true })
-      })
-      ;[...(report.reportValues || [])].sort().forEach((v) => {
-        c.push({ key: v, header: v, sortable: false })
-      })
-    } else {
-      const dataRef: any = data.page[0]
-      Object.keys(dataRef).forEach((k: string) => {
-        const isDuration: boolean = k.toLocaleLowerCase().includes('duration')
-        const sample: any = dataRef[k]
-        c.push({
-          key: k,
-          header: k,
-          sortable: true,
-          type: !isDuration && typeof sample == 'number' ? 'number' : 'text',
-          render: isDuration ? (cellValue) => getTimeSpanString(cellValue as number) : undefined,
-        })
-      })
-    }
-    return c
-  }, [data, report])
-
-  if (error) {
-    return <ReportError error={error}></ReportError>
-  }
-
-  if (isLoading) {
-    return <DataTable aria-label='Report' columns={[]} records={[]} loading />
-  }
-
-  if (!data) {
-    return <div>No data</div>
-  }
+    ]
+  }, [result, resultReport, labels])
+  const note: string | undefined = describeIncomplete(result)
 
   return (
-    <div className='h-full'>
+    <div className='flex h-full min-h-0 flex-col gap-2'>
       <DataTable
-        aria-label={'Report'}
+        className='min-h-0 flex-1'
+        aria-label={report.name || 'Report'}
         columns={columns}
-        records={data.page || []}
-        getRowId={(_: any, i: number) => i}
+        records={error ? [] : (result?.page ?? [])}
+        getRowId={(_, i) => i}
+        loading={loading}
+        error={error}
         manualSorting
         multiSort={false}
-        sorting={sortingParams.map((sp) => ({ key: sp.fieldName, descending: !!sp.descending }))}
+        sorting={sorting}
         onSortingChange={(s) => {
-          setSortingParams(s.slice(-1).map((x) => ({ fieldName: x.key, descending: x.descending })))
-          setPagingParams((pp) => ({ ...pp, pageNumber: 1 }))
+          setSorting(s.slice(-1))
+          setPaging((p) => ({ ...p, page: 1 }))
         }}
-        paging={{ page: pagingParams.pageNumber, pageSize: pagingParams.pageSize }}
-        onPagingChange={(p) => setPagingParams({ pageNumber: p.page, pageSize: p.pageSize })}
-        total={data.totalCount}
+        paging={paging}
+        onPagingChange={setPaging}
+        total={result?.totalCount ?? 0}
         pageSizeOptions={[20, 50, 100, 200]}
         stickyHeader
       />
+      {note && <div className='text-xs text-fg-muted'>{note}</div>}
     </div>
   )
 }
