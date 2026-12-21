@@ -8,6 +8,7 @@ This files contains a version history including all changes relevant for semanti
 
 ## Upcoming Changes
 
+ - New Feature: page templates `icon-bar` (areas as icons, their menu opens over the page), `two-columns` (areas with name, their menu next to them) and `focus` (only the top bar, menu as drawer); `templateOptions.areaIcons` gives the areas of a portfolio icons
  - New Feature: page templates `classic`, `menu-bar` and `areas` with breadcrumb, menu search, pages of the folder and footer: `AppFrame` for applications without shell, `template` and `templateOptions` of the CI description for `ShellLayout`; without template nothing changes
  - New Feature: on narrow screens the menu of a page template is a drawer
  - New Feature: `MenuSearch` finds pages of a menu; `NavMenu`: `overflow` moves entries without space into a menu "More"

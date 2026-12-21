@@ -7,8 +7,9 @@ import Markdown from '../controls/Markdown'
 import NavMenu, { NavMenuItem } from '../controls/NavMenu'
 import SearchInput from '../controls/SearchInput'
 import Icon from '../icons/Icon'
-import { filterMenu, folderIds, pagesNextTo, pagesOf, pathTo } from './menuModel'
+import { filterMenu, folderIds, labelText, pagesNextTo, pagesOf, pathTo } from './menuModel'
 import MenuSearch from './MenuSearch'
+import AreaRail from './AreaRail'
 import { isPageTemplate, PageTemplate, PageTemplateOptions } from './pageTemplates'
 
 export interface AppFrameProps {
@@ -85,6 +86,10 @@ const AppFrame: React.FC<AppFrameProps> = ({
   const [menuOpen, setMenuOpen] = useState(true)
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [filter, setFilter] = useState('')
+  /** icon bar: the area whose menu is open */
+  const [flyout, setFlyout] = useState<string | null>(null)
+  const flyoutTrigger = useRef<HTMLButtonElement | null>(null)
+  const railBox = useRef<HTMLDivElement>(null)
   const [ownCollapsed, setOwnCollapsed] = useState<string[]>([])
   const collapsed: string[] = controlledCollapsed ?? ownCollapsed
   const template: PageTemplate = isPageTemplate(wanted) ? wanted : 'classic'
@@ -101,6 +106,7 @@ const AppFrame: React.FC<AppFrameProps> = ({
   const select = (pageId: string, item: NavMenuItem) => {
     if (item.selectable === false) return
     setDrawerOpen(false)
+    setFlyout(null)
     onSelect?.(pageId, item)
   }
   /** for entries that no NavMenu activates */
@@ -117,18 +123,58 @@ const AppFrame: React.FC<AppFrameProps> = ({
     if (page) open(page)
   }
 
+  // narrow frames and 'focus' show the menu on demand
+  const drawerMode: boolean = narrow || template == 'focus'
+  const byArea: boolean = template == 'areas' || template == 'two-columns'
   // a page outside of the menu belongs to no area: then the whole menu
   const sideItems: NavMenuItem[] =
-    narrow || template == 'classic' || (template == 'areas' && !area)
+    drawerMode || template == 'classic' || (byArea && !area)
       ? menu
-      : template == 'areas'
+      : byArea
         ? (area?.children ?? [])
         : []
-  const hasSide: boolean = !narrow && sideItems.length > 0
-  const hasFilter: boolean = menuSearch && (narrow || template == 'classic')
+  const hasSide: boolean = !drawerMode && (template == 'classic' || byArea) && sideItems.length > 0
+  const hasRail: boolean = !drawerMode && (template == 'icon-bar' || template == 'two-columns')
+  const hasFilter: boolean = menuSearch && (drawerMode || template == 'classic')
   const activeFilter: string = hasFilter ? filter : ''
   const shownItems: NavMenuItem[] = filterMenu(sideItems, activeFilter)
-  const folders: string[] = folderIds(shownItems)
+  const flyoutArea: NavMenuItem | undefined = hasRail
+    ? menu.find((i) => i.id === flyout && template == 'icon-bar')
+    : undefined
+
+  // the menu of the icon bar closes with a click outside, it starts with the focus on its first entry
+  useEffect(() => {
+    if (!flyoutArea) return
+    railBox.current?.querySelector<HTMLElement>('[data-flyout] [data-navitem]')?.focus()
+    const close = (e: MouseEvent) => {
+      if (!railBox.current?.contains(e.target as Node)) setFlyout(null)
+    }
+    document.addEventListener('mousedown', close)
+    return () => document.removeEventListener('mousedown', close)
+  }, [flyoutArea?.id])
+
+  const menuTree = (items: NavMenuItem[], filtering: boolean) => {
+    const folders: string[] = folderIds(items)
+    return (
+      <NavMenu
+        aria-label='Main menu'
+        items={items}
+        value={value ?? null}
+        expanded={filtering ? folders : folders.filter((f) => !collapsed.includes(f))}
+        onExpandedChange={(expanded) => {
+          // filtering opens everything, what the user closed stays closed afterwards
+          if (filtering) return
+          const next: string[] = [
+            ...collapsed.filter((c) => !folders.includes(c)),
+            ...folders.filter((f) => !expanded.includes(f)),
+          ]
+          if (!controlledCollapsed) setOwnCollapsed(next)
+          onCollapsedChange?.(next)
+        }}
+        onSelect={select}
+      />
+    )
+  }
 
   const sideMenu = (
     <>
@@ -145,23 +191,7 @@ const AppFrame: React.FC<AppFrameProps> = ({
         </div>
       )}
       <div className='min-h-0 flex-1 overflow-auto p-2'>
-        <NavMenu
-          aria-label='Main menu'
-          items={shownItems}
-          value={value ?? null}
-          expanded={activeFilter.trim() ? folders : folders.filter((f) => !collapsed.includes(f))}
-          onExpandedChange={(expanded) => {
-            // filtering opens everything, what the user closed stays closed afterwards
-            if (activeFilter.trim()) return
-            const next: string[] = [
-              ...collapsed.filter((c) => !folders.includes(c)),
-              ...folders.filter((f) => !expanded.includes(f)),
-            ]
-            if (!controlledCollapsed) setOwnCollapsed(next)
-            onCollapsedChange?.(next)
-          }}
-          onSelect={select}
-        />
+        {menuTree(shownItems, activeFilter.trim() != '')}
       </div>
     </>
   )
@@ -171,7 +201,7 @@ const AppFrame: React.FC<AppFrameProps> = ({
     breadcrumb ?? path.map((i) => ({ id: i.id, label: i.label, icon: undefined }))
   const footerContent: React.ReactNode =
     footer ?? (options.footer ? <Markdown text={options.footer} className='text-xs' /> : null)
-  const isSideOpen: boolean = narrow ? drawerOpen : menuOpen
+  const isSideOpen: boolean = drawerMode ? drawerOpen : menuOpen
 
   return (
     <div
@@ -193,12 +223,12 @@ const AppFrame: React.FC<AppFrameProps> = ({
         Skip to the page
       </a>
       <header className='flex min-h-12 shrink-0 items-center gap-3 border-0 border-b border-solid border-border bg-topbar px-3 py-1'>
-        {(hasSide || (narrow && menu.length > 0)) && (
+        {(hasSide || (drawerMode && menu.length > 0)) && (
           <IconButton
             label={isSideOpen ? 'Close the menu' : 'Open the menu'}
             icon={<Icon name='menu' size={20} />}
             aria-expanded={isSideOpen}
-            onClick={() => (narrow ? setDrawerOpen(true) : setMenuOpen((o) => !o))}
+            onClick={() => (drawerMode ? setDrawerOpen(true) : setMenuOpen((o) => !o))}
           />
         )}
         <div className={cx('min-w-0 font-semibold', narrow ? 'truncate' : 'shrink-0')}>{title}</div>
@@ -240,12 +270,52 @@ const AppFrame: React.FC<AppFrameProps> = ({
         </div>
       </header>
       <div className='flex min-h-0 flex-1'>
+        {hasRail && (
+          <div
+            ref={railBox}
+            className='relative flex shrink-0 border-0 border-r border-solid border-border bg-nav'
+          >
+            <AreaRail
+              areas={menu}
+              value={area?.id}
+              open={template == 'icon-bar' ? (flyoutArea?.id ?? '') : undefined}
+              labels={template == 'two-columns'}
+              onSelect={(target, button) => {
+                if (template == 'two-columns' || !target.children?.length) {
+                  openArea(target.id)
+                  return
+                }
+                flyoutTrigger.current = button
+                setFlyout((f) => (f === target.id ? null : target.id))
+              }}
+            />
+            {flyoutArea && (
+              <div
+                data-flyout
+                role='region'
+                aria-label={labelText(flyoutArea)}
+                className='absolute top-0 bottom-0 left-full z-30 flex w-64 flex-col border border-solid border-border bg-nav shadow-overlay'
+                onKeyDown={(e) => {
+                  if (e.key != 'Escape') return
+                  e.stopPropagation()
+                  setFlyout(null)
+                  flyoutTrigger.current?.focus()
+                }}
+              >
+                <div className='px-4 pt-3 pb-1 text-sm font-semibold'>{flyoutArea.label}</div>
+                <div className='min-h-0 flex-1 overflow-auto p-2'>
+                  {menuTree(flyoutArea.children ?? [], false)}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
         {hasSide && menuOpen && (
           <div className='flex w-64 shrink-0 flex-col border-0 border-r border-solid border-border bg-nav'>
             {sideMenu}
           </div>
         )}
-        {narrow && (
+        {drawerMode && (
           <Drawer
             open={drawerOpen}
             onClose={() => setDrawerOpen(false)}

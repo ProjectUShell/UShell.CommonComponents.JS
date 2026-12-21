@@ -344,7 +344,7 @@ export const entries: DocEntry[] = [
   {
     id: 'page-templates',
     title: 'Page templates',
-    section: 'Layout',
+    section: 'Page templates',
     render: () => <frame.PageTemplatesPage />,
   },
   {

@@ -3,6 +3,7 @@ import AppFrame from '../../../frame/AppFrame'
 import { folderIds } from '../../../frame/menuModel'
 import { PageTemplate, PageTemplateOptions } from '../../../frame/pageTemplates'
 import { NavMenuItem } from '../../../controls/NavMenu'
+import Icon from '../../../icons/Icon'
 import { findMenuItem, MenuItem, ShellMenu } from '../ShellMenu'
 import {
   activateItem,
@@ -52,6 +53,16 @@ const TemplateShellLayout: React.FC<{
     ],
     [shellMenu],
   )
+  const icons: { [area: string]: string } = options?.areaIcons ?? {}
+  const shownMenu: NavMenuItem[] = useMemo(
+    () =>
+      menu.map((area) =>
+        icons[area.label as string] && !area.icon
+          ? { ...area, icon: <Icon name={icons[area.label as string]} size={18} /> }
+          : area,
+      ),
+    [menu, JSON.stringify(icons)],
+  )
 
   const select = (id: string) => {
     const main: MenuItem | undefined = findMenuItem(shellMenu.items, id)
@@ -81,7 +92,7 @@ const TemplateShellLayout: React.FC<{
       options={options}
       title={title}
       actions={actions}
-      menu={menu}
+      menu={shownMenu}
       value={shellMenuState.activeItemId || null}
       onSelect={select}
       collapsed={folderIds(menu).filter(

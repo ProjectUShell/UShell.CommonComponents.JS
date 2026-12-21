@@ -13,10 +13,13 @@ import {
 } from '../docsKit'
 import { pageTemplates } from '../../..'
 import * as ex from '../examples/FrameExamples'
+import { TemplatePreview } from '../examples/FrameExamples'
 
 const raw: string = require('!!raw-loader!../examples/FrameExamples.tsx').default
 
-const E: React.FC<{ name: keyof typeof ex; title: string; description?: React.ReactNode }> = ({
+type Name = Exclude<keyof typeof ex, 'TemplatePreview'>
+
+const E: React.FC<{ name: Name; title: string; description?: React.ReactNode }> = ({
   name,
   title,
   description,
@@ -36,6 +39,26 @@ export const PageTemplatesPage = () => (
     lead='The structure of the whole application: where menu, areas, breadcrumb and footer stand.'
     imports={['AppFrame', 'pageTemplates', 'MenuSearch']}
   >
+    <Section title='Overview'>
+      <div className='grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3'>
+        {pageTemplates.map((t) => (
+          <button
+            key={t.id}
+            type='button'
+            className='flex cursor-pointer flex-col gap-2 rounded-panel border border-border bg-surface p-3 text-left font-[inherit] text-fg outline-none hover:bg-hover focus-visible:ushell-focus'
+            onClick={() =>
+              Array.from(document.querySelectorAll('h3'))
+                .find((h) => h.textContent == t.id)
+                ?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+            }
+          >
+            <TemplatePreview template={t.id} />
+            <span className='font-semibold'>{t.label}</span>
+            <span className='text-sm text-fg-muted'>{t.description}</span>
+          </button>
+        ))}
+      </div>
+    </Section>
     <Section title='Templates'>
       <E
         name='Classic'
@@ -51,6 +74,21 @@ export const PageTemplatesPage = () => (
         name='Areas'
         title='areas'
         description='The entries at the top of the menu are areas. An area opens with the page that was shown there last.'
+      />
+      <E
+        name='IconBar'
+        title='icon-bar'
+        description='The areas as icons with tooltips; their menu opens over the page and closes with Escape or a click outside. Areas without icon show their initials.'
+      />
+      <E
+        name='TwoColumns'
+        title='two-columns'
+        description='The areas with their name on the left, the menu of the current area next to them.'
+      />
+      <E
+        name='Focus'
+        title='focus'
+        description='Only the top bar: the menu opens as drawer, the search finds every page.'
       />
     </Section>
     <Section title='Options'>
@@ -84,10 +122,18 @@ export const PageTemplatesPage = () => (
       <CodeBlock
         code={`{
   "template": "areas",
-  "templateOptions": { "breadcrumb": true, "footer": "© Example, [Imprint](https://example.com)" },
+  "templateOptions": {
+    "breadcrumb": true,
+    "footer": "© Example, [Imprint](https://example.com)",
+    "areaIcons": { "Sales": "users", "Staff": "calendar" }
+  },
   "look": "minimal"
 }`}
       />
+      <p className='m-0'>
+        Folders of a portfolio are only text: <InlineCode>areaIcons</InlineCode> gives the areas
+        their icons, by label. Without an icon, icon-bar and two-columns show the initials.
+      </p>
       <Callout title='Without template'>
         The shell looks like before, and users choose between vertical and horizontal.
       </Callout>
@@ -117,6 +163,7 @@ export const PageTemplatesPage = () => (
     <Guidelines
       dos={[
         'areas from about four folders at the top with several entries each.',
+        'icon-bar and two-columns need icons for the folders at the top.',
         'menu-bar when tables need the width and the menu has few entries.',
       ]}
       donts={['No pageNavigation next to a menu that shows the same pages.']}
@@ -132,7 +179,7 @@ export const PageTemplatesPage = () => (
           },
           {
             name: 'options',
-            type: '{ breadcrumb?, menuSearch?, pageNavigation?, footer? }',
+            type: '{ breadcrumb?, menuSearch?, pageNavigation?, footer?, areaIcons? }',
             description: 'menuSearch is on by default, the others are off.',
           },
           { name: 'title', type: 'ReactNode', default: 'required', description: 'Logo and name.' },
@@ -171,6 +218,7 @@ export const PageTemplatesPage = () => (
         rows={[
           ['Tab', 'The first stop is "Skip to the page".'],
           ['Arrow keys', 'Move in the menu and between the areas.'],
+          ['Escape', 'Closes the menu of the icon bar, the focus returns to the area.'],
           ['Arrow keys, Enter, Escape', 'In the search: choose, open, clear.'],
         ]}
       />

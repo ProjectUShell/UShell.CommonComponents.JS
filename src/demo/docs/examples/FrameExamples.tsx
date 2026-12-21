@@ -64,6 +64,33 @@ const names: { [id: string]: string } = {
   accounts: 'User accounts',
 }
 
+/** small picture of a template, for overviews */
+export const TemplatePreview: React.FC<{ template: AppFrameProps['template'] }> = ({
+  template,
+}) => (
+  // four times as large and scaled down: the frame is not narrow
+  <div
+    aria-hidden='true'
+    className='relative h-36 overflow-hidden rounded-control border border-border'
+  >
+    <div
+      // inert keeps the preview out of the tab order
+      {...({ inert: '' } as object)}
+      className='pointer-events-none absolute top-0 left-0 h-[400%] w-[400%] origin-top-left scale-25'
+    >
+      <AppFrame
+        template={template}
+        title='Example'
+        menu={menu}
+        value='orders'
+        options={{ menuSearch: template != 'classic' }}
+      >
+        <div className='p-panel text-2xl font-semibold'>Orders</div>
+      </AppFrame>
+    </div>
+  </div>
+)
+
 /** an application with three areas; the examples only set the structure */
 const Application: React.FC<Partial<AppFrameProps>> = (props) => {
   const [page, setPage] = useState<string>('customers')
@@ -86,6 +113,15 @@ export const MenuBar = () => <Application template='menu-bar' />
 // #endregion
 // #region Areas
 export const Areas = () => <Application template='areas' />
+// #endregion
+// #region IconBar
+export const IconBar = () => <Application template='icon-bar' />
+// #endregion
+// #region TwoColumns
+export const TwoColumns = () => <Application template='two-columns' />
+// #endregion
+// #region Focus
+export const Focus = () => <Application template='focus' />
 // #endregion
 // #region WithBreadcrumb
 export const WithBreadcrumb = () => <Application options={{ breadcrumb: true }} />

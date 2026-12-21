@@ -21,7 +21,17 @@ export const docAreas: DocArea[] = [
     id: 'components',
     title: 'Components',
     lead: 'Controls for forms, navigation, layout and feedback. They know nothing about data sources and work in every React app.',
-    sections: ['Basics', 'Actions', 'Forms', 'Business inputs', 'Files', 'Overlays', 'Navigation', 'Layout', 'Feedback'],
+    sections: [
+      'Basics',
+      'Actions',
+      'Forms',
+      'Business inputs',
+      'Files',
+      'Overlays',
+      'Navigation',
+      'Layout',
+      'Feedback',
+    ],
   },
   {
     id: 'data',
@@ -34,6 +44,13 @@ export const docAreas: DocArea[] = [
     title: 'Charts, boards & calendars',
     lead: 'Charts for your own data or a data source, reports that users build themselves, kanban boards, dashboards, calendars and timelines.',
     sections: ['Charts', 'Reports', 'Boards', 'Calendars'],
+  },
+  {
+    id: 'templates',
+    title: 'Page templates',
+    lead: 'The frame of a whole application: menu, areas, breadcrumb and footer.',
+    sections: ['Page templates'],
+    startPage: 'page-templates',
   },
   {
     id: 'modules',

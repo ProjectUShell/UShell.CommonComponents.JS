@@ -190,6 +190,63 @@ describe('AppFrame', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
+  it('icon bar: the menu of an area opens over the page', () => {
+    render(<Demo template='icon-bar' />)
+    expect(screen.queryByRole('navigation', { name: 'Main menu' })).toBeNull()
+    const people = nav('Areas').getByRole('button', { name: 'People' })
+    expect(people).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(people)
+    expect(people).toHaveAttribute('aria-expanded', 'true')
+    const panel = screen.getByRole('region', { name: 'People' })
+    expect(document.activeElement).toBe(within(panel).getByRole('button', { name: 'Staff' }))
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
+    expect(screen.queryByRole('region', { name: 'People' })).toBeNull()
+    expect(document.activeElement).toBe(people)
+
+    fireEvent.click(people)
+    fireEvent.click(within(screen.getByRole('region')).getByRole('button', { name: 'Absences' }))
+    expect(screen.getByRole('main')).toHaveTextContent('Page absences')
+    expect(screen.queryByRole('region', { name: 'People' })).toBeNull()
+    expect(people).toHaveAttribute('aria-current', 'page')
+
+    fireEvent.click(people)
+    fireEvent.mouseDown(screen.getByRole('main'))
+    expect(screen.queryByRole('region', { name: 'People' })).toBeNull()
+    // an area without menu opens directly; areas without icon show their initials
+    fireEvent.click(nav('Areas').getByRole('button', { name: 'Home' }))
+    expect(screen.getByRole('main')).toHaveTextContent('Page home')
+    expect(nav('Areas').getByRole('button', { name: 'Sales' })).toHaveTextContent('SA')
+  })
+
+  it('areas move with the arrow keys', () => {
+    render(<Demo template='icon-bar' />)
+    const sales = nav('Areas').getByRole('button', { name: 'Sales' })
+    expect(sales).toHaveAttribute('tabindex', '0')
+    sales.focus()
+    fireEvent.keyDown(sales, { key: 'ArrowDown' })
+    expect(document.activeElement).toBe(nav('Areas').getByRole('button', { name: 'People' }))
+    fireEvent.keyDown(document.activeElement!, { key: 'Home' })
+    expect(document.activeElement).toBe(nav('Areas').getByRole('button', { name: 'Home' }))
+  })
+
+  it('two columns: areas with labels, their menu next to them', () => {
+    render(<Demo template='two-columns' />)
+    fireEvent.click(nav('Areas').getByRole('button', { name: /People/ }))
+    expect(screen.getByRole('main')).toHaveTextContent('Page staff')
+    expect(nav('Main menu').getByRole('button', { name: 'Absences' })).toBeInTheDocument()
+    expect(nav('Main menu').queryByRole('button', { name: 'Orders' })).toBeNull()
+  })
+
+  it('focus: only the top bar, the menu is a drawer', () => {
+    render(<Demo template='focus' />)
+    expect(screen.queryByRole('navigation')).toBeNull()
+    expect(screen.getByRole('combobox', { name: 'Find a page' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Open the menu' }))
+    fireEvent.change(screen.getByLabelText('Filter menu'), { target: { value: 'abs' } })
+    fireEvent.click(nav('Main menu').getByRole('button', { name: 'Absences' }))
+    expect(screen.getByRole('main', { hidden: true })).toHaveTextContent('Page absences')
+  })
+
   it('unknown templates of a newer version are classic', () => {
     render(<Demo template={'other' as any} />)
     expect(screen.getByLabelText('Filter menu')).toBeInTheDocument()
@@ -224,6 +281,23 @@ describe('ShellLayout with template', () => {
     fireEvent.click(nav('Main menu').getByRole('button', { name: 'four' }))
     fireEvent.click(nav('Areas').getByRole('button', { name: 'Work' }))
     expect(command.mock.calls.slice(2)).toEqual([['four'], ['two']])
+  })
+
+  it('gives the areas of the shell the icons of the CI description', () => {
+    const { container } = render(
+      <ShellLayout
+        title='Shell'
+        shellMenu={shellMenu()}
+        ciDescription={{ template: 'icon-bar', templateOptions: { areaIcons: { Extra: 'star' } } }}
+      >
+        content
+      </ShellLayout>,
+    )
+    const areas = nav('Areas')
+    expect(areas.getByRole('button', { name: 'Extra' })).not.toHaveTextContent('EX')
+    expect(areas.getByRole('button', { name: 'Extra' }).querySelector('svg')).not.toBeNull()
+    expect(areas.getByRole('button', { name: 'Work' })).toHaveTextContent('WO')
+    expect(container).toBeTruthy()
   })
 
   it('remembers closed folders and hides the choice of the orientation', () => {
