@@ -257,6 +257,32 @@ export function useGuifadDatabase(): LocalStoreDataSourceManager {
   }, [])
 }
 
+let salesManager: LocalStoreDataSourceManager | null = null
+/** the same customers with orders of the last 14 months, for figures that compare periods */
+export function useSalesDatabase(): LocalStoreDataSourceManager {
+  return useMemo(() => {
+    if (salesManager) return salesManager
+    salesManager = new LocalStoreDataSourceManager(guifadSchema, 'docs-sales')
+    const data = seed()
+    const today = new Date()
+    const orders = Array.from({ length: 140 }, (_, i) => ({
+      id: i + 1,
+      number: `SO-${String(i + 1).padStart(4, '0')}`,
+      customerId: 1 + ((i * 5) % data.customers.length),
+      salesRepId: 1 + ((i * 7) % 6),
+      orderDate: new Date(
+        Date.UTC(today.getFullYear(), today.getMonth() - 13, 1 + i * 3),
+      ).toISOString(),
+      total: 200 + ((i * 377) % 1900) + i * 6,
+    })).filter((o) => o.orderDate <= today.toISOString())
+    ;(salesManager.tryGetDataSource('Country') as any).setAllRecords(countries)
+    ;(salesManager.tryGetDataSource('Customer') as any).setAllRecords(data.customers)
+    ;(salesManager.tryGetDataSource('Order') as any).setAllRecords(orders)
+    ;(salesManager.tryGetDataSource('SalesRep') as any).setAllRecords(data.salesReps)
+    return salesManager
+  }, [])
+}
+
 const Frame: React.FC<{ children: React.ReactNode; height?: number }> = ({
   children,
   height = 520,

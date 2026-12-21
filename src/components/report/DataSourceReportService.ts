@@ -1,6 +1,8 @@
 import { EntitySchema, SchemaRoot } from 'fusefx-modeldescription'
 import { LogicalExpression } from 'fusefx-repositorycontract'
 import { IDataSource, IDataSourceManagerWidget } from 'ushell-modulebase'
+import { EntityLayout } from '../../[Move2LayoutDescription]/EntityLayout'
+import { LayoutDescriptionRoot } from '../../[Move2LayoutDescription]/LayoutDescriptionRoot'
 import { combineExpressions } from '../../binding/columnFilters'
 import { columnsFromSchema, SchemaColumn } from '../../binding/schemaColumns'
 import { EntitySchemaService } from '../../data/EntitySchemaService'
@@ -10,12 +12,15 @@ import { IReportService, ReportResult } from './IReportService'
 import { ReportDefinition } from './ReportDefinition'
 import { evaluateReport, parseReportField, ReportRow, sortReportRows } from './reportEvaluation'
 import { cleanReportFilter } from './ReportUtils'
+import { reportLayoutOf } from './useReportFields'
 
 export interface DataSourceReportServiceOptions {
   /** labels of referenced records (lookups) and the schema root */
   dataSourceManager?: IDataSourceManagerWidget | null
   /** relations and known values; default: from `dataSourceManager` */
   schemaRoot?: SchemaRoot | null
+  /** labels and static dropdown entries */
+  layout?: EntityLayout | LayoutDescriptionRoot | null
   /** most records that are loaded (default 10,000); the result tells when there are more */
   maxRecords?: number
   /** fixed filter, e.g. the parent record; combined with the filter of the report */
@@ -41,6 +46,7 @@ export class DataSourceReportService implements IReportService {
   readonly supportsDateParts = true
   readonly schemaRoot: SchemaRoot | null
   readonly dataSourceManager: IDataSourceManagerWidget | null
+  readonly layout: EntityLayout | LayoutDescriptionRoot | null
 
   private cache: { key: string; time: number; data: Promise<Loaded> } | null = null
   private lookupLabels: { [entityName: string]: Map<string, string> } = {}
@@ -50,6 +56,7 @@ export class DataSourceReportService implements IReportService {
     private readonly options: DataSourceReportServiceOptions = {},
   ) {
     this.dataSourceManager = options.dataSourceManager ?? null
+    this.layout = options.layout ?? null
     let root: SchemaRoot | null = options.schemaRoot ?? null
     if (!root) {
       try {
@@ -82,7 +89,11 @@ export class DataSourceReportService implements IReportService {
     const { records, total } = await this.load(cleanReportFilter(report.filter))
     const schema: EntitySchema | undefined = this.dataSource.entitySchema
     const columns: SchemaColumn[] = schema
-      ? columnsFromSchema(schema, { schemaRoot: this.schemaRoot, showSystemInternal: true })
+      ? columnsFromSchema(schema, {
+          schemaRoot: this.schemaRoot,
+          layout: reportLayoutOf(this.layout, schema.name),
+          showSystemInternal: true,
+        })
       : []
     const labels = await this.labelsFor(
       [...(report.groupBy ?? []), ...(report.stackBy ?? [])],

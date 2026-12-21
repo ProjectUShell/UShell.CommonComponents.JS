@@ -103,7 +103,18 @@ export function formatCompactValue(value: number, format?: ChartFormat): string 
       : { minimumFractionDigits: 0, maximumFractionDigits: 2 }
   const currency: Intl.NumberFormatOptions =
     format?.type == 'currency' ? { style: 'currency', currency: format.currency || 'EUR' } : {}
-  return new Intl.NumberFormat(format?.locale, { ...currency, ...digits }).format(value)
+  const compact = new Intl.NumberFormat(format?.locale, { ...currency, ...digits })
+  // some languages have no short form for thousands (German): then without decimals, not "26.076,8 €"
+  if (
+    Math.abs(value) >= 10000 &&
+    !compact.formatToParts(value).some((part) => part.type == 'compact')
+  )
+    return new Intl.NumberFormat(format?.locale, {
+      ...currency,
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0,
+    }).format(value)
+  return compact.format(value)
 }
 
 const DURATION_STEPS: number[] = [1, 2, 5, 10, 15, 30]

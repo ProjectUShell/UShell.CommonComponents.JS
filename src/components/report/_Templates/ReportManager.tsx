@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import Icon from '../../../icons/Icon'
 import { useQuery } from '@tanstack/react-query'
 import { EntitySchema } from 'fusefx-modeldescription'
@@ -24,7 +24,11 @@ export const ReportManager1: React.FC<{
   /** @deprecated without effect, the colors follow the theme */
   dark?: boolean
   initialReport?: ReportDefinition
-}> = ({ reportRepository, reportSerivce, dark, initialReport }) => {
+  /** name of the stored report that is open first; the list if it does not exist */
+  openReport?: string
+  /** a stored report was opened (its name) or the list is shown again (null) */
+  onOpenReport?: (name: string | null) => void
+}> = ({ reportRepository, reportSerivce, dark, initialReport, openReport, onOpenReport }) => {
   return (
     <EnsureQueryClient>
       <ReportManager1Inner
@@ -32,6 +36,8 @@ export const ReportManager1: React.FC<{
         reportSerivce={reportSerivce}
         dark={dark}
         initialReport={initialReport}
+        openReport={openReport}
+        onOpenReport={onOpenReport}
       ></ReportManager1Inner>
     </EnsureQueryClient>
   )
@@ -43,8 +49,13 @@ export const ReportManager1Inner: React.FC<{
   /** @deprecated without effect, the colors follow the theme */
   dark?: boolean
   initialReport?: ReportDefinition
-}> = ({ reportRepository, reportSerivce, dark, initialReport }) => {
+  /** name of the stored report that is open first; the list if it does not exist */
+  openReport?: string
+  /** a stored report was opened (its name) or the list is shown again (null) */
+  onOpenReport?: (name: string | null) => void
+}> = ({ reportRepository, reportSerivce, dark, initialReport, openReport, onOpenReport }) => {
   const [r, setR] = useState(0)
+  const start = useRef<ReportDefinition | undefined>(undefined)
   const { isLoading, error, data } = useQuery({
     queryKey: ['reportRepository', reportRepository, r],
     queryFn: async () => reportRepository.getReports(),
@@ -63,6 +74,9 @@ export const ReportManager1Inner: React.FC<{
   if (!data) {
     return <div>No data</div>
   }
+
+  // only the first time: the list is loaded again after every save
+  start.current ??= initialReport ?? data.find((x) => !!openReport && x.name == openReport)
 
   return (
     <ReportManager
@@ -84,8 +98,10 @@ export const ReportManager1Inner: React.FC<{
         }
       }}
       canSaveReport={(r) => reportRepository.canSaveReport(r)}
+      canDeleteReport={(r) => reportRepository.canDeleteReport?.(r) !== false}
       dark={dark}
-      initialReport={initialReport}
+      initialReport={initialReport ?? start.current}
+      onOpenReport={onOpenReport}
     ></ReportManager>
   )
 }
@@ -106,12 +122,16 @@ export interface ReportManagerProps {
   /** may return a promise: the report is closed after it was deleted successfully */
   deleteReport: (r: ReportDefinition) => void | Promise<unknown>
   canSaveReport: (r: ReportDefinition) => { success: boolean; reason: string }
+  /** false hides "Delete" (default: every report can be deleted) */
+  canDeleteReport?: (r: ReportDefinition) => boolean
   reportSerivce: IReportService
   /** @deprecated without effect, the colors follow the theme */
   dark?: boolean
   /** opens this report; if it does not exist, a new one with this name */
   reportName?: string
   initialReport?: ReportDefinition
+  /** a stored report was opened (its name) or the list is shown again (null) */
+  onOpenReport?: (name: string | null) => void
 }
 
 /**
@@ -123,9 +143,11 @@ export const ReportManager: React.FC<ReportManagerProps> = ({
   addOrUpdateReport,
   deleteReport,
   canSaveReport,
+  canDeleteReport,
   reportSerivce,
   reportName,
   initialReport,
+  onOpenReport,
 }) => {
   const [currentReport, setCurrentReport] = useState<ReportDefinition | null>(null)
   // the state that is stored; null: a new report
@@ -148,6 +170,15 @@ export const ReportManager: React.FC<ReportManagerProps> = ({
     if (!initialReport) return
     open(initialReport, { isNew: !reportCollection.some((r) => r.name == initialReport.name) })
   }, [initialReport])
+
+  const storedName: string | null = storedReport?.name ?? null
+  const reportedName = useRef<string | null>(null)
+  useEffect(() => {
+    if (reportedName.current === storedName) return
+    reportedName.current = storedName
+    onOpenReport?.(storedName)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [storedName])
 
   useEffect(() => {
     let cancelled = false
@@ -311,13 +342,18 @@ export const ReportManager: React.FC<ReportManagerProps> = ({
             <ReportEditor
               entitySchema={entitySchema}
               schemaRoot={reportSerivce.schemaRoot}
+              layout={reportSerivce.layout}
               dataSourceManager={reportSerivce.dataSourceManager}
               supportsDateParts={reportSerivce.supportsDateParts}
               report={currentReport}
               setReport={(r) => setCurrentReport({ ...r })}
               saveReport={(r) => void save(r)}
               saveLabel={renamed ? 'Save as new report' : 'Save'}
-              deleteReport={() => void remove()}
+              deleteReport={
+                storedReport && canDeleteReport?.(storedReport) === false
+                  ? undefined
+                  : () => void remove()
+              }
               deleteLabel={storedReport ? 'Delete' : 'Discard'}
               canSave={canSaveReport}
             />

@@ -361,3 +361,265 @@ export const timelineReadOnly = timeline({ readOnly: true })
 export const timelineEvents = timeline({
   events: { recordOpened: 'hr.open-absence', newRecord: 'hr.new-absence', changed: 'hr.changed' },
 })
+
+// ---------------------------------------------------------------- chart
+const euro = {
+  type: 'currency',
+  currency: 'EUR',
+  formatOptions: { maximumFractionDigits: 0 },
+}
+const chart = (parameters: any): ModuleDemoDescription => ({
+  database: 'segments',
+  ...single('chart', { groupBy: 'Segment', ...parameters }),
+})
+const orderChart = (parameters: any): ModuleDemoDescription => ({
+  database: 'sales',
+  ...single('chart', { entityName: 'Order', groupBy: 'month(OrderDate)', ...parameters }),
+})
+export const chartBasic = chart({})
+export const chartHorizontal = chart({
+  groupBy: 'CountryId',
+  value: 'sum(Revenue)',
+  sortBy: '^sum(Revenue)',
+  orientation: 'horizontal',
+  valueLabels: true,
+  valueAxis: false,
+  format: euro,
+})
+export const chartLimit = chart({ groupBy: 'City', sortBy: '^count(1)', limit: 3 })
+export const chartSplit = chart({ groupBy: 'CountryId', splitBy: 'Segment' })
+export const chartSideBySide = chart({
+  groupBy: 'CountryId',
+  splitBy: 'Segment',
+  sideBySide: true,
+})
+export const chartValues = chart({
+  value: ['min(Revenue)', 'avg(Revenue)', 'max(Revenue)'],
+  format: euro,
+})
+export const chartLine = orderChart({ type: 'line', value: 'sum(Total)', format: euro })
+export const chartQuarter = orderChart({ groupBy: 'quarter(OrderDate)' })
+export const chartSmooth = orderChart({ type: 'line', curve: 'smooth', dots: true })
+export const chartStep = orderChart({ type: 'line', curve: 'step' })
+export const chartReference = orderChart({
+  type: 'line',
+  value: 'sum(Total)',
+  format: euro,
+  referenceLines: [{ value: 14000, label: 'Target' }],
+})
+export const chartArea = orderChart({ type: 'area', value: 'sum(Total)', format: euro })
+export const chartPie = chart({ type: 'pie', groupBy: 'City', maxSlices: 5 })
+export const chartDonut = chart({ type: 'donut', value: 'sum(Revenue)', format: euro })
+export const chartTexts = chart({ title: 'Customers', description: 'Number per segment' })
+export const chartPlain = chart({ categoryAxis: true, valueAxis: false, tableToggle: false })
+export const chartNoLegend = chart({ groupBy: 'CountryId', splitBy: 'Segment', legend: false })
+export const chartFixedValues = chart({ fixedValues: { CountryId: 1 } })
+export const chartFilter = chart({
+  filter: {
+    matchAll: true,
+    negate: false,
+    predicates: [{ fieldName: 'Revenue', operator: '>', valueSerialized: '150000' }],
+    subTree: [],
+  },
+})
+export const chartNoRecords = chart({ showRecords: false })
+
+/** a click opens a table with the records behind the bar */
+const openOrders = {
+  usecases: [
+    {
+      usecaseKey: 'crm.orders',
+      title: 'Orders {origin}',
+      widgetClass: 'table',
+      unitOfWorkDefaults: { entityName: 'Order' },
+    },
+  ],
+  commands: [
+    {
+      uniqueCommandKey: 'crm.show-orders',
+      commandType: 'start-usecase',
+      targetUsecaseKey: 'crm.orders',
+      initUnitOfWork: {
+        mapDynamic: [
+          { use: 'commandArgs://filter', for: 'filter' },
+          { use: 'commandArgs://label', for: 'origin' },
+        ],
+      },
+    },
+  ],
+}
+export const chartEvents: ModuleDemoDescription = {
+  database: 'sales',
+  usecases: [
+    ...orderChart({ events: { recordsOpened: 'crm.show-orders' } }).usecases,
+    ...openOrders.usecases,
+  ],
+  commands: openOrders.commands,
+}
+
+// ---------------------------------------------------------------- figure
+const figure = (parameters: any): ModuleDemoDescription => ({
+  database: 'sales',
+  ...single('figure', { entityName: 'Order', ...parameters }),
+})
+const turnover = { title: 'Turnover', value: 'sum(Total)', dateField: 'OrderDate', format: euro }
+export const figureBasic = figure({})
+export const figureSum = figure({ title: 'Turnover', value: 'sum(Total)', format: euro })
+export const figurePeriod = figure(turnover)
+export const figureQuarter = figure({ ...turnover, period: 'quarter', trendPeriods: 4 })
+export const figureCurrent = figure({ ...turnover, shownPeriod: 'current' })
+export const figureNoTrend = figure({ ...turnover, trendPeriods: 0 })
+export const figureDown = figure({ ...turnover, title: 'Costs', goodDirection: 'down' })
+export const figureNeutral = figure({ ...turnover, goodDirection: 'neutral' })
+export const figureExact = figure({ ...turnover, compact: false })
+export const figureIcon = figure({ title: 'Orders', icon: 'package' })
+export const figureNoRecords = figure({ showRecords: false })
+export const figureEvents: ModuleDemoDescription = {
+  database: 'sales',
+  usecases: [
+    ...figure({ ...turnover, events: { recordsOpened: 'crm.show-orders' } }).usecases,
+    ...openOrders.usecases,
+  ],
+  commands: openOrders.commands,
+}
+
+// ---------------------------------------------------------------- dashboard
+const cards: any[] = [
+  {
+    id: 'turnover',
+    title: 'Turnover',
+    widgetClass: 'figure',
+    unitOfWorkDefaults: {
+      entityName: 'Order',
+      value: 'sum(Total)',
+      dateField: 'OrderDate',
+      format: euro,
+    },
+  },
+  {
+    id: 'orders',
+    title: 'Orders',
+    widgetClass: 'figure',
+    unitOfWorkDefaults: { entityName: 'Order', dateField: 'OrderDate' },
+  },
+  {
+    id: 'customers',
+    title: 'Customers',
+    widgetClass: 'figure',
+    unitOfWorkDefaults: { entityName: 'Customer' },
+  },
+  {
+    id: 'per-month',
+    title: 'Turnover per month',
+    widgetClass: 'chart',
+    width: 7,
+    unitOfWorkDefaults: {
+      entityName: 'Order',
+      type: 'line',
+      groupBy: 'month(OrderDate)',
+      value: 'sum(Total)',
+      format: euro,
+    },
+  },
+  {
+    id: 'latest',
+    title: 'Latest orders',
+    widgetClass: 'table',
+    width: 5,
+    unitOfWorkDefaults: {
+      entityName: 'Order',
+      fields: ['Number', 'CustomerId', 'Total'],
+      sorting: [{ key: 'OrderDate', descending: true }],
+      pageSize: 5,
+      showSearch: false,
+      readOnly: true,
+    },
+  },
+]
+const dashboard = (parameters: any): ModuleDemoDescription => ({
+  database: 'sales',
+  usecases: [
+    {
+      usecaseKey: 'crm.dashboard',
+      title: 'Overview',
+      widgetClass: 'dashboard',
+      unitOfWorkDefaults: { cards, ...parameters },
+    },
+  ],
+})
+export const dashboardBasic = dashboard({})
+export const dashboardTexts = dashboard({ title: 'Sales', description: 'Figures of last month' })
+export const dashboardFixedValues = dashboard({
+  title: 'Customer 1',
+  fixedValues: { CustomerId: 1 },
+})
+export const dashboardHidden = dashboard({
+  cards: cards.map((c) =>
+    c.id == 'customers' ? { ...c, defaultHidden: true } : { ...c, hideable: c.id != 'turnover' },
+  ),
+})
+export const dashboardFrame = dashboard({
+  cards: [
+    {
+      ...cards[3],
+      title: 'Per month',
+      description: 'All customers',
+      icon: 'chart-line',
+      minWidth: 4,
+      minHeight: 3,
+    },
+    { ...cards[4], frame: false },
+  ],
+})
+export const dashboardDense = dashboard({ rowHeight: 60, gap: 8 })
+export const dashboardFixed = dashboard({ customizable: false, refreshButton: false })
+export const dashboardRefresh = dashboard({ refreshMinutes: 5 })
+export const dashboardEvents: ModuleDemoDescription = {
+  database: 'sales',
+  usecases: [
+    ...dashboard({
+      cards: cards.map((c) => ({
+        ...c,
+        unitOfWorkDefaults:
+          c.id == 'per-month'
+            ? { ...c.unitOfWorkDefaults, events: { recordsOpened: 'crm.show-orders' } }
+            : c.unitOfWorkDefaults,
+      })),
+    }).usecases,
+    ...openOrders.usecases,
+  ],
+  commands: openOrders.commands,
+}
+
+// ---------------------------------------------------------------- reports
+const reports = (parameters: any): ModuleDemoDescription => ({
+  database: 'sales',
+  ...single('reports', { entityName: 'Order', storageKey: 'docs', ...parameters }),
+})
+const givenReports = [
+  {
+    name: 'Turnover per month',
+    type: 'Line',
+    groupBy: ['month(OrderDate)'],
+    reportValues: ['sum(Total)'],
+  },
+  {
+    name: 'Best customers',
+    folder: 'Customers',
+    type: 'Bar',
+    groupBy: ['CustomerId'],
+    reportValues: ['sum(Total)'],
+    sortedBy: '^sum(Total)',
+    limit: 5,
+  },
+]
+export const reportsBasic = reports({})
+export const reportsGiven = reports({ reports: givenReports })
+export const reportsStart = reports({ reports: givenReports, report: 'Best customers' })
+export const reportsFixedValues = reports({
+  title: 'Orders of customer 1',
+  fixedValues: { CustomerId: 1 },
+  reports: givenReports,
+  report: 'Turnover per month',
+})
+export const reportsStorage = reports({ storageKey: 'docs-second-list' })

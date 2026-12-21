@@ -52,7 +52,7 @@ const ReportTable: React.FC<{
     (paging.page - 1) * paging.pageSize,
     reloadKey,
   )
-  const { labels } = useReportFields(entitySchema, reportService.schemaRoot)
+  const { labels } = useReportFields(entitySchema, reportService.schemaRoot, reportService.layout)
 
   const columns: DataTableColumn[] = useMemo(() => {
     const groupBy: string[] = resultReport.groupBy ?? []

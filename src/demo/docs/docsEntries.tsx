@@ -659,6 +659,30 @@ export const entries: DocEntry[] = [
     render: () => <modulePages.TimelineModulePage />,
   },
   {
+    id: 'module-chart',
+    title: 'Chart',
+    section: 'Standard modules',
+    render: () => <modulePages.ChartModulePage />,
+  },
+  {
+    id: 'module-figure',
+    title: 'Key figure',
+    section: 'Standard modules',
+    render: () => <modulePages.FigureModulePage />,
+  },
+  {
+    id: 'module-dashboard',
+    title: 'Dashboard',
+    section: 'Standard modules',
+    render: () => <modulePages.DashboardModulePage />,
+  },
+  {
+    id: 'module-reports',
+    title: 'Reports',
+    section: 'Standard modules',
+    render: () => <modulePages.ReportsModulePage />,
+  },
+  {
     id: 'guifad-engine',
     title: 'Guifad',
     section: 'Guifad',

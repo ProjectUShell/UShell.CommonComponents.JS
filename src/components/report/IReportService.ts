@@ -1,3 +1,5 @@
+import { EntityLayout } from '../../[Move2LayoutDescription]/EntityLayout'
+import { LayoutDescriptionRoot } from '../../[Move2LayoutDescription]/LayoutDescriptionRoot'
 import { EntitySchema, SchemaRoot } from 'fusefx-modeldescription'
 import { IDataSourceManagerWidget } from 'ushell-modulebase'
 import { ReportDefinition } from './ReportDefinition'
@@ -28,6 +30,8 @@ export interface IReportService {
   readonly schemaRoot?: SchemaRoot | null
   /** OPTIONAL: finds referenced records in the filter of the editor */
   readonly dataSourceManager?: IDataSourceManagerWidget | null
+  /** OPTIONAL: labels and static dropdown entries */
+  readonly layout?: EntityLayout | LayoutDescriptionRoot | null
   /** OPTIONAL: can group by periods, e.g. `month(OrderDate)` */
   readonly supportsDateParts?: boolean
   /** OPTIONAL: drops cached data */

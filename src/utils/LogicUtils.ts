@@ -83,6 +83,12 @@ export function applyFilter(records: any[], filter: LogicalExpression, entitySch
   return result
 }
 
+/** a date without time is the start of the day here, like a time without zone - `new Date` takes it as UTC */
+function dateTimeOf(v: any): number {
+  const local: any = typeof v == 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v + 'T00:00:00' : v
+  return (local instanceof Date ? local : new Date(local)).getTime()
+}
+
 function sortValue(v: any, fieldType: string): any {
   if (v === null || v === undefined || v === '') return null
   const t: string = (fieldType || '').toLocaleLowerCase()
@@ -91,7 +97,7 @@ function sortValue(v: any, fieldType: string): any {
     return Number.isNaN(n) ? String(v) : n
   }
   if (t.startsWith('date')) {
-    const d: number = new Date(v).getTime()
+    const d: number = dateTimeOf(v)
     return Number.isNaN(d) ? String(v) : d
   }
   if (t.startsWith('bool')) return v === true || v === 'true' ? 1 : 0
@@ -221,7 +227,7 @@ export function satisfiesPredicate(
   const comparable = (v: any): number | null => {
     if (v === null || v === undefined || v === '') return null
     if (isDate) {
-      const t: number = (v instanceof Date ? v : new Date(v)).getTime()
+      const t: number = dateTimeOf(v)
       return isNaN(t) ? null : t
     }
     const n: number = Number(v)

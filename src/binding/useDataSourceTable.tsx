@@ -292,7 +292,9 @@ export function useDataSourceTable<T = any>(
   const updateAdvancedFilter = useCallback(
     (index: number, expression: LogicalExpression | null) =>
       changeAdvancedFilters((c) =>
-        expression ? c.map((e, i) => (i == index ? expression : e)) : c.filter((_, i) => i != index),
+        expression
+          ? c.map((e, i) => (i == index ? expression : e))
+          : c.filter((_, i) => i != index),
       ),
     [changeAdvancedFilters],
   )
@@ -362,10 +364,14 @@ export function useDataSourceTable<T = any>(
       sorting
         .map((s) => {
           const c = baseColumns.find((x) => x.key == s.key)
-          return c ? { fieldName: c.fieldName, descending: s.descending } : null
+          // also fields without a column, e.g. the latest orders without their date
+          const fieldName: string | undefined =
+            c?.fieldName ??
+            entitySchema?.fields.find((f) => f.name.toLowerCase() == s.key.toLowerCase())?.name
+          return fieldName ? { fieldName, descending: s.descending } : null
         })
         .filter((s): s is SortingField => !!s),
-    [sorting, baseColumns],
+    [sorting, baseColumns, entitySchema],
   )
   const queryKey: string = JSON.stringify({
     uid: dataSource?.dataSourceUid,

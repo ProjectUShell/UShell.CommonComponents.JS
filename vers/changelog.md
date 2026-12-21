@@ -8,6 +8,13 @@ This files contains a version history including all changes relevant for semanti
 
 ## Upcoming Changes
 
+ - New Feature: standard modules `chart`, `figure` (key figure with comparison and trend), `dashboard` (standard modules as cards the user arranges) and `reports` (own and given reports); a click on a value shows its records or starts a command
+ - New Feature: `DataSourceChart`, `DataSourceReportService`, `ReportEditor` and `ReportChartEditor` take a `layout` (labels, static dropdown entries)
+ - New Feature: `ReportManager1`: `openReport` and `onOpenReport`; `ReportManager`: `onOpenReport`; `canDeleteReport` of a report repository hides "Delete"
+ - Fix: `DataSourceChart.onSelect`: with `splitBy` the filter only finds the records of the clicked color (`splitLabel` names it), not those of the whole group
+ - Fix: `useDataSourceTable` / `DataSourceTable`: `defaultSorting` by a field that is no column was ignored
+ - Fix: key figures and axes in languages without a short form for thousands showed one decimal ("26.076,8 €")
+ - Fix: filters and sorting in the browser (local data) compared a date without time as UTC, "before April 1st" also found records of April 1st
  - New Feature: standard modules `list-detail` (list with the form and the related records of the selected one), `kanban`, `calendar` and `timeline`
  - New Feature: standard modules can contain other standard modules (`details` of `list-detail`); the parameter descriptions know lists of objects, several choices, ranges and modules
  - New Feature: standard modules name fields that do not exist in the entity

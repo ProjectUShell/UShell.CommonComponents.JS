@@ -4,13 +4,15 @@
  */
 import React from 'react'
 import { IWidget } from 'ushell-modulebase'
+import { parseReportValue } from '../components/report/reportEvaluation'
 
 /**
  * Type of a parameter; decides the editor in the designer:
  * 'entity' (name of an entity), 'field' / 'fields' (names of its fields), 'layout' (LayoutDescriptionRoot),
  * 'filter' (LogicalExpression), 'sorting' ([{ key, descending }]), 'values' ({ field: value }),
  * 'recordKey' (key of a record), 'numbers' (list of numbers), 'choices' (several of the choices),
- * 'range' ({ from, to } as numbers), 'items' (list of objects, described by `items`),
+ * 'range' ({ from, to } as numbers), 'object' (one object, described by `items`),
+ * 'groups' (field or period like month(OrderDate), also a list), 'aggregates' (count(1), sum(Field), also a list), 'items' (list of objects, described by `items`),
  * 'value' (any value of a field), 'module' (`widgetClass` of a standard module), 'moduleParameters' (parameters of that module)
  */
 export type ModuleParameterType =
@@ -30,6 +32,9 @@ export type ModuleParameterType =
   | 'choices'
   | 'range'
   | 'items'
+  | 'object'
+  | 'groups'
+  | 'aggregates'
   | 'value'
   | 'module'
   | 'moduleParameters'
@@ -45,7 +50,7 @@ export interface ModuleParameter {
   default?: unknown
   /** for the types 'choice' and 'choices' */
   choices?: { value: string | number; label: string }[]
-  /** for type 'items': the fields of each entry */
+  /** for the types 'items' and 'object': the fields (of each entry) */
   items?: ModuleParameter[]
   /** for type 'field': the parameter with the field whose referenced entity has this one */
   fieldOf?: string
@@ -152,8 +157,18 @@ function expected(p: ModuleParameter, value: unknown): string | undefined {
       return Array.isArray(value) && value.every((s: any) => typeof s?.key == 'string')
         ? undefined
         : 'a list of { key, descending }'
+    case 'groups':
+      return typeof value == 'string' || isListOf(value, 'string')
+        ? undefined
+        : 'a field or a list of fields'
+    case 'aggregates':
+      return (typeof value == 'string' || isListOf(value, 'string')) &&
+        ([] as any[]).concat(value).every((v) => !!parseReportValue(v))
+        ? undefined
+        : 'count(1), sum(Field), avg(Field), min(Field), max(Field) or a list of them'
     case 'layout':
     case 'filter':
+    case 'object':
     case 'values':
     case 'moduleParameters':
       return isObject(value) ? undefined : 'an object'
@@ -173,6 +188,13 @@ export function checkParameters(parameters: ModuleParameter[], unitOfWork: any):
     }
     const type: string | undefined = expected(p, value)
     if (type) problems.push({ parameter: p.name, message: `'${p.name}' has to be ${type}.` })
+    else if (p.type == 'object' && p.items)
+      checkParameters(p.items, value).forEach((problem) =>
+        problems.push({
+          parameter: `${p.name}.${problem.parameter}`,
+          message: `${p.name}: ${problem.message}`,
+        }),
+      )
     else if (p.type == 'items' && p.items)
       (value as any[]).forEach((entry, i) =>
         checkParameters(p.items!, entry).forEach((problem) =>

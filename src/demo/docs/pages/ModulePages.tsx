@@ -74,30 +74,32 @@ const Reference: React.FC<{ module: StandardModule }> = ({ module }) => {
           return rows.length > 0 && <PropsTable key={group} title={group} rows={rows} />
         })}
       </Section>
-      <Section title='Events'>
-        <Prose>
-          <p>
-            Keys below <InlineCode>events</InlineCode>; the value is the key of a command. The
-            command reads the values with <InlineCode>commandArgs://name</InlineCode>.
-          </p>
-        </Prose>
-        {module.events.map((e) => (
-          <div key={e.name} className='flex flex-col gap-2'>
-            <Prose>
-              <p>
-                <strong>{e.name}</strong>: {e.description}
-              </p>
-            </Prose>
-            <PropsTable
-              rows={e.args.map((a) => ({
-                name: a.name,
-                type: 'commandArgs',
-                description: a.description,
-              }))}
-            />
-          </div>
-        ))}
-      </Section>
+      {module.events.length > 0 && (
+        <Section title='Events'>
+          <Prose>
+            <p>
+              Keys below <InlineCode>events</InlineCode>; the value is the key of a command. The
+              command reads the values with <InlineCode>commandArgs://name</InlineCode>.
+            </p>
+          </Prose>
+          {module.events.map((e) => (
+            <div key={e.name} className='flex flex-col gap-2'>
+              <Prose>
+                <p>
+                  <strong>{e.name}</strong>: {e.description}
+                </p>
+              </Prose>
+              <PropsTable
+                rows={e.args.map((a) => ({
+                  name: a.name,
+                  type: 'commandArgs',
+                  description: a.description,
+                }))}
+              />
+            </div>
+          ))}
+        </Section>
+      )}
       {module.outputs.length > 0 && (
         <Section title='Values for commands'>
           <Prose>
@@ -122,7 +124,7 @@ const Reference: React.FC<{ module: StandardModule }> = ({ module }) => {
 export const ModulesOverviewPage = () => (
   <DocPage
     title='Standard modules'
-    lead='Whole use cases that a module description uses by name, without own code: lists, forms, boards, calendars and more.'
+    lead='Whole use cases that a module description uses by name, without own code: lists, forms, boards, calendars, charts and more.'
     imports={['standardModules', 'findStandardModule', 'checkParameters']}
   >
     <Section title='Overview'>
@@ -630,5 +632,209 @@ export const TimelineModulePage = () => (
       />
     </Section>
     <Reference module={findStandardModule('timeline')!} />
+  </DocPage>
+)
+
+export const ChartModulePage = () => (
+  <DocPage
+    title='Chart'
+    lead='Records counted or summed up as bars, lines, areas, pie or donut. A click shows the records.'
+    imports={['ChartModule']}
+  >
+    <Section title='Bars'>
+      <E
+        name='chartBasic'
+        title='Number of records'
+        description='Per known value, with its text.'
+      />
+      <E
+        name='chartHorizontal'
+        title='Sum, lying bars'
+        description='Sorted by the sum, the values stand at the bars.'
+      />
+      <E
+        name='chartLimit'
+        title='The largest groups'
+        description='A note tells how many there are.'
+      />
+      <E name='chartSplit' title='Colors by a second field' />
+      <E name='chartSideBySide' title='Colors side by side' />
+      <E name='chartValues' title='Several values' />
+    </Section>
+    <Section title='Lines and areas'>
+      <E name='chartLine' title='Per month' description='Months without records count as 0.' />
+      <E name='chartQuarter' title='Per quarter' description='Also year and day.' />
+      <E name='chartSmooth' title='Smooth with dots' />
+      <E name='chartStep' title='Steps' />
+      <E name='chartReference' title='Line for a target' />
+      <E name='chartArea' title='Area' />
+    </Section>
+    <Section title='Parts of a whole'>
+      <E name='chartPie' title='Pie' description='The smallest slices become "Other".' />
+      <E name='chartDonut' title='Donut' description='With the total in the middle.' />
+    </Section>
+    <Section title='Display'>
+      <E name='chartTexts' title='Heading and description' />
+      <E name='chartPlain' title='Without value axis and table button' />
+      <E name='chartNoLegend' title='Without legend' />
+    </Section>
+    <Section title='Which records'>
+      <E name='chartFixedValues' title='Fixed values' />
+      <E name='chartFilter' title='Filter' />
+    </Section>
+    <Section title='What the user may do'>
+      <E name='chartNoRecords' title='Without the records' description='A click does nothing.' />
+    </Section>
+    <Section title='Event examples'>
+      <E name='chartEvents' title='Records in a new tab' description='Click on a bar.' />
+    </Section>
+    <Reference module={findStandardModule('chart')!} />
+  </DocPage>
+)
+
+export const FigureModulePage = () => (
+  <DocPage
+    title='Key figure'
+    lead='One number with its change and trend, mostly as card of a dashboard.'
+    imports={['FigureModule']}
+  >
+    <Section title='All records'>
+      <E
+        name='figureBasic'
+        title='Number of records'
+        description='The server counts them.'
+        height={180}
+      />
+      <E name='figureSum' title='Sum' height={180} />
+      <E name='figureIcon' title='Icon' height={180} />
+    </Section>
+    <Section title='One period'>
+      <E
+        name='figurePeriod'
+        title='Last month'
+        description='Compared with the month before.'
+        height={200}
+      />
+      <E name='figureQuarter' title='Last quarter' height={200} />
+      <E
+        name='figureCurrent'
+        title='Current month'
+        description='Not complete, so without comparison.'
+        height={180}
+      />
+      <E name='figureNoTrend' title='Without trend' height={200} />
+    </Section>
+    <Section title='Display'>
+      <E name='figureDown' title='Less is better' height={200} />
+      <E name='figureNeutral' title='Without rating' height={200} />
+      <E name='figureExact' title='The whole number' height={200} />
+    </Section>
+    <Section title='What the user may do'>
+      <E
+        name='figureNoRecords'
+        title='Without the records'
+        description='A click does nothing.'
+        height={180}
+      />
+    </Section>
+    <Section title='Event examples'>
+      <E name='figureEvents' title='Records in a new tab' description='Click on the figure.' />
+    </Section>
+    <Reference module={findStandardModule('figure')!} />
+  </DocPage>
+)
+
+export const DashboardModulePage = () => (
+  <DocPage
+    title='Dashboard'
+    lead='Standard modules as cards that the user arranges.'
+    imports={['DashboardModule']}
+  >
+    <Section title='Cards'>
+      <E
+        name='dashboardBasic'
+        title='Figures, chart and list'
+        description='"Customize" moves, resizes, removes and adds cards.'
+        height={720}
+      />
+      <E
+        name='dashboardFrame'
+        title='Frame, description, icon, smallest size'
+        description='The table has no frame.'
+        height={480}
+      />
+      <E
+        name='dashboardHidden'
+        title='Hidden and fixed cards'
+        description='"Customers" can be added, "Turnover" cannot be removed.'
+        height={720}
+      />
+    </Section>
+    <Section title='Which records'>
+      <E
+        name='dashboardFixedValues'
+        title='Values for all cards'
+        description='They only go to cards whose entity has such a field.'
+        height={720}
+      />
+    </Section>
+    <Section title='Display'>
+      <E name='dashboardTexts' title='Heading' height={720} />
+      <E name='dashboardDense' title='Lower rows, less space' height={560} />
+    </Section>
+    <Section title='What the user may do'>
+      <E name='dashboardFixed' title='Fixed arrangement' height={720} />
+      <E
+        name='dashboardRefresh'
+        title='Loads again by itself'
+        description='Every 5 minutes.'
+        height={720}
+      />
+    </Section>
+    <Section title='Event examples'>
+      <E
+        name='dashboardEvents'
+        title='Command of a card'
+        description='Click on a month.'
+        height={720}
+      />
+    </Section>
+    <Reference module={findStandardModule('dashboard')!} />
+  </DocPage>
+)
+
+export const ReportsModulePage = () => (
+  <DocPage
+    title='Reports'
+    lead='Users build reports over an entity themselves.'
+    imports={['ReportsModule']}
+  >
+    <Section title='Reports'>
+      <E
+        name='reportsBasic'
+        title='Own reports'
+        description='Kept in the browser of the user.'
+        height={560}
+      />
+      <E
+        name='reportsGiven'
+        title='Given reports'
+        description='Users can save a changed one under another name.'
+        height={560}
+      />
+      <E name='reportsStart' title='Open a report at the start' height={560} />
+    </Section>
+    <Section title='Which records'>
+      <E name='reportsFixedValues' title='Fixed values and heading' height={560} />
+    </Section>
+    <Section title='Storage'>
+      <E
+        name='reportsStorage'
+        title='An own list'
+        description='Another key separates the reports from the other examples.'
+        height={560}
+      />
+    </Section>
+    <Reference module={findStandardModule('reports')!} />
   </DocPage>
 )

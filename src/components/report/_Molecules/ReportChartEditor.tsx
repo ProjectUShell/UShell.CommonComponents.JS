@@ -12,6 +12,8 @@ import { SchemaColumn } from '../../../binding/schemaColumns'
 import { ChartType, ReportChartDefinition } from '../ReportDefinition'
 import { AggregateFunction, DATE_PARTS, parseReportValue } from '../reportEvaluation'
 import { describeReportKey } from '../ReportUtils'
+import { EntityLayout } from '../../../[Move2LayoutDescription]/EntityLayout'
+import { LayoutDescriptionRoot } from '../../../[Move2LayoutDescription]/LayoutDescriptionRoot'
 import { useReportFields } from '../useReportFields'
 
 const CHART_TYPES: SelectOption<ChartType>[] = [
@@ -42,6 +44,8 @@ export interface ReportChartEditorProps {
   onUpdateDefinition: (updatedDefinition: ReportChartDefinition) => void
   /** relations and known values (labels of the fields) */
   schemaRoot?: SchemaRoot | null
+  /** labels and static dropdown entries */
+  layout?: EntityLayout | LayoutDescriptionRoot | null
   /** offers periods of date fields for group by, e.g. "Order Date (month)" */
   supportsDateParts?: boolean
 }
@@ -52,9 +56,10 @@ const ReportChartEditor: React.FC<ReportChartEditorProps> = ({
   reportChartDefinition: definition,
   onUpdateDefinition,
   schemaRoot,
+  layout,
   supportsDateParts = false,
 }) => {
-  const { columns, labels } = useReportFields(entitySchema, schemaRoot)
+  const { columns, labels } = useReportFields(entitySchema, schemaRoot, layout)
   const groupBy: string[] = definition.groupBy ?? []
   const stackBy: string[] = definition.stackBy ?? []
   const values: string[] = definition.reportValues ?? []

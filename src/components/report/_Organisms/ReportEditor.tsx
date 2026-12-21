@@ -13,6 +13,8 @@ import Tabs from '../../../controls/Tabs'
 import Tooltip from '../../../controls/Tooltip'
 import { ReportDefinition } from '../ReportDefinition'
 import { cleanReportFilter } from '../ReportUtils'
+import { EntityLayout } from '../../../[Move2LayoutDescription]/EntityLayout'
+import { LayoutDescriptionRoot } from '../../../[Move2LayoutDescription]/LayoutDescriptionRoot'
 import { useReportFields } from '../useReportFields'
 import ReportChartEditor from '../_Molecules/ReportChartEditor'
 
@@ -21,10 +23,13 @@ export interface ReportEditorProps {
   report: ReportDefinition
   setReport: (rd: ReportDefinition) => void
   saveReport: (rd: ReportDefinition) => void
-  deleteReport: (rd: ReportDefinition) => void
+  /** without it there is no "Delete" */
+  deleteReport?: (rd: ReportDefinition) => void
   canSave: (rd: ReportDefinition) => { success: boolean; reason: string }
   /** relations and known values for labels and filter */
   schemaRoot?: SchemaRoot | null
+  /** labels and static dropdown entries */
+  layout?: EntityLayout | LayoutDescriptionRoot | null
   /** finds referenced records in the filter */
   dataSourceManager?: IDataSourceManagerWidget | null
   /** offers periods (year, month, ...) of date fields */
@@ -43,13 +48,14 @@ const ReportEditor: React.FC<ReportEditorProps> = ({
   deleteReport,
   canSave,
   schemaRoot,
+  layout,
   dataSourceManager,
   supportsDateParts,
   saveLabel = 'Save',
   deleteLabel = 'Delete',
 }) => {
   const [tab, setTab] = useState<string>('chart')
-  const { columns } = useReportFields(entitySchema, schemaRoot)
+  const { columns } = useReportFields(entitySchema, schemaRoot, layout)
   const fields = useMemo(() => filterFieldsOf(columns), [columns])
   const check: { success: boolean; reason: string } = report.name?.trim()
     ? canSave(report)
@@ -87,9 +93,11 @@ const ReportEditor: React.FC<ReportEditorProps> = ({
                 <span tabIndex={0}>{save}</span>
               </Tooltip>
             )}
-            <Button size='small' variant='subtle' onClick={() => deleteReport(report)}>
-              {deleteLabel}
-            </Button>
+            {deleteReport && (
+              <Button size='small' variant='subtle' onClick={() => deleteReport(report)}>
+                {deleteLabel}
+              </Button>
+            )}
           </div>
         }
         items={[
@@ -100,6 +108,7 @@ const ReportEditor: React.FC<ReportEditorProps> = ({
               <ReportChartEditor
                 entitySchema={entitySchema}
                 schemaRoot={schemaRoot}
+                layout={layout}
                 supportsDateParts={supportsDateParts}
                 reportChartDefinition={report}
                 onUpdateDefinition={(d) => setReport({ ...report, ...d })}

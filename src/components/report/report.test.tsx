@@ -169,6 +169,17 @@ describe('report evaluation', () => {
       { fieldName: 'CustomerId', operator: '==', valueSerialized: '1' },
     ])
     expect(reportRowFilter({}, groupBy)).toBeNull()
+    const stacked = evaluateReport([{ city: 'Rome', paid: true, amount: 1 }], {
+      groupBy: ['city'],
+      stackBy: ['paid'],
+      reportValues: ['sum(amount)'],
+    })
+    const column = 'sum(amount)(true)'
+    const filter = reportRowFilter(stacked[0], ['city'], { stackBy: ['paid'], column })!
+    expect(filter.predicates.map((p) => [p.fieldName, p.valueSerialized])).toEqual([
+      ['city', '"Rome"'],
+      ['paid', 'true'],
+    ])
   })
 
   it('labels and filters without unfinished conditions', () => {

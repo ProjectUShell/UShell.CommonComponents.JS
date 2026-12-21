@@ -39,6 +39,7 @@ describe('chart model', () => {
     expect(formatDuration(-60000)).toBe('-1m')
     expect(formatCompactValue(9999, { locale: 'en-US' })).toBe('9,999')
     expect(formatCompactValue(12900, { locale: 'en-US' })).toBe('12.9K')
+    expect(formatCompactValue(12900.5, { locale: 'de-DE' })).toBe('12.901')
     expect(
       formatCompactValue(1284000, { type: 'currency', currency: 'USD', locale: 'en-US' }),
     ).toBe('$1.3M')

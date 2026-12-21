@@ -2,12 +2,14 @@ import React, { useMemo } from 'react'
 import { SchemaRoot } from 'fusefx-modeldescription'
 import { LogicalExpression } from 'fusefx-repositorycontract'
 import { IDataSource, IDataSourceManagerWidget } from 'ushell-modulebase'
+import { EntityLayout } from '../[Move2LayoutDescription]/EntityLayout'
+import { LayoutDescriptionRoot } from '../[Move2LayoutDescription]/LayoutDescriptionRoot'
 import { ChartFrameProps } from '../charts/ChartFrame'
 import { ChartPoint } from '../charts/chartModel'
 import { DataSourceReportService } from '../components/report/DataSourceReportService'
 import { ChartType, ReportDefinition } from '../components/report/ReportDefinition'
 import { parseReportField, reportRowFilter } from '../components/report/reportEvaluation'
-import { describeIncomplete } from '../components/report/ReportUtils'
+import { describeIncomplete, stackLabelOf } from '../components/report/ReportUtils'
 import { useReportFields } from '../components/report/useReportFields'
 import { useReportResult } from '../components/report/useReportResult'
 import ReportChartView, {
@@ -17,6 +19,8 @@ import ReportChartView, {
 export interface DataSourceChartPoint extends ChartPoint {
   /** the records behind the bar / point / slice, e.g. for the `filter` of a DataSourceTable */
   filter: LogicalExpression | null
+  /** the clicked color (value of `splitBy`) */
+  splitLabel?: string
 }
 
 export interface DataSourceChartProps
@@ -27,6 +31,8 @@ export interface DataSourceChartProps
   dataSourceManager?: IDataSourceManagerWidget | null
   /** relations and known values; default: from `dataSourceManager` */
   schemaRoot?: SchemaRoot | null
+  /** labels and static dropdown entries */
+  layout?: EntityLayout | LayoutDescriptionRoot | null
   /** default 'bar' */
   type?: 'bar' | 'line' | 'area' | 'pie' | 'donut'
   /** bars: 'vertical' (default) columns, 'horizontal' bars for long names */
@@ -78,6 +84,7 @@ const DataSourceChart: React.FC<DataSourceChartProps> = ({
   dataSource,
   dataSourceManager,
   schemaRoot,
+  layout,
   type = 'bar',
   orientation = 'vertical',
   groupBy: groupByProp,
@@ -99,9 +106,14 @@ const DataSourceChart: React.FC<DataSourceChartProps> = ({
   const service = useMemo(
     () =>
       dataSource
-        ? new DataSourceReportService(dataSource, { dataSourceManager, schemaRoot, maxRecords })
+        ? new DataSourceReportService(dataSource, {
+            dataSourceManager,
+            schemaRoot,
+            layout,
+            maxRecords,
+          })
         : null,
-    [dataSource, dataSourceManager, schemaRoot, maxRecords],
+    [dataSource, dataSourceManager, schemaRoot, layout, maxRecords],
   )
   const groupBy: string[] = listOf(groupByProp)
   const values: string[] = listOf(value)
@@ -126,7 +138,7 @@ const DataSourceChart: React.FC<DataSourceChartProps> = ({
     0,
     reloadKey,
   )
-  const { labels } = useReportFields(dataSource?.entitySchema, service?.schemaRoot)
+  const { labels } = useReportFields(dataSource?.entitySchema, service?.schemaRoot, layout)
   const incomplete: string | undefined = describeIncomplete(result, { limited: true })
   // columns lie on the horizontal axis, bars on the vertical one
   const swapped: boolean = type == 'bar' && orientation == 'horizontal'
@@ -157,7 +169,22 @@ const DataSourceChart: React.FC<DataSourceChartProps> = ({
       }
       onSelect={
         onSelect
-          ? (p) => onSelect({ ...p, filter: reportRowFilter(p.record, resultReport.groupBy ?? []) })
+          ? (p) => {
+              const stackBy: string[] = resultReport.stackBy ?? []
+              // "sum(Amount)(Paid)" -> "Paid"; not for "Other", it has several values
+              const reportValue = resultReport.reportValues?.find((v) =>
+                p.seriesKey.startsWith(v + '('),
+              )
+              const column: string = p.seriesKey
+              onSelect({
+                ...p,
+                filter: reportRowFilter(p.record, resultReport.groupBy ?? [], { stackBy, column }),
+                splitLabel:
+                  stackBy.length && reportValue && p.record && column in p.record
+                    ? stackLabelOf(column, reportValue)
+                    : undefined,
+              })
+            }
           : undefined
       }
     />

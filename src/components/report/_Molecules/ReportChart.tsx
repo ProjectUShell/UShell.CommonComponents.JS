@@ -65,7 +65,7 @@ export const ReportChart1: React.FC<ReportChart1Props> = ({
     0,
     reloadKey,
   )
-  const { labels } = useReportFields(entitySchema, reportService.schemaRoot)
+  const { labels } = useReportFields(entitySchema, reportService.schemaRoot, reportService.layout)
   return (
     <div className='flex h-full max-h-full min-h-48 w-full'>
       <ReportChartView

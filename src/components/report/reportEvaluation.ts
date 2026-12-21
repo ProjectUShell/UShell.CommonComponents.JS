@@ -52,7 +52,7 @@ export function datePartOf(value: unknown, part: DatePart): string | null {
 }
 
 /** first day of a period ("2026-Q2" -> "2026-04-01"), or of the one after it */
-function periodStart(period: string, part: DatePart, next: number = 0): string {
+export function periodStart(period: string, part: DatePart, next: number = 0): string {
   const y: number = Number(period.slice(0, 4))
   let m = 0
   let d = 1
@@ -106,6 +106,8 @@ export interface ReportEvaluationOptions {
 
 /** the raw group values of a result row (the row itself has the labels) */
 const rowKeys = new WeakMap<object, unknown[]>()
+/** the raw stack values per column of a result row */
+const rowStacks = new WeakMap<object, Map<string, unknown[]>>()
 
 function compareRaw(a: unknown, b: unknown): number {
   const aEmpty: boolean = a === null || a === undefined
@@ -230,16 +232,21 @@ export function evaluateReport(
     .sort(byRaw)
     .map((group) => {
       const row: ReportRow = {}
+      const columnStacks = new Map<string, unknown[]>()
       groupFields.forEach((f, i) => (row[f.name] = labelOf(f, group.raw[i])))
       for (const v of values) {
         if (stackFields.length == 0) {
           row[v.name] = aggregate(group.stacks.get('[]') ?? [], v)
         } else {
-          for (const [id, stack] of sortedStacks)
-            row[stackKey(v.name, stack.labels)] = aggregate(group.stacks.get(id) ?? [], v)
+          for (const [id, stack] of sortedStacks) {
+            const column: string = stackKey(v.name, stack.labels)
+            row[column] = aggregate(group.stacks.get(id) ?? [], v)
+            columnStacks.set(column, stack.raw)
+          }
         }
       }
       rowKeys.set(row, group.raw)
+      rowStacks.set(row, columnStacks)
       return row
     })
 }
@@ -275,15 +282,20 @@ export function sortReportRows(rows: ReportRow[], sortedBy: string[]): ReportRow
 export function reportRowFilter(
   row: ReportRow | null | undefined,
   groupBy: string[],
+  /** only the records of this column, e.g. "sum(Amount)(Paid)" */
+  stack?: { stackBy: string[]; column: string },
 ): LogicalExpression | null {
   const raw: unknown[] | undefined = row ? rowKeys.get(row) : undefined
   if (!raw || raw.length != groupBy.length) return null
-  const predicates: FieldPredicate[] = groupBy.flatMap((name, i) => {
+  const stackRaw: unknown[] = (stack && rowStacks.get(row!)?.get(stack.column)) ?? []
+  const names: string[] = [...groupBy, ...(stackRaw.length ? stack!.stackBy : [])]
+  const values: unknown[] = [...raw, ...stackRaw]
+  const predicates: FieldPredicate[] = names.flatMap((name, i) => {
     const { field, part } = parseReportField(name)
     const predicate = (operator: string, value: unknown): FieldPredicate =>
       ({ fieldName: field, operator, valueSerialized: JSON.stringify(value) }) as FieldPredicate
-    if (!part || raw[i] === null) return [predicate(FieldOperators.Equal, raw[i])]
-    const period: string = String(raw[i])
+    if (!part || values[i] === null) return [predicate(FieldOperators.Equal, values[i])]
+    const period: string = String(values[i])
     return [
       predicate(FieldOperators.GreaterOrEqual, periodStart(period, part)),
       predicate(FieldOperators.Less, periodStart(period, part, 1)),
