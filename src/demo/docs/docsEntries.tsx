@@ -15,6 +15,7 @@ import * as boards from './pages/BoardPages'
 import * as icons from './pages/IconPages'
 import * as business from './pages/BusinessInputPages'
 import * as wizard from './pages/WizardPages'
+import * as files from './pages/FilePages'
 import * as binding from './pages/BindingPages'
 import * as massEdit from './pages/MassEditPages'
 import * as guifadPages from './pages/GuifadPages'
@@ -256,6 +257,31 @@ export const entries: DocEntry[] = [
   },
 
   {
+    id: 'file-input',
+    title: 'FileInput',
+    section: 'Files',
+    render: () => <files.FileInputPage />,
+  },
+  {
+    id: 'file-upload',
+    title: 'FileUpload',
+    section: 'Files',
+    render: () => <files.FileUploadPage />,
+  },
+  {
+    id: 'document-list',
+    title: 'DocumentList',
+    section: 'Files',
+    render: () => <files.DocumentListPage />,
+  },
+  {
+    id: 'file-preview',
+    title: 'FilePreview',
+    section: 'Files',
+    render: () => <files.FilePreviewPage />,
+  },
+
+  {
     id: 'wizard',
     title: 'Wizard',
     section: 'Navigation',
@@ -441,6 +467,24 @@ export const entries: DocEntry[] = [
     title: 'DataSourceWizard',
     section: 'Binding data',
     render: () => <wizard.DataSourceWizardPage />,
+  },
+  {
+    id: 'data-source-documents',
+    title: 'DataSourceDocuments',
+    section: 'Documents',
+    render: () => <files.DataSourceDocumentsPage />,
+  },
+  {
+    id: 'afs-documents',
+    title: 'AfsDocuments',
+    section: 'Documents',
+    render: () => <files.AfsDocumentsPage />,
+  },
+  {
+    id: 'file-stores',
+    title: 'File stores',
+    section: 'Documents',
+    render: () => <files.FileStoresPage />,
   },
   {
     id: 'value-formats',
@@ -720,6 +764,7 @@ export const readPageOf = createPageReader([
   [icons, source('./IconPages.tsx').default],
   [business, source('./BusinessInputPages.tsx').default],
   [wizard, source('./WizardPages.tsx').default],
+  [files, source('./FilePages.tsx').default],
   [binding, source('./BindingPages.tsx').default],
   [massEdit, source('./MassEditPages.tsx').default],
   [guifadPages, source('./GuifadPages.tsx').default],

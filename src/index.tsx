@@ -82,6 +82,7 @@ export { default as MultiPanelLayout, PanelItem } from './_Organisms/MultiPanelL
 export * from './icons'
 export * from './boards'
 export * from './wizard'
+export * from './files'
 // overlays & feedback
 /** @deprecated use Dialog (same component family, new props: open, onClose, footer, size) */
 export { default as Modal } from './_Atoms/Modal3'

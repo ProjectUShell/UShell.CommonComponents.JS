@@ -70,18 +70,22 @@ export class LocalStoreDataSource implements IDataSource {
   entityUpdateMethod: (entity: any[]) => Promise<boolean> = this.addOrUpdate
   entityInsertMethod: (entity: any[]) => Promise<boolean> = this.addOrUpdate
   entityDeleteMethod(entity: any[]): Promise<boolean> {
-    // let found: any = this.pickEntityByIdentityOf(entity)
-    let found: any = EntitySchemaService.findEntryWithMatchingIdentity(
-      this.records,
-      entity,
-      this.entitySchema!,
-    )
-    if (found) {
+    // the interface says a list, former callers pass a single record
+    const entities: any[] = Array.isArray(entity) ? entity : [entity]
+    let deleted: boolean = false
+    entities.forEach((e) => {
+      const found: any = EntitySchemaService.findEntryWithMatchingIdentity(
+        this.records,
+        e,
+        this.entitySchema!,
+      )
+      if (!found) return
       // splice returns the REMOVED records - assigning it kept only the deleted one
       this.records.splice(this.records.indexOf(found), 1)
-      this.persist()
-    }
-    return Promise.resolve(!!found)
+      deleted = true
+    })
+    if (deleted) this.persist()
+    return Promise.resolve(deleted)
   }
   containsIdentityOf(entity: object): Promise<boolean> {
     throw new Error('Method not implemented.')

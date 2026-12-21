@@ -8,6 +8,11 @@ This files contains a version history including all changes relevant for semanti
 
 ## Upcoming Changes
 
+ - New Feature: `DataSourceDocuments` - the documents of a record: upload, list or tiles, preview, download, rename, delete; descriptions in any `IDataSource`, contents in a `FileStore`; `saveDocuments` for new records
+ - New Feature: `AfsDocuments` and `createAfsFileStore` for `IAfsRepository` of the AbstractFileSystem (folders, FTP, Git, OneDrive, ...); further stores: `createHttpFileStore`, `createMemoryFileStore`
+ - New Feature: `FileInput`, `FileUpload` (progress, cancel, retry per file; `useFileUpload`, `FileDropZone`), `DocumentList`, `FilePreview` (images, PDF, texts, video, audio; html only as text)
+ - New Feature: `ProgressBar` takes an `aria-label`
+ - Fix: `LocalStoreDataSource.entityDeleteMethod` ignored a list of records, nothing was deleted
  - New Feature: `Wizard` leads through an entry step by step: checks per step (also on the server), conditional and optional steps, summary, progress to continue later; `useWizard` for an own user interface, `WizardSummary`
  - New Feature: `DataSourceWizard` creates or edits a record of a data source in steps; a step only names its fields
  - New Feature: `Stepper` shows the steps of a process: states, icons, vertical, compact when there is not enough width

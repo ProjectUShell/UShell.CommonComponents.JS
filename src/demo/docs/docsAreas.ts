@@ -21,13 +21,13 @@ export const docAreas: DocArea[] = [
     id: 'components',
     title: 'Components',
     lead: 'Controls for forms, navigation, layout and feedback. They know nothing about data sources and work in every React app.',
-    sections: ['Basics', 'Actions', 'Forms', 'Business inputs', 'Overlays', 'Navigation', 'Layout', 'Feedback'],
+    sections: ['Basics', 'Actions', 'Forms', 'Business inputs', 'Files', 'Overlays', 'Navigation', 'Layout', 'Feedback'],
   },
   {
     id: 'data',
     title: 'Data',
     lead: 'Tables and record forms, bound to FUSE-fx repositories or any other data source, and Guifad, the generic user interface over a schema.',
-    sections: ['Tables', 'Binding data', 'Filters', 'Guifad'],
+    sections: ['Tables', 'Binding data', 'Documents', 'Filters', 'Guifad'],
   },
   {
     id: 'charts',

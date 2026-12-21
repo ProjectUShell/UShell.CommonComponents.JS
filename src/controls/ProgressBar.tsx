@@ -16,6 +16,8 @@ export interface ProgressBarProps {
   level?: 'primary' | 'success' | 'warning' | 'danger'
   /** default 'medium' */
   size?: 'small' | 'medium'
+  /** accessible name without `label` */
+  'aria-label'?: string
   className?: string
 }
 
@@ -41,6 +43,7 @@ const ProgressBar: React.FC<ProgressBarProps> = ({
   showValue = false,
   level = 'primary',
   size = 'medium',
+  'aria-label': ariaLabel,
   className,
 }) => {
   const id: string = useId()
@@ -65,7 +68,7 @@ const ProgressBar: React.FC<ProgressBarProps> = ({
       <div
         role='progressbar'
         aria-labelledby={label ? id + '-label' : undefined}
-        aria-label={label ? undefined : 'Progress'}
+        aria-label={label ? undefined : (ariaLabel ?? 'Progress')}
         aria-valuemin={indeterminate ? undefined : 0}
         aria-valuemax={indeterminate ? undefined : max}
         aria-valuenow={indeterminate ? undefined : Number(value)}
