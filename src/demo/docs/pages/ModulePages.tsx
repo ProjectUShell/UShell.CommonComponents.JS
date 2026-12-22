@@ -1150,6 +1150,89 @@ export const WebPageModulePage = () => (
   </DocPage>
 )
 
+/** the examples of the portfolio chooser stay on this page: a click would start a shell */
+const StayHere: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <div
+    onClickCapture={(e) => {
+      if ((e.target as HTMLElement).closest?.('a[href*="?portfolio="]')) e.preventDefault()
+    }}
+  >
+    {children}
+  </div>
+)
+
+const PortfolioE: React.FC<React.ComponentProps<typeof E>> = (props) => (
+  <StayHere>
+    <E {...props} />
+  </StayHere>
+)
+
+export const PortfolioChooserModulePage = () => (
+  <DocPage
+    title='Portfolio chooser'
+    lead='The portfolios of the host to choose from; choosing one starts the shell with it.'
+    imports={['PortfolioChooser', 'PortfolioChooserModule']}
+  >
+    <Section title='Portfolios'>
+      <PortfolioE
+        name='portfolioChooserBasic'
+        title='Without tags'
+        description='Sorted by name; the portfolio shown now (here default.portfolio) is marked. A click opens the shell with the portfolio, in the docs it does nothing.'
+        height={260}
+      />
+      <PortfolioE
+        name='portfolioChooserDescriptions'
+        title='Icon and description'
+        description='Optional fields of the index entries: icon and description.'
+        height={240}
+      />
+    </Section>
+    <Section title='Finding a portfolio'>
+      <PortfolioE
+        name='portfolioChooserTags'
+        title='Filters by tags'
+        description='One row per tag; a filter only offers values that still lead to a portfolio. From 7 portfolios on there is a search field.'
+        height={400}
+      />
+      <PortfolioE
+        name='portfolioChooserFilterTags'
+        title='Only some tags as filters'
+        description='filterTags: ["Stage"]'
+        height={380}
+      />
+      <PortfolioE name='portfolioChooserSearch' title='Search from 3 portfolios on' height={420} />
+      <PortfolioE
+        name='portfolioChooserNoSearch'
+        title='Never a search field'
+        description='searchFrom: 100'
+        height={380}
+      />
+    </Section>
+    <Section title='Display'>
+      <PortfolioE name='portfolioChooserTexts' title='Heading and description' height={320} />
+    </Section>
+    <Section title='States'>
+      <PortfolioE name='portfolioChooserEmpty' title='No portfolios' height={140} />
+      <PortfolioE
+        name='portfolioChooserFailed'
+        title='The index cannot be loaded'
+        description='With the reason, the address and "Try again". While loading, a spinner says "Loading the portfolios…".'
+        height={180}
+      />
+    </Section>
+    <Prose>
+      <p>
+        The host lists its portfolios in <InlineCode>PortfolioIndex.json</InlineCode> next to the
+        portfolios (<InlineCode>{'[{ label, portfolioUrl, tags?, description?, icon? }]'}</InlineCode>).
+        The shell opens a portfolio with <InlineCode>?portfolio=&lt;file without .json&gt;</InlineCode>.
+        The older name of the shell, <InlineCode>portfolioChooser</InlineCode>, shows this module too.
+        Without own module: <InlineCode>{'<PortfolioChooser onChoose={...} />'}</InlineCode>.
+      </p>
+    </Prose>
+    <Reference module={findStandardModule('portfolio-chooser')!} />
+  </DocPage>
+)
+
 export const StartPageModulePage = () => (
   <DocPage
     title='Start page'

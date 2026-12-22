@@ -8,6 +8,7 @@ This files contains a version history including all changes relevant for semanti
 
 ## Upcoming Changes
 
+ - New Feature: standard module `portfolio-chooser` (alias `portfolioChooser`): the portfolios of the host (`PortfolioIndex.json`) with search, filters by tags, the current one marked, loading and error states; `PortfolioChooser` component and helpers (`portfolioName`, `portfolioAddress`, `loadPortfolioIndex`, ...); docs page
  - Fix: the user button of the top bar was empty when the token has no name (unknown icon name); the figure module showed no icon; a test reports unknown icon names in the code
  - New Feature: top bar of `ShellLayout`: avatar menu (`ShellMenu.user`: name with initials, sign in/out) with dark mode and an "Appearance" side panel (color mode, menu or page template and look as pictures, primary color, density, reset) instead of the settings cog; `TopBarItem.label` and `badge`; all entries are buttons of control height with names, tooltips and focus ring, one click switches from one menu to the next
  - Fix: looks `modern` and `vivid` colored the navigation and top bar of pictures in other looks (the nearest look decides now, `--usn-*` / `--ust-*`)

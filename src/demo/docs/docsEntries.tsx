@@ -733,6 +733,12 @@ export const entries: DocEntry[] = [
     render: () => <modulePages.StartPageModulePage />,
   },
   {
+    id: 'module-portfolio-chooser',
+    title: 'Portfolio chooser',
+    section: 'Standard modules',
+    render: () => <modulePages.PortfolioChooserModulePage />,
+  },
+  {
     id: 'module-text',
     title: 'Text',
     section: 'Standard modules',

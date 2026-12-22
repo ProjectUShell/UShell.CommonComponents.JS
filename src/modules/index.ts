@@ -30,4 +30,14 @@ export { default as FilesModule } from './FilesModule'
 export { default as StartPageModule } from './StartPageModule'
 export { default as TextModule } from './TextModule'
 export { default as WebPageModule } from './WebPageModule'
+export {
+  default as PortfolioChooserModule,
+  PortfolioChooser,
+  portfolioName,
+  portfolioAddress,
+  currentPortfolioName,
+  defaultPortfolioIndexUrl,
+  loadPortfolioIndex,
+} from './PortfolioChooserModule'
+export type { PortfolioChooserProps, PortfolioIndexEntry } from './PortfolioChooserModule'
 export { announceRecordsChanged, useRecordsChanged } from './moduleRuntime'

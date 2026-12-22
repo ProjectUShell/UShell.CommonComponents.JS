@@ -1127,3 +1127,91 @@ export const startPageDashboard: ModuleDemoDescription = content('dashboard', {
     },
   ],
 })
+
+// PORTFOLIO CHOOSER: the index comes as data address, a real host delivers PortfolioIndex.json
+const portfolioIndex = (entries: any[]): string =>
+  'data:application/json,' + encodeURIComponent(JSON.stringify(entries))
+const portfolios = [
+  { label: 'U-Shell Demo', portfolioUrl: 'default.portfolio.json' },
+  { label: 'Sales', portfolioUrl: 'sales.portfolio.json', tags: { Area: 'Sales', Stage: 'Live' } },
+  {
+    label: 'Sales (test)',
+    portfolioUrl: 'sales-test.portfolio.json',
+    tags: { Area: 'Sales', Stage: 'Test' },
+  },
+  {
+    label: 'Warehouse',
+    portfolioUrl: 'warehouse.portfolio.json',
+    tags: { Area: 'Logistics', Stage: 'Live' },
+  },
+  {
+    label: 'Warehouse (test)',
+    portfolioUrl: 'warehouse-test.portfolio.json',
+    tags: { Area: 'Logistics', Stage: 'Test' },
+  },
+  {
+    label: 'Accounting',
+    portfolioUrl: 'accounting.portfolio.json',
+    tags: { Area: 'Finance', Stage: 'Live' },
+  },
+  {
+    label: 'Controlling',
+    portfolioUrl: 'controlling.portfolio.json',
+    tags: { Area: 'Finance', Stage: 'Live' },
+  },
+]
+const portfolioChooser = (parameters: any): ModuleDemoDescription => ({
+  usecases: [
+    {
+      usecaseKey: 'shell.portfolios',
+      title: 'Portfolios',
+      widgetClass: 'portfolio-chooser',
+      unitOfWorkDefaults: parameters,
+    },
+  ],
+})
+export const portfolioChooserBasic = portfolioChooser({
+  indexUrl: portfolioIndex(portfolios.slice(0, 4).map(({ tags, ...p }) => p)),
+})
+export const portfolioChooserTags = portfolioChooser({ indexUrl: portfolioIndex(portfolios) })
+export const portfolioChooserFilterTags = portfolioChooser({
+  indexUrl: portfolioIndex(portfolios),
+  filterTags: ['Stage'],
+})
+export const portfolioChooserSearch = portfolioChooser({
+  indexUrl: portfolioIndex(portfolios),
+  searchFrom: 3,
+})
+export const portfolioChooserNoSearch = portfolioChooser({
+  indexUrl: portfolioIndex(portfolios),
+  searchFrom: 100,
+})
+export const portfolioChooserDescriptions = portfolioChooser({
+  indexUrl: portfolioIndex([
+    {
+      label: 'Sales',
+      portfolioUrl: 'sales.portfolio.json',
+      icon: 'chart-bar',
+      description: 'Customers, offers and orders',
+    },
+    {
+      label: 'Warehouse',
+      portfolioUrl: 'warehouse.portfolio.json',
+      icon: 'package',
+      description: 'Stock, deliveries and inventory',
+    },
+    {
+      label: 'Accounting',
+      portfolioUrl: 'accounting.portfolio.json',
+      icon: 'calculator',
+      description: 'Invoices and payments',
+    },
+  ]),
+})
+export const portfolioChooserTexts = portfolioChooser({
+  title: 'Where do you want to work?',
+  description: 'Each portfolio is an application of its own. You can switch at any time.',
+  indexUrl: portfolioIndex(portfolios.slice(0, 4)),
+})
+export const portfolioChooserEmpty = portfolioChooser({ indexUrl: portfolioIndex([]) })
+export const portfolioChooserFailed = portfolioChooser({ indexUrl: 'missing/PortfolioIndex.json' })
